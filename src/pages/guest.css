@@ -29,7 +29,7 @@
 .gx-dots .on:not(.gx-stop)::before { background: #fff; width: 20px; }
 .gx-dots .gx-stop { margin-left: auto; width: 34px; }
 .gx-jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -4px -16px 0; padding: 0 12px; scroll-margin-top: 80px; }
-.gx-jump a { flex: 0 0 74px; display: grid; justify-items: center; gap: 6px; padding: 4px 0; color: var(--ink); font-size: 13px; font-weight: 600; }
+.gx-jump a { flex: 0 0 74px; text-align: center; display: grid; align-content: start; justify-items: center; gap: 6px; padding: 4px 0; color: var(--ink); font-size: 13px; font-weight: 600; }
 .gx-jump span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 19px; background: var(--b); color: #fff; }
 .gx-sec { content-visibility: auto; contain-intrinsic-size: auto 320px; margin: 0 -16px; padding: 0 16px; }
 .gx-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
