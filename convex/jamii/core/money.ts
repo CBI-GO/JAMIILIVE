@@ -80,7 +80,7 @@ export async function logPayment(ctx: MutationCtx, p: Doc<"ttPayments">, status:
 }
 
 // ---------------- what people see ----------------
-export const KIND: Record<string, string> = { topup: "Money added", payment: "Payment", send: "Money sent", bill: "Bill payment", received: "Money received", request: "Money received", refund: "Refund", hold: "Held safely", check: "Number check", unmatched: "Not matched" };
+export const KIND: Record<string, string> = { topup: "Money added", payment: "Payment", send: "Money sent", bill: "Bill payment", received: "Money received", request: "Money received", refund: "Refund", call: "Phone call", hold: "Held safely", check: "Number check", unmatched: "Not matched" };
 /** as: the person, the business, or the admin who looks. Other people's phone numbers are hidden, except from the admin. */
 export function moneyOut(l: Doc<"ttMoneyLog">, as: "user" | "business" | "admin") {
   const incoming = as === "business" ? l.kind === "payment" || l.dir === "in" : l.dir === "in";

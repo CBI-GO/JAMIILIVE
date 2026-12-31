@@ -80,6 +80,7 @@ describe("Ji Chat", () => {
     const t = convexTest(schema, modules), mary = await person(t, "254712000001"), john = await person(t, "254712000002", "JOHN OTIENO");
     const { id } = await ask(t, "POST", "/chat/direct", mary, { body: { userId: john } });
     const call = await ask(t, "POST", "/chat/:id/calls", mary, { params: { id }, body: { kind: "video" }, calls: true });
+    await ask(t, "POST", "/chat/calls/:id/join", mary, { params: { id: call.id }, body: { cam: true }, calls: true }); // the caller's screen opens: John must still ring
     expect((await ask(t, "POST", "/chat/sync", john, { body: { since: 0 } })).calls[0]).toMatchObject({ id: call.id, kind: "video" });
     const joined = await ask(t, "POST", "/chat/calls/:id/join", john, { params: { id: call.id }, body: { cam: true }, calls: true });
     expect(joined.status).toBe("live");

@@ -35,6 +35,7 @@ import { asHttpError, currentSession, orFail, parse, requireUser } from "./kit";
 import { DRAFT_KEY } from "./safety";
 import { careRoutes } from "./care/routes";
 import { mailRoutes } from "./mail/routes";
+import { phoneRoutes } from "./phone/routes";
 import { isSandbox, isSimulated, noRealMoney } from "./core/olefi";
 import { routes as pushRoutes } from "./core/push";
 import { routes as mediaRoutes } from "./core/media";
@@ -393,7 +394,7 @@ async function safetyCode(ctx: ActionCtx, req: Req, purpose: SafetyPurpose): Pro
  * Every endpoint. Area routes are added after the base ones, so an area can replace a placeholder
  * (e.g. wallet replaces "GET /w/home").
  */
-const AREAS: Routes[] = [hubRoutes, walletRoutes, billsRoutes, marketRoutes, eventsRoutes, socialRoutes, travelRoutes, businessRoutes, countyRoutes, schoolsRoutes, coverRoutes, moreRoutes, adminRoutes, erpRoutes, chatRoutes, netiplayRoutes, plusRoutes, careRoutes, mailRoutes];
+const AREAS: Routes[] = [hubRoutes, walletRoutes, billsRoutes, marketRoutes, eventsRoutes, socialRoutes, travelRoutes, businessRoutes, countyRoutes, schoolsRoutes, coverRoutes, moreRoutes, adminRoutes, erpRoutes, chatRoutes, netiplayRoutes, plusRoutes, careRoutes, mailRoutes, phoneRoutes];
 const routes: Record<string, Handler> = Object.assign({}, baseRoutes, ...AREAS);
 
 async function merchantFlag(ctx: ActionCtx, req: Req, flag: "block" | "subscribe", on: boolean): Promise<Res> {

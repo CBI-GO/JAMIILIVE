@@ -5,6 +5,7 @@ import { AppHead, AppHome } from './appmode.jsx';
 import { InstallFromLink } from './components/AppCentre.jsx';
 import JamiiChatHome, { ChatInfo, ChatSettings, ChatWith, CommunityPage, JoinChat, NewThing, Starred } from './pages/jamiichat/Home.jsx';
 import ChatMail, { MailAdmin, MailCompose, MailRead, MailSettings } from './pages/jamiichat/Mail.jsx';
+import Dial, { CallsAdmin, PhoneCall } from './pages/jamiichat/Phone.jsx';
 import ChatRoomNew from './pages/jamiichat/Room.jsx';
 import CallScreen, { IncomingCall, MeetLink } from './pages/jamiichat/Call.jsx';
 import { BizChatSettings, BizInbox } from './pages/jamiichat/Biz.jsx';
@@ -453,6 +454,9 @@ export default function App() {
             <Route path="/chat/mail/write" element={<Private><MailCompose /></Private>} />
             <Route path="/chat/mail/settings" element={<Private><MailSettings /></Private>} />
             <Route path="/chat/mail/m/:id" element={<Private><MailRead /></Private>} />
+            <Route path="/chat/dial" element={<Private><Dial /></Private>} />
+            <Route path="/chat/phone/:id" element={<Private><PhoneCall /></Private>} />
+            <Route path="/admin/calls" element={<Private role="admin"><CallsAdmin /></Private>} />
             <Route path="/admin/mail" element={<Private role="admin"><MailAdmin /></Private>} />
             <Route path="/chat/new" element={<Private><NewThing /></Private>} />
             <Route path="/chat/settings" element={<Private><ChatSettings /></Private>} />

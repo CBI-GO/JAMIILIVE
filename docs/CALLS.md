@@ -2,6 +2,19 @@
 
 Looked into on 31 December 2026. Nothing is built yet. Prices come from search results, not from a signed offer: ask for a written price before deciding.
 
+## What is built
+- **Linked numbers.** A person's Jamii number, and up to 5 more SIM numbers proved with a WhatsApp code. One number rings one account. Anybody in Ji Chat who dials it calls free over the internet. Calls from normal phones still ring the SIM card.
+- **Dial pad** (`/chat/dial`): somebody on Jamii is a free Ji Chat call; any other phone is paid by the second from the Jamii Wallet. The caller first allows a daily limit with the PIN. Money for the longest call is put aside, and what was not used goes straight back.
+- **Owner page** (`/admin/calls`): prices by country, phone companies with their cost, the last 30 days, and a practice line that pretends calls with test money.
+- **No phone company is connected**, so normal phones do not ring yet, and calls from them do not come in. There is no shared number, and nobody pays a monthly fee.
+
+### To connect a phone company
+1. Contract, licence question answered, price known. Add the company and its cost on `/admin/calls`.
+2. Write its connector: start the call after `POST /phone/calls`, tell `phone/data.ts` when it is `answered` and when to `finish`, join the sound in `PhoneCall` (`src/pages/jamiichat/Phone.jsx`), and let its trunk be switched on in `allTrunks`. Its keys go in Convex, never in the page or the code.
+3. Set `JAMII_MERCHANT_ID`, so the price of calls goes to Jamii's own wallet.
+4. Calls from normal phones: ring the owner of the number (`ownerOf` in `phone/data.ts`). With a diverted SIM the company must send the number that was first called (Diversion header).
+5. Ask whether people may show their own proved SIM number when they call out.
+
 ## How it works
 
     Ji Chat (internet) <-> gateway <-> licensed phone company <-> any mobile or landline

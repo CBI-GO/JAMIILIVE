@@ -105,7 +105,9 @@ export const handlers: Handlers = {
     const b = r.body(z.object({ cam: z.boolean().default(false), mic: z.boolean().default(true) })), call = await callOf(ctx, r.params.id), t = now(); await mayJoin(ctx, call, r.userId);
     if (!["ringing", "live"].includes(call.status)) throw fail(400, "This call has ended", "ENDED");
     if (call.inCall.length >= MAX_IN_CALL && !call.inCall.includes(r.userId)) throw fail(400, `A call can have up to ${MAX_IN_CALL} people. Try again when someone leaves.`, "FULL");
-    await ctx.db.patch("ttChatCalls", call._id, { inCall: call.inCall.includes(r.userId) ? call.inCall : [...call.inCall, r.userId], status: "live", answeredAt: call.answeredAt ?? t, lastPing: t, declined: call.declined.filter((x) => x !== r.userId) });
+    // the caller's own screen joins too: the call keeps ringing until somebody else is in it
+    const inCall = call.inCall.includes(r.userId) ? call.inCall : [...call.inCall, r.userId], answered = call.status === "live" || inCall.some((x) => x !== call.byId);
+    await ctx.db.patch("ttChatCalls", call._id, { inCall, ...(answered ? { status: "live", answeredAt: call.answeredAt ?? t } : {}), lastPing: t, declined: call.declined.filter((x) => x !== r.userId) });
     const s = await seenRow(ctx, call._id, r.userId);
     if (s) await ctx.db.patch("ttChatCallSeen", s._id, { at: t, cam: b.cam, mic: b.mic }); else await ctx.db.insert("ttChatCallSeen", { callId: call._id, userId: r.userId, at: t, cam: b.cam, mic: b.mic });
     return state(ctx, (await ctx.db.get("ttChatCalls", call._id))!, r.userId);

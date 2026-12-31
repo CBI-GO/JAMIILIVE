@@ -1,0 +1,31 @@
+/* calls by number */
+.ph { display: grid; gap: 16px; max-width: 860px; margin: 0 auto 90px; }
+@media (min-width: 860px) { .ph { grid-template-columns: 380px 1fr; align-items: start; } }
+.ph-pad { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 16px; }
+.ph-n { width: 100%; height: 56px; border: 0; background: none; color: var(--ink); text-align: center; font: 600 30px var(--body); letter-spacing: .5px; outline: 0; }
+.ph-n::placeholder { color: var(--muted); opacity: .45; }
+.ph-at { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-height: 42px; text-align: center; font-size: 14.5px; }
+.ph-at em, .ph-test { font-style: normal; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.ph-at .ph-free { background: var(--ok-bg, #DDF5E6); color: var(--ok, #11633B); }
+.ph-at .ph-test, .ph-test { background: var(--wait-bg); color: var(--ink); }
+.tc-call .ph-test { background: rgba(255, 255, 255, .16); color: #fff; margin: 8px 20px 0; }
+.ph-keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px 20px; justify-content: center; }
+.ph-keys button { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 76px; height: 64px; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.ph-keys button:active { background: var(--brand-100); }
+.ph-keys b { font: 600 25px/1.1 var(--body); } .ph-keys small { font-size: 10px; letter-spacing: 1.2px; color: var(--muted); }
+.ph-call { display: grid; place-items: center; width: 72px; height: 72px; margin-top: 6px; border: 0; border-radius: 50%; background: #16A34A; color: #fff; cursor: pointer; }
+.ph-call:disabled { opacity: .35; cursor: default; }
+.ph-side { min-width: 0; }
+.ph-mine span { display: flex; align-items: center; gap: 6px; }
+.ph .link, .ph-set .link { align-self: flex-start; border: 0; background: none; padding: 6px 0; cursor: pointer; }
+.ph-pad .link { align-self: center; }
+.ph-rec { width: 100%; padding: 10px 12px; gap: 12px; border: 0; background: none; color: var(--ink); text-align: left; font: 15px var(--body); cursor: pointer; }
+.ph-rec .grow, .ph-line .grow { display: flex; flex-direction: column; min-width: 0; }
+.ph-set { padding: 4px 2px 16px; } .ph-set hr { width: 100%; border: 0; border-top: 1px solid var(--line); }
+.ph-big { display: grid; place-items: center; width: 116px; height: 116px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.ph-time { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tc-call-bar button.ph-txt { width: auto; padding: 0 24px; border-radius: 28px; font: 700 15px var(--body); }
+.ph-adm { max-width: 720px; margin: 0 auto 90px; } .ph-adm h3 { margin: 0; font-size: 17px; } .ph-adm p { margin: 0; }
+.ph-line { width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; font: 15px var(--body); cursor: pointer; }
+.ph-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 12px 0 6px; } .ph-nums span { display: flex; flex-direction: column; } .ph-nums b { font-size: 20px; }
+.ph-nets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

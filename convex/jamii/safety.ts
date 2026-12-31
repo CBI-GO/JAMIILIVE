@@ -199,6 +199,8 @@ export const deleteAccount = internalMutation({
     for (const x of await ctx.db.query("ttAppInstalls").withIndex("by_userId_and_deviceId_and_app", (q) => q.eq("userId", u._id)).take(200)) await ctx.db.delete("ttAppInstalls", x._id);
     // their own Chat Mail: the address stays taken (nobody else may get their mail), what was in it is erased. A business keeps its addresses.
     for (const b of await ctx.db.query("ttMailBoxes").withIndex("by_ownerId", (q) => q.eq("ownerId", u._id)).take(60)) if (b.kind === "person") { await ctx.db.patch("ttMailBoxes", b._id, { status: "off", name: "Deleted user", signature: undefined, awayText: undefined, awayOn: false }); await ctx.scheduler.runAfter(0, internal.jamii.mail.data.wipe, { boxId: b._id }); }
+    for (const l of await ctx.db.query("ttPhoneLinks").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(20)) await ctx.db.delete("ttPhoneLinks", l._id);
+    for (const p of await ctx.db.query("ttPhonePrefs").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.delete("ttPhonePrefs", p._id);
     await audit(ctx, u._id, "client.delete");
     return { ok: true };
   },

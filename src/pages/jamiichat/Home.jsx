@@ -156,6 +156,7 @@ function Calls() {
   useEffect(() => { api('/chat/calls').then(setD).catch(() => setD({ items: [] })); }, []);
   const again = async (c, kind) => { try { const r = await api(`/chat/${c.chat_id}/calls`, { method: 'POST', body: { kind } }); nav(`/chat/call/${r.id}`); } catch (e) { alert(e.message); } };
   return <>
+    <button type="button" className="tc-arch" onClick={() => nav('/chat/dial')}><span className="tc-round"><Icon name="call" /></span><span className="grow"><b>Call a number</b><small>Free to anybody on Jamii</small></span></button>
     <button type="button" className="tc-arch" onClick={() => nav('/chat/new?meeting=1')}><span className="tc-round"><Icon name="link" /></span><span className="grow"><b>Create a call link</b><small>Share a link to your Ji Chat video call</small></span></button>
     {!d ? <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div> : !d.items.length ? <div className="tc-empty"><Icon name="call" size={40} /><b>No calls yet</b><span className="small muted">Open a chat and tap the phone or the camera. Group calls take up to 16 people.</span></div>
       : <div className="tc-inbox">{d.items.map((c) => <div key={c.id} className="tc-item"><Link to={`/chat/${c.chat_id}`} className="tc-item-main"><Avatar p={{ id: c.user_id || c.chat_id, name: c.name, photo: c.photo }} size={46} icon={c.group ? 'users' : undefined} />
