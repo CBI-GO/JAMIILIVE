@@ -35,7 +35,7 @@ export const OWNER_TOOLS = [
 ];
 
 export function OwnerNav() {
-  const items = [['/owner', 'home', 'Owner'], ['/admin/glance', 'trend', 'Numbers'], ['/admin/businesses', 'store', 'Businesses'], ['/admin/applications', 'doc', 'Approvals'], ['/owner/account', 'user', 'Account']];
+  const items = [['/owner', 'home', 'Owner'], ['/admin/glance', 'trend', 'Numbers'], ['/admin/businesses', 'store', 'Business'], ['/admin/applications', 'doc', 'Approvals'], ['/owner/account', 'user', 'Account']];
   const wide = [['/admin', 'settings', 'Admin desk'], ['/admin/v6', 'help', 'Support'], ['/admin/pilot', 'chart', 'Pilot'], ['/admin/platform', 'shield', 'Fraud and audit']];
   return (
     <nav className="bottomnav owner-nav" aria-label="Owner">

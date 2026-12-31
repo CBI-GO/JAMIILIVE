@@ -2,6 +2,7 @@
    1 the page is never wider than the phone   2 the footer   3 floating buttons   4 sizes for a thumb   5 rows, boxes, tabs   6 small repairs by area */
 
 /* ---------- 1. never wider than the phone ---------- */
+html { touch-action: pan-x pan-y; }
 html, body { overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html body .page, html body .content { min-width: 0; }
 /* a grid or flex child may be as narrow as it must, so one wide video or word cannot push the page out */
@@ -17,7 +18,12 @@ html.zoomed body .topbar { position: relative; }
 @media (max-width: 999px) {
   /* ---------- 2. the footer: the same size on every page and every phone ---------- */
   html body .bottomnav, html body .bk-bar { min-height: calc(66px + var(--safe-b, 0px)); box-sizing: border-box; }
-  html body .bottomnav :is(a, .nav-pay):not(.nav-logo), html body .bk-bar a { min-height: 50px; font-size: 11.5px; line-height: 1.2; }
+  html body .bottomnav, html body .bk-bar { padding: 5px 2px calc(6px + var(--safe-b, 0px)); }
+  html body .bottomnav :is(a, .nav-pay):not(.nav-logo), html body .bk-bar a { min-height: 54px; padding: 1px 0 0; gap: 2px; font-size: clamp(12.5px, 3.6vw, 14.5px); font-weight: 700; line-height: 1.2; color: color-mix(in srgb, var(--ink) 78%, var(--muted)); }
+  html body .bottomnav :is(a.active, .nav-pay), html body .bk-bar a.on { color: var(--brand-600, var(--brand)); } html.dark body .bottomnav a.active, html.dark body .bk-bar a.on { color: #FDBA74; }
+  html body .bottomnav a:not(.nav-center) .nav-ico { width: 56px; height: 34px; border-radius: 17px; } html body .bottomnav a:not(.nav-center) .nav-ico > :is(svg, img, .ico) { width: 29px; height: 29px; }
+  html body .bk-bar svg { width: 28px; height: 28px; padding: 3px 14px; }
+  html body .bottomnav .nav-pay .nav-ico { margin-top: -22px; }
   html body .bottomnav :is(a, .nav-pay) > span:last-child, html body .bk-bar a > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ---------- 3. floating buttons: small, in one place, and never over a button of the page ---------- */
@@ -115,3 +121,5 @@ html.larger-text .btn { white-space: normal; }
 html.dark .setup-nudge { background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 22%, var(--card)), var(--card)); color: var(--ink); } html.dark .setup-nudge .small { color: var(--muted); }
 /* the words of the page never shine through the footer */
 html body .bottomnav, html body .bk-bar { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* tabs with an icon and long words: the words win, the icon is never squashed */
+@media (max-width: 480px) { .seg > .on > svg, .seg > .active > svg, .hub-switch > .on > svg { display: none; } }

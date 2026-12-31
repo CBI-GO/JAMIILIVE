@@ -13,8 +13,9 @@ import './v20.css';
 import './phone.css';
 
 applyPrefs();
-// Zooming in with two fingers is allowed everywhere. While somebody is zoomed in, the bars and floating buttons step aside,
-// so they do not grow over the page. Zooming out past the normal size is not possible (minimum-scale in __root.tsx).
+// Jamii holds still like an installed app: two fingers do not zoom the page (viewport in __root.tsx, touch-action in phone.css, and this for iPhones,
+// which skip the viewport rule). Bigger words: Settings, Text size. A phone that forces zoom for people with low vision still can: then the bars step aside.
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
 window.visualViewport?.addEventListener('resize', () => document.documentElement.classList.toggle('zoomed', window.visualViewport.scale > 1.05));
 moveOldInstall();
 // "/x/jamii" is outside the installed app and "/x/jamii/" is inside it: without the last slash the phone shows the browser's bar.
