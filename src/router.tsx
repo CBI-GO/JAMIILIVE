@@ -10,6 +10,9 @@ export function getRouter() {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // An installed app is everything under "/x/jamii/". The usual setting takes the last slash away (a 307 to "/x/jamii"), which
+    // is outside the app: Android then shows its bar with the address on top, at the start and after logging out.
+    trailingSlash: "preserve",
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultErrorComponent: RouteError,

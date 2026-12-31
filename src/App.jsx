@@ -7,7 +7,7 @@ import JamiiChatHome, { ChatInfo, ChatSettings, ChatWith, CommunityPage, JoinCha
 import ChatMail, { MailAdmin, MailCompose, MailRead, MailSettings } from './pages/jamiichat/Mail.jsx';
 import { CallsAdmin, PhoneCall } from './pages/jamiichat/Phone.jsx';
 import ChatRoomNew from './pages/jamiichat/Room.jsx';
-import CallScreen, { IncomingCall, MeetLink } from './pages/jamiichat/Call.jsx';
+import CallScreen, { IncomingCall, MeetLink, SaveRecording } from './pages/jamiichat/Call.jsx';
 import { BizChatSettings, BizInbox } from './pages/jamiichat/Biz.jsx';
 import QuickAI from './pages/ai/QuickAI.jsx';
 import Calls, { DialLink } from './pages/jamiichat/Calls.jsx';
@@ -219,7 +219,7 @@ export default function App() {
     <>
       <AppHead />
       <InstallFromLink />
-      <IncomingCall />
+      <IncomingCall /><SaveRecording />
       <LegalGate />
       <OfferBanner />
       <FloatTv />

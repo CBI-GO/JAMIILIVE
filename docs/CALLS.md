@@ -106,3 +106,10 @@ Criminals use such services to call expensive numbers that pay them. From day on
 - Contacts are private (`ttChatContacts`, `convex/jamii/chat/contacts.ts`). They come from the phone's own chooser where the browser has one, from a `.vcf` file, or typed. No browser hands over the whole list by itself.
 - SMS, WhatsApp and a normal call open the phone's own apps. Missed calls of the SIM card cannot be seen by a website.
 - `/chat/status` (`convex/jamii/social/stories.ts`): mine, contacts (only when both saved each other), people followed, businesses and stations followed, then what CBI suggests. One advert after every five (place `status`). `ttChatPresence.statusTo` says who sees a person's own.
+
+## Internet calls: hosts, recording, sound
+
+- **Host:** the person who started the call, whoever they make a host, and a group's owner and admins when they join. If the last host leaves, the first person still in the call becomes one. A host can mute one or all, remove (no way back into that call), use a waiting room, lock, let only hosts speak or share a screen, and end the call for all. Checked on the server (`chat/calls.ts`); the phones of the others also silence a muted person.
+- **Recording:** starts only when everybody in the call said yes. People who come later must agree first. One "No" at any time stops it. The file is made on the phone of the person who asked (`record.js`) and never sent to Jamii; the chat gets one line that says who recorded.
+- **Loudspeaker:** shown only where the phone lets a website choose. iPhone does not.
+- **Size:** up to 16 people, everybody connected to everybody. Each phone sends smaller video when there are more people. For big video meetings a video server (SFU) is needed.

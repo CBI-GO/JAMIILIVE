@@ -127,11 +127,15 @@ export const jamiiChatTables = {
     from: O(S), // the caller's number they chose to call from
     linkCode: O(S), // join by link (meetings)
     lastPing: N,
+    // the host is byId, everybody in `hosts`, and the owner and admins of the group once they join
+    hosts: O(v.array(U)), locked: O(B), lobby: O(B), hush: O(B), shareHosts: O(B), // hush: only hosts speak · shareHosts: only hosts share a screen
+    waiting: O(v.array(v.object({ id: U, at: N }))), letIn: O(v.array(U)), removed: O(v.array(U)),
+    rec: O(v.object({ by: U, yes: v.array(U), on: B, at: N })), // a recording starts only when everybody in the call said yes; the file never comes to us
   })
     .index("by_chatId_and_startedAt", ["chatId", "startedAt"])
     .index("by_linkCode", ["linkCode"])
     .index("by_status", ["status"]),
-  ttChatCallSeen: defineTable({ callId: v.id("ttChatCalls"), userId: U, at: N, cam: B, mic: B, screen: O(B), hand: O(B) }) // who is in the call now (heartbeat)
+  ttChatCallSeen: defineTable({ callId: v.id("ttChatCalls"), userId: U, at: N, cam: B, mic: B, screen: O(B), hand: O(B), mutedAt: O(N) }) // who is in the call now (heartbeat)
     .index("by_callId_and_userId", ["callId", "userId"]),
   ttChatSignals: defineTable({ callId: v.id("ttChatCalls"), from: U, to: U, kind: S, data: S, at: N }) // offer | answer | ice | bye
     .index("by_callId_and_to_and_at", ["callId", "to", "at"]),
