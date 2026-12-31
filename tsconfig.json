@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+
+    "paths": {
+      "@/convex/*": ["./convex/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts", "vitest.config.ts"],
+  "exclude": [
+    "convex",
+    "dist",
+    ".output",
+    ".tanstack",
+    // Left from the old Hercules sign-in. Nothing uses them and they can be deleted.
+    "src/components/providers/auth.tsx",
+    "src/components/providers/convex.tsx",
+    "src/hooks/use-auth.ts",
+    "src/hooks/use-auth-error-toast.ts",
+    "src/lib/convex-server.ts",
+    "src/lib/convex-query.ts",
+    "src/routes/auth",
+    "src/components/ui/signin.tsx"
+  ]
+}

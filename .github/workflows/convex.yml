@@ -1,0 +1,45 @@
+# Puts the Jamii server and database (convex/) live on every change to main.
+# Set up once: Settings > Secrets and variables > Actions > New repository secret
+#   Name: CONVEX_DEPLOY_KEY   Value: a Production deploy key from Convex > Settings
+name: Convex backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["convex/**", "src/lib/**", "package.json", "pnpm-lock.yaml", ".github/workflows/convex.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: convex-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only the real branch may go live, also when it is started by hand.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Is the deploy key saved?
+        env:
+          KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Save the secret CONVEX_DEPLOY_KEY in GitHub: Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - name: Tests
+        run: npx vitest run --project convex
+      - name: Put it live
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: npx convex deploy

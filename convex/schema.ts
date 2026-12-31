@@ -1,0 +1,42 @@
+import { defineSchema } from "convex/server";
+import { jamiiAuthTables } from "./schema/jamiiAuth";
+import { jamiiClientTables } from "./schema/jamiiClient";
+import { jamiiCoreTables } from "./schema/jamiiCore";
+import { jamiiWalletTables } from "./schema/jamiiWallet";
+import { jamiiBillsTables } from "./schema/jamiiBills";
+import { jamiiMarketTables } from "./schema/jamiiMarket";
+import { jamiiEventsTables } from "./schema/jamiiEvents";
+import { jamiiSocialTables } from "./schema/jamiiSocial";
+import { jamiiTravelTables } from "./schema/jamiiTravel";
+import { jamiiBusinessTables } from "./schema/jamiiBusiness";
+import { jamiiSchoolsTables } from "./schema/jamiiSchools";
+import { jamiiCoverTables } from "./schema/jamiiCover";
+import { jamiiAdminTables } from "./schema/jamiiAdmin";
+import { jamiiErpTables } from "./schema/jamiiErp";
+import { jamiiCountyTables } from "./schema/jamiiCounty";
+import { jamiiChatTables } from "./schema/jamiiChat";
+import { jamiiAiTables } from "./schema/jamiiAi";
+import { jamiiNetiplayTables } from "./schema/jamiiNetiplay";
+import { jamiiPlusTables } from "./schema/jamiiPlus";
+
+export default defineSchema({
+  ...jamiiAuthTables,
+  ...jamiiClientTables,
+  ...jamiiCoreTables,
+  ...jamiiWalletTables,
+  ...jamiiBillsTables,
+  ...jamiiMarketTables,
+  ...jamiiEventsTables,
+  ...jamiiSocialTables,
+  ...jamiiTravelTables,
+  ...jamiiBusinessTables,
+  ...jamiiSchoolsTables,
+  ...jamiiCoverTables,
+  ...jamiiAdminTables,
+  ...jamiiErpTables,
+  ...jamiiCountyTables,
+  ...jamiiChatTables,
+  ...jamiiAiTables,
+  ...jamiiNetiplayTables,
+  ...jamiiPlusTables,
+});
