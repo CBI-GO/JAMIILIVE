@@ -96,7 +96,7 @@ export const transferTicket = internalMutation({
     const to = await ensureCustomer(ctx, a.phone, a.name);
     const publicToken = randomToken(12); // the old holder's receipt link stops being an owner link
     await ctx.db.patch("ttTickets", t._id, { holderId: to._id, transferredFrom: me._id, dependentId: undefined, publicToken });
-    await ctx.db.insert("ttNotices", { userId: to._id, title: `${me.name} sent you a ticket`, body: `${t.ticketNo} · ${c?.name ?? ""}`, link: "/tickets" });
+    await ctx.db.insert("ttNotices", { userId: to._id, title: `${me.name} sent you a ticket`, body: `${t.ticketNo} · ${c?.name ?? ""}`, link: `/t/${t.ticketNo}?k=${publicToken}` });
     await queueWhatsApp(ctx, to.phone, `${me.name} sent you ticket ${t.ticketNo} for ${c?.name ?? "an event"}: ${a.appUrl}/t/${t.ticketNo}?k=${publicToken}`);
     await ctx.db.insert("ttAudit", { userId: me._id, action: "ticket.transfer", entity: "ticket", entityId: t.ticketNo });
     return { ok: true };

@@ -38,6 +38,10 @@ const P = {
   megaphone: <><path d="M3 10v4a1 1 0 0 0 1 1h3l9 5V4L7 9H4a1 1 0 0 0-1 1z" /><path d="M19.5 9a4 4 0 0 1 0 6M7 15l1.5 5" /></>,
   key: <><circle cx="8" cy="14" r="4.5" /><path d="M11.2 10.8 20 2M16.5 5.5l2.5 2.5M14.5 7.5l2 2" /></>,
   layers: <><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></>,
+  volumeOff: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></>,
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  // Ji Chat: two bubbles, the front one smiles
+  jichat: <><path d="M10.5 2.6h7.1A4.2 4.2 0 0 1 21.8 6.8v3.4a4.2 4.2 0 0 1-1.6 3.3v2.9l-3-2.1h-2" fill="#FFD3AE" stroke="#F28A3C" strokeWidth="1.3" /><path d="M7 6.2h6.6a4.9 4.9 0 0 1 4.9 4.9v1.8a4.9 4.9 0 0 1-4.9 4.9h-3.2l-4.2 3.5v-3.6a4.9 4.9 0 0 1-4-4.8v-1.8A4.9 4.9 0 0 1 7 6.2z" fill="#F26A12" stroke="none" /><path d="M7.2 12.6c1.5 2 4.8 2 6.3 0" stroke="#fff" strokeWidth="1.7" /><path d="M7.9 9.9h.01M12.8 9.9h.01" stroke="#fff" strokeWidth="2.1" /></>,
   volume: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
   play: <path d="M7 4.5v15l12.5-7.5z" />,
   pause: <><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></>,
@@ -113,7 +117,7 @@ const P = {
   dots: <><circle cx="5.5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="18.5" cy="12" r="1.4" /></>,
   menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
   tap: <><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10V8.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4 14.5a1.5 1.5 0 0 1 2.5-1.6L9 15" /></>,
-  // Jamii Chat
+  // Ji Chat
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
   trash: <><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
   smile: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" /></>,

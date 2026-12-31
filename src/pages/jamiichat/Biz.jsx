@@ -1,5 +1,5 @@
 /**
- * Jamii Chat for a business (in Jamii Business): one inbox for every customer chat, answered by the team as the business.
+ * Ji Chat for a business (in Jamii Business): one inbox for every customer chat, answered by the team as the business.
  * Filters (open, unread, mine, done), labels, give a chat to a staff member, quick replies ("/" in the box),
  * greeting for new customers, away message with opening hours, and the link customers use to chat.
  */
@@ -20,7 +20,7 @@ export function BizInbox() {
     load(); return () => { stop = true; clearTimeout(t); };
   }, [filter]);
   return (
-    <Page title="Customer chats" subtitle={activeMerchant?.business_name || 'Jamii Chat Business'} back="/merchant" action={<Link to="/merchant/chat/settings" className="icon-btn" aria-label="Chat settings"><Icon name="settings" size={20} /></Link>}>
+    <Page title="Customer chats" subtitle={activeMerchant?.business_name || 'Ji Chat Business'} back="/merchant" action={<Link to="/merchant/chat/settings" className="icon-btn" aria-label="Chat settings"><Icon name="settings" size={20} /></Link>}>
       <div className="chips scroll tc-filters">{[['open', 'Open'], ['unread', 'Unread'], ['mine', 'Mine'], ['closed', 'Done'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}</div>
       {err && <p className="bad-text">{err}</p>}
       {!d ? <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div> : !d.items.length ? <div className="tc-empty"><Icon name="message" size={40} /><b>No customer chats {filter === 'open' ? 'waiting' : 'here'}</b><span className="small muted">Customers chat with you from your page, your shop and your QR code. Share your chat link from Settings.</span><Link to="/merchant/chat/settings" className="btn btn-primary">Chat settings</Link></div>
@@ -42,8 +42,8 @@ export function BizChatSettings() {
   const link = d.slug ? `${location.origin}/chat/to-business?slug=${d.slug}` : null;
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return (
-    <Page title="Chat settings" subtitle="Jamii Chat Business" back="/merchant/chat">
-      {link && <section className="card stack"><b>Your chat link</b><span className="small muted">Put it on your poster, receipts and social pages. Customers tap it and chat with you in Jamii Chat.</span><div className="tc-invite"><Icon name="link" /><span className="grow small">{link}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => { if (navigator.share) navigator.share({ url: link }).catch(() => { }); else navigator.clipboard?.writeText(link); }}>Share</button></div></section>}
+    <Page title="Chat settings" subtitle="Ji Chat Business" back="/merchant/chat">
+      {link && <section className="card stack"><b>Your chat link</b><span className="small muted">Put it on your poster, receipts and social pages. Customers tap it and chat with you in Ji Chat.</span><div className="tc-invite"><Icon name="link" /><span className="grow small">{link}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => { if (navigator.share) navigator.share({ url: link }).catch(() => { }); else navigator.clipboard?.writeText(link); }}>Share</button></div></section>}
       <section className="card stack"><b>About the business</b><textarea rows={2} value={d.about} onChange={set('about')} maxLength={500} placeholder="What you sell, where you are" /></section>
       <section className="card stack"><b>Greeting</b><span className="small muted">Sent by itself when a customer chats with you for the first time.</span><textarea rows={2} value={d.greeting} onChange={set('greeting')} maxLength={1000} placeholder="Karibu! How can we help you today?" /></section>
       <section className="card stack"><b>Away message</b><textarea rows={2} value={d.away} onChange={set('away')} maxLength={1000} placeholder="We are closed now. We open at 8 am and will answer you then." />

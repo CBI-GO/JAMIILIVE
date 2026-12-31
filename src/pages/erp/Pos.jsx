@@ -150,7 +150,7 @@ export default function Pos() {
             <div className="stack">
               <div className="verdict verdict-ok"><div className="verdict-icon">✓</div><div className="verdict-text"><b>Paid</b><span>{s.receipt_no}{Number(s.change) > 0 ? ` · change ${kes(s.change)}` : ''}</span></div></div>
               <Btn onClick={printIt}>Print receipt</Btn>
-              {v.customer?.phone && <Btn variant="ghost" onClick={() => act(async () => { await api(`/erp/receipts/${s.id}/sms`, { method: 'POST' }); setMsg('Receipt sent by WhatsApp'); })}>WhatsApp receipt</Btn>}
+              {v.customer?.phone && <Btn variant="ghost" onClick={() => act(async () => { await api(`/erp/receipts/${s.id}/reawap`, { method: 'POST' }); setMsg('Receipt sent by WhatsApp'); })}>WhatsApp receipt</Btn>}
               <Btn className="btn-lg" onClick={() => { setV(null); setCart([]); }}>Next customer</Btn>
             </div>
           ) : s && Number(s.total) > 0 && s.status !== 'awaiting_payment' ? (

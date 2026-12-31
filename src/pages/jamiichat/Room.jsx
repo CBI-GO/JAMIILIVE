@@ -1,5 +1,5 @@
 /**
- * One Jamii Chat conversation (/chat/:id), also used by a business's staff to answer customers (/merchant/chat/:id, biz mode).
+ * One Ji Chat conversation (/chat/:id), also used by a business's staff to answer customers (/merchant/chat/:id, biz mode).
  * Messages update every 1.5 seconds while open. Everything a messenger does: text with formatting, emoji, photos and videos
  * (with captions and "view once"), camera, voice notes (with a wave, played at 1×/1.5×/2×), documents, location (also live),
  * contacts, polls, money from the Jamii Wallet, scheduled messages, replies (swipe right), forwards, @mentions,
@@ -136,7 +136,7 @@ export default function Room({ biz = false }) {
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const doEdit = async (text) => { const m = edit; setEdit(null); try { await api(`/chat/messages/${m.id}`, { method: 'PATCH', body: { body: text } }); merge([{ ...m, body: text, edited: true }]); } catch (e) { alert(e.message); } };
 
-  if (err && !head) return <div className="tc-room"><header className="tc-head"><button type="button" className="tc-icon" onClick={() => goBack(nav, '/chat')} aria-label="Back"><Icon name="back" /></button><b>Jamii Chat</b></header><div className="tc-empty"><Icon name="lock" size={34} /><b>{err}</b><Link to="/chat" className="btn btn-primary">Open Jamii Chat</Link></div></div>;
+  if (err && !head) return <div className="tc-room"><header className="tc-head"><button type="button" className="tc-icon" onClick={() => goBack(nav, '/chat')} aria-label="Back"><Icon name="back" /></button><b>Ji Chat</b></header><div className="tc-empty"><Icon name="lock" size={34} /><b>{err}</b><Link to="/chat" className="btn btn-primary">Open Ji Chat</Link></div></div>;
   if (!head) return <div className="tc-room"><header className="tc-head"><button type="button" className="tc-icon" onClick={() => goBack(nav, '/chat')} aria-label="Back"><Icon name="back" /></button></header><div className="tc-list tc-skel">{[1, 2, 3, 4, 5].map((i) => <div key={i} className={i % 2 ? 'r' : ''} />)}</div></div>;
 
   const sub = typing.length ? `${head.kind === 'direct' ? '' : `${typing.map((x) => x.name).join(', ')} `}${typing.some((x) => x.recording) ? 'recording audio…' : 'typing…'}`
@@ -170,7 +170,7 @@ export default function Room({ biz = false }) {
 
       <div className={`tc-list wall-${prefs.wallpaper || 'default'}`} style={{ '--tc-font': { small: '13.5px', large: '17.5px' }[prefs.font_size] || '15px' }} ref={list} onScroll={onScroll}>
         {more && <button type="button" className="tc-older" onClick={loadOlder}>Older messages</button>}
-        {!more && <div className="tc-day info"><span><Icon name="lockSmall" size={12} /> Messages in Jamii Chat are private to the people in this chat and are sent over a secure connection.</span></div>}
+        {!more && <div className="tc-day info"><span><Icon name="lockSmall" size={12} /> Messages in Ji Chat are private to the people in this chat and are sent over a secure connection.</span></div>}
         {rows}
         {typing.length > 0 && <div className="tc-typing"><i /><i /><i /></div>}
       </div>

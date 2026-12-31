@@ -1,5 +1,5 @@
 /**
- * Jamii Chat: Jamii's messenger. Chats between people, groups, communities, channels, chats with businesses
+ * Ji Chat: Jamii's messenger. Chats between people, groups, communities, channels, chats with businesses
  * (answered by the business's staff), voice and video calls (and group calls / meetings), status privacy,
  * broadcast lists. See convex/jamii/chat/.
  * Times are milliseconds (numbers) so new messages and changes can be read "since" a moment.

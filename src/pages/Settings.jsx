@@ -360,7 +360,7 @@ function ActivityCard() {
 }
 
 /** Text size, contrast, motion, dark mode, the first page, and what Jamii keeps on this device. */
-const FIRST_PAGES = [['/', 'Home'], ['/hub', 'Jamii Hub'], ['/calendar', 'My calendar'], ['/wallet', 'Wallet'], ['/chat', 'Jamii Chat'], ['/onea', 'Onea'], ['/market', 'Jamii Market'], ['/live', 'Jamii Live'], ['/getgo', 'GetGo'], ['/merchant', 'My business'], ['/erp', 'Shop & stock (ERP)'], ['/inst', 'School']];
+const FIRST_PAGES = [['/', 'Home'], ['/hub', 'Jamii Hub'], ['/calendar', 'My calendar'], ['/wallet', 'Wallet'], ['/chat', 'Ji Chat'], ['/onea', 'Onea'], ['/market', 'Jamii Market'], ['/live', 'Jamii Live'], ['/getgo', 'GetGo'], ['/merchant', 'My business'], ['/erp', 'Shop & stock (ERP)'], ['/inst', 'School']];
 function DisplaySettings({ dev, setDev }) {
   const { has } = useAuth(), [used, setUsed] = useState(null), [msg, setMsg] = useState('');
   const size = dev.textSize !== 'normal' ? dev.textSize : dev.largeText ? 'large' : 'normal';
@@ -377,7 +377,7 @@ function DisplaySettings({ dev, setDev }) {
     <div className="stack" style={{ gap: 10 }}>
       <div className="grid-2">
         <Field label="Text size"><select value={size} onChange={(e) => setDev(setPrefs({ textSize: e.target.value, largeText: e.target.value !== 'normal' }))}><option value="normal">Normal</option><option value="large">Large</option><option value="larger">Larger</option></select></Field>
-        <Field label="Dark mode"><select value={dev.dark} onChange={(e) => setDev(setPrefs({ dark: e.target.value }))}><option value="system">Same as the phone</option><option value="on">Always dark</option><option value="off">Always light</option></select></Field>
+        <Field label="Dark mode"><select value={dev.dark} onChange={(e) => setDev(setPrefs({ dark: e.target.value, asPhone: e.target.value === 'system' }))}><option value="system">Same as the phone</option><option value="on">Always dark</option><option value="off">Always light</option></select></Field>
       </div>
       <label className="check"><input type="checkbox" checked={!!dev.contrast} onChange={(e) => setDev(setPrefs({ contrast: e.target.checked }))} /> High contrast (stronger text, outlines and underlined links)</label>
       <label className="check"><input type="checkbox" checked={dev.motion === false} onChange={(e) => setDev(setPrefs({ motion: !e.target.checked }))} /> Fewer animations</label>

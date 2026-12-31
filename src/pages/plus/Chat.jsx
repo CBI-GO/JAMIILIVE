@@ -1,5 +1,5 @@
 // 73. NEW FILE: src/pages/plus/Chat.jsx
-/** Batch 11 — Jamii Chat: "Remind me" on a message and the reminders list (/chat/reminders). Export is in Chat info (server-made, members only). */
+/** Batch 11 — Ji Chat: "Remind me" on a message and the reminders list (/chat/reminders). Export is in Chat info (server-made, members only). */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
@@ -36,7 +36,7 @@ export function ChatReminders() {
   const d = useAsync(() => api('/chat/reminders'), []), s = useSave();
   const del = (x) => s.run(x.id, async () => { await api(`/chat/reminders/${x.id}`, { method: 'DELETE' }); d.reload(); });
   return (
-    <Page title="Message reminders" subtitle="Jamii Chat" back="/chat">
+    <Page title="Message reminders" subtitle="Ji Chat" back="/chat">
       <Alert>{s.err}</Alert>
       <State loading={d.loading} error={d.error} empty={!d.data?.items.length} emptyText="Long-press a message and choose “Remind me”." onRetry={d.reload}>
         <section className="card" style={{ padding: 6 }}>{d.data?.items.map((x) => <div key={x.id} className="list-row" style={{ alignItems: 'center', gap: 8, opacity: x.sent ? 0.6 : 1 }}>

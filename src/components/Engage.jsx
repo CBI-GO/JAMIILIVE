@@ -12,7 +12,7 @@ import SendToChat from '../pages/jamiichat/Share.jsx';
 import { Alert, VerifiedTick, feedback } from './ui.jsx';
 import { askSignIn } from './SignIn.jsx';
 
-/** Signed in: the share sheet also offers Jamii Chat. */
+/** Signed in: the share sheet also offers Ji Chat. */
 const chatOn = () => !!tokenStore.get();
 
 export const num = (n) => { n = Number(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n); };
@@ -46,7 +46,7 @@ export function ShareSheet({ title, text, url, onClose, onShared }) {
   const open = (href) => { done(); window.open(href, '_blank', 'noopener'); };
   return (
     <Sheet title="Share" onClose={onClose}>
-      {chatOn() && <><b className="small">Send in Jamii Chat</b><SendToChat text={text || title} url={url} onDone={done} /></>}
+      {chatOn() && <><b className="small">Send in Ji Chat</b><SendToChat text={text || title} url={url} onDone={done} /></>}
       <div className="share-grid">
         <button type="button" onClick={() => open(`https://wa.me/?text=${encodeURIComponent(msg)}`)}><span className="sh-ico wa">WA</span>WhatsApp</button>
         <button type="button" onClick={() => { done(); location.href = `sms:?&body=${encodeURIComponent(msg)}`; }}><span className="sh-ico sms"><Icon name="chat" size={20} /></span>SMS</button>

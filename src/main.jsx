@@ -8,6 +8,7 @@ import { applyPrefs } from './prefs.js';
 import './styles.css';
 import './polish.css';
 import './apps.css';
+import './v20.css';
 
 applyPrefs();
 ReactDOM.createRoot(document.getElementById('root')).render(

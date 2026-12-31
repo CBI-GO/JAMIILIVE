@@ -19,7 +19,7 @@ const GROUPS = [
     ['/market/returns', 'reply', 'Returns & cancellations', 'Follow every request', 'plus.market'],
     ['/onea/collections', 'archive', 'My collections', 'Saved posts in folders with tags', 'plus.social'],
     ['/jobs/my', 'briefcase', 'My jobs', 'Applications, saved jobs and alerts', 'plus.social'],
-    ['/chat/reminders', 'clock', 'Message reminders', 'Jamii Chat messages to come back to', 'plus.chat'],
+    ['/chat/reminders', 'clock', 'Message reminders', 'Ji Chat messages to come back to', 'plus.chat'],
     ['/live/continue', 'play', 'Continue watching', 'Pick up where you stopped, on any device', 'plus.watch'],
     ['/services', 'county', 'Public services', 'Report a problem and follow it', 'plus.field'],
     ['/settings#recovery', 'key', 'Recovery codes', 'Get back in if you lose your phone', null],

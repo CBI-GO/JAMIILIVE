@@ -1,9 +1,13 @@
 /** v4 accessibility & app-lock preferences (#11 read aloud, #12 large text, #13 dark mode, #14 fingerprint / face lock). Stored on this device only. */
 const KEY = 'tt_prefs';
 /** textSize: normal | large | larger · contrast: stronger colours and outlines · motion: false = fewer animations · landing: first page when Jamii opens */
-const DEFAULTS = { readAloud: false, largeText: false, dark: 'system', lock: false, saver: 'auto', quick: true, textSize: 'normal', contrast: false, motion: true, landing: '/' };
+const DEFAULTS = { readAloud: false, largeText: false, dark: 'off', lock: false, saver: 'auto', quick: true, textSize: 'normal', contrast: false, motion: true, landing: '/' };
 export function getPrefs() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  try {
+    const p = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+    if (p.dark === 'system' && !p.asPhone) p.dark = 'off';   // light, unless the person chose "Same as the phone" in Settings
+    return p;
+  }
   catch { return { ...DEFAULTS }; }
 }
 /** Data saver: no video starts by itself. 'auto' follows the phone's own data saver and mobile data. */

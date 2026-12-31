@@ -1,5 +1,5 @@
 /**
- * Terms and Conditions and Privacy notice for Jamii and every app in the family (Jamii, Jamii Chat, Onea, GetGo,
+ * Terms and Conditions and Privacy notice for Jamii and every app in the family (Jamii, Ji Chat, Onea, GetGo,
  * Jamii Market, Jamii Live, Jamii Events, Jamii Business, Jamii School, and business and school apps).
  * Plain-language drafts: have a Kenyan advocate review them before launch, and update UPDATED when they change.
  * Public pages (no sign-in) so app stores, payment partners and the ODPC can open them.
@@ -14,7 +14,7 @@ const Toc = ({ items }) => <nav className="card legal-sec legal-toc" aria-label=
 
 const TERMS = [
   ['about', 'About these terms'], ['who', 'Who we are'], ['apps', 'The Jamii apps'], ['account', 'Your account, PIN and security'],
-  ['wallet', 'Wallet, payments and fees'], ['escrow', 'Escrow, refunds and disputes'], ['jamiichat', 'Jamii Chat: messages and calls'],
+  ['wallet', 'Wallet, payments and fees'], ['escrow', 'Escrow, refunds and disputes'], ['jamiichat', 'Ji Chat: messages and calls'],
   ['onea', 'Onea, Jamii Live and your content'], ['market', 'Jamii Market: buying and selling'], ['getgo', 'GetGo: travel, rides and parcels'],
   ['events', 'Jamii Events and tickets'], ['business', 'Businesses on Jamii'], ['schools', 'Schools and parents'], ['rules', 'Community rules'],
   ['ip', 'Intellectual property'], ['third', 'Other companies’ services'], ['avail', 'Availability and changes to the service'],
@@ -35,7 +35,7 @@ export function Terms() {
         <p>Jamii is a technology platform run by Jamii, a company registered in Kenya (“Jamii”, “we”, “us”). We are not a bank, and money in Jamii does not earn interest. <b>Jamii Wallet</b>, <b>Jamii Pay (JiPay)</b> and <b>JamiiTap (JiTap)</b> are names of Jamii services. Payments are carried by <b>Olefi</b>, our payment service provider. The money of all Jamii Wallets is kept together in one Jamii collection account with Olefi, and Jamii keeps the record of how much belongs to each person and business. Mobile money (M-Pesa, Airtel Money, T-Kash) is provided by the mobile network operators under their own terms.</p>
       </S>
       <S id="apps" t="3. The Jamii apps">
-        <p>Jamii is one service. You can use everything in the Jamii app, or install parts of it as their own apps: <b>Jamii Chat</b> (messages and calls), <b>Onea</b> (social), <b>GetGo</b> (travel, rides and parcels), <b>Jamii Market</b>, <b>Jamii Live</b>, <b>Jamii Events</b>, <b>Jamii Business</b>, <b>Jamii School</b>, and apps for individual businesses and schools.</p>
+        <p>Jamii is one service. You can use everything in the Jamii app, or install parts of it as their own apps: <b>Ji Chat</b> (messages and calls), <b>Onea</b> (social), <b>GetGo</b> (travel, rides and parcels), <b>Jamii Market</b>, <b>Jamii Live</b>, <b>Jamii Events</b>, <b>Jamii Business</b>, <b>Jamii School</b>, and apps for individual businesses and schools.</p>
         <p>All of them use <b>one Jamii account and one PIN</b>. These terms cover all of them. Locking one app locks your account on that device; signing out of one signs you out of the others on the same browser. Apps for a business or school show that organisation’s name and colours, but the service is provided by Jamii and the organisation together, as described in sections 12 and 13.</p>
       </S>
       <S id="account" t="4. Your account, PIN and security">
@@ -45,28 +45,28 @@ export function Terms() {
       </S>
       <S id="wallet" t="5. Wallet, payments and fees">
         <p>You can pay from your Jamii Wallet or by mobile money. Before you approve a payment we show who you are paying, the amount and any fee. Payments you approve with your PIN cannot normally be reversed by Jamii; contact the person or business you paid, or use the dispute steps in section 6.</p>
-        <p>Money you send in Jamii Chat comes from your Jamii Wallet, always needs your PIN, and goes to the person you chose. Check the name before you approve. Limits for each payment and each day apply and are shown in Settings. Fees for businesses are in their Jamii Business plan. We may change fees with at least 14 days’ notice in the app; the fee shown when you approve is the one that applies.</p>
+        <p>Money you send in Ji Chat comes from your Jamii Wallet, always needs your PIN, and goes to the person you chose. Check the name before you approve. Limits for each payment and each day apply and are shown in Settings. Fees for businesses are in their Jamii Business plan. We may change fees with at least 14 days’ notice in the app; the fee shown when you approve is the one that applies.</p>
         <p>We may refuse, delay or reverse a payment that looks like fraud, breaks the law or these terms, or that Olefi or the authorities ask us to stop.</p>
       </S>
       <S id="escrow" t="6. Escrow, refunds and disputes">
         <p>For Jamii Market orders, auctions, GetGo rides and parcels, and some tickets, your money is held safely (escrow) and released to the seller, driver or business when you confirm, or automatically after the time shown, unless you raise a problem first. If the order, trip or event is cancelled as these terms or the seller’s policy allow, the money comes back to you.</p>
         <p>To raise a problem, open the order, trip or receipt and tap <b>Report a problem</b>, or contact Help & support, within the time shown (usually 24 to 48 hours after delivery or the trip). We look at what both sides send us and decide how the held money is released. Our decision on held money is final for the platform, but it does not stop you from using your other legal rights.</p>
       </S>
-      <S id="jamiichat" t="7. Jamii Chat: messages and calls">
-        <p>Jamii Chat lets you send messages, photos, videos, voice notes, documents, locations, contacts, polls and money, make voice and video calls (also in groups and meetings by link), and join groups, communities and channels.</p>
+      <S id="jamiichat" t="7. Ji Chat: messages and calls">
+        <p>Ji Chat lets you send messages, photos, videos, voice notes, documents, locations, contacts, polls and money, make voice and video calls (also in groups and meetings by link), and join groups, communities and channels.</p>
         <ul>
-          <li><b>Who sees what.</b> Messages in a chat are for the people in that chat. Messages travel over secure, encrypted connections and are stored on Jamii’s servers so they reach all your devices. Jamii Chat is <b>not</b> end-to-end encrypted: Jamii does not read your chats, but may access them when you report a chat (the last messages are sent to us with the report), when the law requires it, or to protect someone from serious harm.</li>
+          <li><b>Who sees what.</b> Messages in a chat are for the people in that chat. Messages travel over secure, encrypted connections and are stored on Jamii’s servers so they reach all your devices. Ji Chat is <b>not</b> end-to-end encrypted: Jamii does not read your chats, but may access them when you report a chat (the last messages are sent to us with the report), when the law requires it, or to protect someone from serious harm.</li>
           <li><b>Calls</b> connect your device directly to the other people where possible. Sound and video are not recorded or stored by Jamii. We keep a record that a call happened (who, when, how long).</li>
           <li><b>Groups and communities.</b> Admins decide who joins, who may post and the group’s settings, and may remove people. Only add people who want to be added; people can choose that only their contacts may add them.</li>
           <li><b>Channels</b> are public. Anything posted in a channel may be seen by anyone, and channel owners are responsible for what they post.</li>
           <li><b>Business chats.</b> When you chat with a business, the business’s staff read and answer your messages for the business. Automatic greetings and away messages are written by the business.</li>
-          <li><b>Disappearing and view-once messages</b> are removed from Jamii Chat after the time chosen, but someone can still take a screenshot or a photo of their screen. Do not send anything you would not want kept.</li>
-          <li><b>Broadcast lists</b> reach only people who already chat with you. Do not use Jamii Chat for spam, chain messages or unwanted promotions. Forwarded messages are marked, and you can forward to a limited number of chats at a time.</li>
+          <li><b>Disappearing and view-once messages</b> are removed from Ji Chat after the time chosen, but someone can still take a screenshot or a photo of their screen. Do not send anything you would not want kept.</li>
+          <li><b>Broadcast lists</b> reach only people who already chat with you. Do not use Ji Chat for spam, chain messages or unwanted promotions. Forwarded messages are marked, and you can forward to a limited number of chats at a time.</li>
           <li><b>Blocking and reporting.</b> You can block anyone and report any chat or person. We may limit or close accounts that are reported for abuse.</li>
         </ul>
       </S>
       <S id="onea" t="8. Onea, Jamii Live and your content">
-        <p>You own what you post on Onea, Jamii Live, Jamii Chat channels and anywhere else in Jamii. You give Jamii a non-exclusive, worldwide, royalty-free licence to host, show, share within the app, and promote your public content in Jamii, for as long as it stays on Jamii. You confirm that you have the right to post it, including the music, images and people in it.</p>
+        <p>You own what you post on Onea, Jamii Live, Ji Chat channels and anywhere else in Jamii. You give Jamii a non-exclusive, worldwide, royalty-free licence to host, show, share within the app, and promote your public content in Jamii, for as long as it stays on Jamii. You confirm that you have the right to post it, including the music, images and people in it.</p>
         <p>Stories and status updates disappear after 24 hours. Adverts and boosted posts must follow our advert rules and are reviewed before they show. We may remove content, limit how far it spreads, or turn off features for accounts that break these terms. You can appeal from the notice we send you.</p>
         <p>Live TV and radio channels are links to the broadcasters’ own streams, shown with their permission or under their public terms.</p>
       </S>
@@ -104,7 +104,7 @@ export function Terms() {
         <p>We may remove content, limit features, freeze money linked to wrongdoing, and report to the authorities where the law requires.</p>
       </S>
       <S id="ip" t="15. Intellectual property">
-        <p>The Jamii name, the app names (Jamii Chat, Onea, GetGo, Jamii Market, Jamii Live, Jamii Events), logos, designs and software belong to Jamii or its licensors. You may use the apps for their purpose, but you may not copy, sell or build on them without our written permission. Businesses keep the rights in their own names and logos and allow us to show them in Jamii.</p>
+        <p>The Jamii name, the app names (Ji Chat, Onea, GetGo, Jamii Market, Jamii Live, Jamii Events), logos, designs and software belong to Jamii or its licensors. You may use the apps for their purpose, but you may not copy, sell or build on them without our written permission. Businesses keep the rights in their own names and logos and allow us to show them in Jamii.</p>
       </S>
       <S id="third" t="16. Other companies’ services">
         <p>Some parts of Jamii rely on other companies: Google (sign-in), Reawap (WhatsApp messages), Olefi (payments), mobile networks (mobile money), map, streaming and web-search providers, and the businesses you deal with. Their own terms apply to their part. Web pages shown in search belong to their owners.</p>
@@ -147,7 +147,7 @@ export function Privacy() {
       </S>
       <S t="What we collect">
         <p>Your name, phone number, the email of your Google account, your ID number and ID photos if you ask for the verified tick, photo if you add one, your payments and receipts, orders, tickets, rides and deliveries, and — while you use rides, parcels or Drive — your location. Drivers also give licence, vehicle and plate details.</p>
-        <p><b>Jamii Chat:</b> your messages and the files you send, the chats and groups you are in, reactions and votes, whether messages were delivered and read, when you were last online (you choose who sees it), your “about” line, the contacts you choose to check (only to find who is on Jamii; we do not keep your phone book), and call records (who, when, how long — not the sound or video).</p>
+        <p><b>Ji Chat:</b> your messages and the files you send, the chats and groups you are in, reactions and votes, whether messages were delivered and read, when you were last online (you choose who sees it), your “about” line, the contacts you choose to check (only to find who is on Jamii; we do not keep your phone book), and call records (who, when, how long — not the sound or video).</p>
         <p><b>Devices:</b> the kind of browser and phone you use, and a push address if you switch notifications on.</p>
       </S>
       <S t="Why we use it">
@@ -157,13 +157,13 @@ export function Privacy() {
         <p>Olefi and the mobile networks (payments), Google (sign-in), Reawap and WhatsApp (codes and messages), push services of your browser (Google, Apple, Mozilla, Microsoft) to deliver notifications, call relay servers when your network blocks direct calls, the driver, shop, school or business you deal with (only what they need), and authorities when the law requires.</p>
       </S>
       <S t="Location">
-        <p>Riders share location while booking and on a trip. Drivers share location only while online. In Jamii Chat your location is shared only when you send it, and live location stops at the time you choose. You can turn location off in your phone settings.</p>
+        <p>Riders share location while booking and on a trip. Drivers share location only while online. In Ji Chat your location is shared only when you send it, and live location stops at the time you choose. You can turn location off in your phone settings.</p>
       </S>
       <S t="How long we keep it">
         <p>Payment records are kept for 7 years as the law requires. Chats stay until you or the other people delete them, or until their disappearing timer ends. Call records are kept for 2 years. Other data is deleted or made anonymous when you delete your account.</p>
       </S>
       <S t="Your choices and rights">
-        <p>In Jamii Chat settings you choose who sees your last seen, photo and read receipts, who can add you to groups and who can call you. You can block people and delete messages for yourself or, within 2 days, for everyone.</p>
+        <p>In Ji Chat settings you choose who sees your last seen, photo and read receipts, who can add you to groups and who can call you. You can block people and delete messages for yourself or, within 2 days, for everyone.</p>
         <p>You can see, correct, download or delete your data, and object to marketing. Go to <Link className="link" to="/safety">Safety & privacy</Link>, or contact <Link className="link" to="/support">Help & support</Link>. You may complain to the Office of the Data Protection Commissioner (ODPC).</p>
       </S>
       <S t="Children">

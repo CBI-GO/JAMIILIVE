@@ -11,7 +11,7 @@ import { FAMILY, openJamii, useApp } from '../appmode.jsx';
 
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
-export default function MenuDrawer({ open, onClose }) {
+export default function MenuDrawer({ open, onClose, onHelp }) {
   const { user, has, activeMerchant, logout, merchants, refresh } = useAuth();
   const nav = useNavigate(), app = useApp();
   const [apps, setApps] = useState([]);
@@ -52,10 +52,14 @@ export default function MenuDrawer({ open, onClose }) {
             <span className="drawer-ava">{initials(user?.name)}</span>
             <span className="grow"><b>{user?.name || 'My account'}</b><span className="small">{user?.phone ? '+' + String(user.phone).replace(/^\+/, '') : 'Settings & privacy'}</span></span>
           </button>
-          <ThemeToggle className="drawer-x" />
           <button type="button" className="drawer-x" onClick={onClose} aria-label="Close menu"><Icon name="close" size={20} /></button>
         </div>
         <div className="drawer-body">
+          <div className="drawer-quick">
+            <button type="button" onClick={() => go('/money')}><Icon name="wallet" size={21} /><span>Wallet</span></button>
+            <button type="button" onClick={() => go('/search')}><Icon name="search" size={21} /><span>Global Search</span></button>
+            <ThemeToggle className="" label />
+          </div>
           {app.inApp && app.menu?.length > 0 && <div className="drawer-group">
             <span className="drawer-label">In {app.short}</span>
             <div className="drawer-grid">{app.menu.filter((m) => !m.role || has(m.role)).map((m) => <button key={m.to} type="button" onClick={() => go(m.to)}><span className="drawer-ico" style={{ color: app.color }}><Icon name={m.icon} size={20} /></span>{m.label}</button>)}</div>
@@ -103,6 +107,8 @@ export default function MenuDrawer({ open, onClose }) {
           </div>
           <div className="drawer-group">
             <InstallRow />
+            {!app.inApp && <button type="button" className="drawer-row slim" onClick={() => go('/?arrange=1')}><span className="drawer-ico plain"><Icon name="grid" size={18} /></span><span className="grow"><b>Arrange Home</b></span><Icon name="chevron" size={16} /></button>}
+            {onHelp && <button type="button" className="drawer-row slim" onClick={() => onClose(onHelp)}><span className="drawer-ico plain"><Icon name="help" size={18} /></span><span className="grow"><b>Help and pin this page</b></span><Icon name="chevron" size={16} /></button>}
             {[['/more', 'menu', 'All services'], ['/safety', 'shield', 'Safety & privacy'], ['/settings', 'user', 'Settings'], ['/support', 'help', 'Help']].map(([to, ic, t]) => (
               <button key={to} type="button" className="drawer-row slim" onClick={() => go(to)}><span className="drawer-ico plain"><Icon name={ic} size={18} /></span><span className="grow"><b>{t}</b></span><Icon name="chevron" size={16} /></button>
             ))}

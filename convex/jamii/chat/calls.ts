@@ -1,5 +1,5 @@
 /**
- * Jamii Chat calls: voice and video, one-to-one and in groups (up to 16 people), plus meetings anyone joins by link.
+ * Ji Chat calls: voice and video, one-to-one and in groups (up to 16 people), plus meetings anyone joins by link.
  * The sound and video go straight between the phones (WebRTC); Jamii only passes the "how to connect" notes
  * (signals) and keeps who is in the call. Screen sharing, raise hand, mute and camera state are shared here.
  */

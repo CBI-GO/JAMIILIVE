@@ -78,7 +78,7 @@ export const jamiiPlusTables = {
   ttSocialJobSaves: defineTable({ userId: U, jobId: v.id("ttSocialJobs") }).index("by_userId_and_jobId", ["userId", "jobId"]),
   ttSocialJobAlerts: defineTable({ userId: U, words: S, location: O(S), jobType: O(S), lastSentAt: N }).index("by_userId", ["userId"]),
 
-  // ---------------- Batch 11: Jamii Chat message reminders ----------------
+  // ---------------- Batch 11: Ji Chat message reminders ----------------
   ttChatReminders: defineTable({ userId: U, chatId: v.id("ttChats"), messageId: v.id("ttChatMessages"), remindAt: N, note: O(S), sentAt: O(N) })
     .index("by_userId", ["userId"])
     .index("by_sentAt_and_remindAt", ["sentAt", "remindAt"]), // sentAt empty = still waiting

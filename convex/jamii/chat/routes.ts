@@ -1,4 +1,4 @@
-/** Jamii Chat HTTP routes: data.ts (chats and messages), calls.ts (calls and meetings), money in chat, and call servers. */
+/** Ji Chat HTTP routes: data.ts (chats and messages), calls.ts (calls and meetings), money in chat, and call servers. */
 import { z } from "zod";
 import { internal } from "../../_generated/api";
 import { env } from "../../_generated/server";

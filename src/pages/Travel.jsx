@@ -230,7 +230,7 @@ export function TravelManage() {
 }
 /**
  * GetGo Stays and Car hire (/getgo/stays, /getgo/stays?type=car): hotels, lodges, guest houses and car-hire businesses
- * on Jamii, nearest first. Book a date (the business's own booking page), chat with them in Jamii Chat, or open their page.
+ * on Jamii, nearest first. Book a date (the business's own booking page), chat with them in Ji Chat, or open their page.
  */
 const STAY_KINDS = /hotel|lodge|guest ?house|airbnb|stay|resort|camp|hostel|motel|apartment|bnb/i, CAR_KINDS = /car ?hire|rental|self.?drive|chauffeur|transport hire|rent a car/i;
 export function GetGoStays() {

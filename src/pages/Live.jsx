@@ -595,8 +595,8 @@ export function TopLive({ h, onGo }) {
 }
 
 const KINDS = [['all', 'All'], ['mine', 'My stations'], ['tv', 'Kenyan TV'], ['radio', 'Radio'], ['world', 'World'], ['people', 'People live']];
-export function Board({ h, cur, onPick, onGo }) {
-  const [kind, setKind] = useState('all'), [q, setQ] = useState('');
+export function Board({ h, cur, onPick, onGo, start = 'all' }) {
+  const [kind, setKind] = useState(start), [q, setQ] = useState('');
   const ke = (c) => c.country === 'KE', first = (l) => [...l].sort((a, b) => playsHere(b) - playsHere(a)), tv = useMemo(() => first(h.tv.filter(ke)), [h]), radio = useMemo(() => first(h.radio.filter(ke)), [h]), world = useMemo(() => first([...h.tv, ...h.radio].filter((c) => !ke(c))), [h]);
   const t = q.trim().toLowerCase(), hit = (c) => `${c.name} ${c.short_name} ${c.about} ${c.category} ${c.now?.title || ''} ${c.now?.host || ''}`.toLowerCase().includes(t), grid = (l) => <div className="lscrs">{l.map((c) => <StationScreen key={c.id} c={c} cur={cur} onPick={onPick} />)}</div>;
   const mine = h.following.filter((c) => c.kind !== 'podcast'), part = (title, l) => l.length > 0 && <section className="sl-sec" key={title}><div className="sl-h"><h3>{title}</h3></div>{grid(l)}</section>, found = t.length > 1 ? [...tv, ...radio, ...world].filter(hit) : null;
@@ -607,7 +607,7 @@ export function Board({ h, cur, onPick, onGo }) {
     {found ? found.length ? grid(found) : <p className="sl-none">No station matches “{q}”.</p> : <>
       {kind === 'all' && <>{part('My stations', mine)}{part('Kenyan TV', tv)}{part('Kenyan radio', radio)}{part('World', world)}</>}
       {kind === 'mine' && (mine.length ? grid(mine) : <p className="sl-none">Follow a station and it stays here.</p>)}
-      {kind === 'tv' && grid(tv)}{kind === 'radio' && grid(radio)}{kind === 'world' && grid(world)}
+      {kind === 'tv' && <>{part('Kenyan TV', tv)}{part('World TV', world.filter((c) => c.kind === 'tv'))}</>}{kind === 'radio' && grid(radio)}{kind === 'world' && grid(world)}
       {kind === 'people' && (h.live.length ? <div className="sl-people">{h.live.map((s) => <PersonLive key={s.id} s={s} onGo={onGo} />)}</div> : <p className="sl-none">Nobody is live now. <Link to="/live/studio">You can be the first</Link></p>)}
     </>}
   </>;
@@ -941,8 +941,8 @@ export function LiveStation() {
 
 /** "View more": every TV and radio as a screen, then videos without end. */
 export function LiveAll() {
-  const nav = useNavigate(), { h, error } = useLive(); useEffect(() => { window.scrollTo(0, 0); loadLive().catch(() => { }); }, []);
-  return <Page title="All stations" subtitle="Jamii Live" back="/live">{h ? <div className="sl"><Board h={h} onPick={(c) => openStation(c, nav)} /><Endless title="Keep watching" /></div> : error ? <Alert>{error}</Alert> : <div className="stg-skel"><div /><div /><div /></div>}</Page>;
+  const [sp] = useSearchParams(), start = sp.get('kind') === 'tv' ? 'tv' : 'all', nav = useNavigate(), { h, error } = useLive(); useEffect(() => { window.scrollTo(0, 0); loadLive().catch(() => { }); }, []);
+  return <Page title={start === 'tv' ? 'Free TV stations' : 'All stations'} subtitle="Jamii Live" back="/live">{h ? <div className="sl"><Board h={h} start={start} onPick={(c) => openStation(c, nav)} /><Endless title="Keep watching" /></div> : error ? <Alert>{error}</Alert> : <div className="stg-skel"><div /><div /><div /></div>}</Page>;
 }
 
 /**

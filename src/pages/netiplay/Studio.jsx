@@ -15,7 +15,7 @@ import { mb, say } from './lib.jsx';
 /** Send a big video straight to storage. Returns the storage id. */
 async function sendVideo(file, onPct) {
   if (!String(file.type).startsWith('video/')) throw new Error('Choose a video file (MP4 works on every phone)');
-  const { url } = await api('/netiplay/upload-url', { method: 'POST' });
+  const { url } = await api('/media/upload-url', { method: 'POST' });
   return new Promise((ok, no) => {
     const x = new XMLHttpRequest();
     x.open('POST', url); x.setRequestHeader('Content-Type', file.type);

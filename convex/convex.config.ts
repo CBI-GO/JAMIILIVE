@@ -43,7 +43,7 @@ const app = defineApp({
     VAPID_PUBLIC_KEY: v.optional(v.string()),
     VAPID_PRIVATE_KEY: v.optional(v.string()),
     VAPID_SUBJECT: v.optional(v.string()), // mailto:support@your-domain or https://your-domain
-    // Jamii Chat calls: a TURN server makes calls connect on strict networks. Either Cloudflare TURN (key id + API token)…
+    // Ji Chat calls: a TURN server makes calls connect on strict networks. Either Cloudflare TURN (key id + API token)…
     CF_TURN_KEY_ID: v.optional(v.string()),
     CF_TURN_API_TOKEN: v.optional(v.string()),
     // …or any TURN server (comma-separated turn:/turns: addresses, user and password)

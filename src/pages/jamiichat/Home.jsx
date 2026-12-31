@@ -1,5 +1,5 @@
 /**
- * Jamii Chat home (/chat): Chats · Status · Calls · Channels · Communities, and the screens around them:
+ * Ji Chat home (/chat): Chats · Status · Calls · Channels · Communities, and the screens around them:
  * new chat / group / community / channel / meeting, chat info (members, admins, invite link, media, mute, disappearing,
  * block, report, export), starred messages, settings and privacy, joining by link.
  */
@@ -27,11 +27,11 @@ export default function JamiiChatHome({ tab = 'chats' }) {
   useFastPulse();
   const fab = { chats: ['message', () => setNewOpen(true)], calls: ['video', () => nav('/chat/new?meeting=1')], channels: ['plus', () => nav('/chat/new?channel=1')], communities: ['plus', () => nav('/chat/new?community=1')], status: null }[tab];
   return (
-    <Page title="Jamii Chat" subtitle="Messages · calls · groups" action={<div className="tc-top-acts">
+    <Page title="Ji Chat" subtitle="Messages · calls · groups" action={<div className="tc-top-acts">
       <button type="button" className="icon-btn" onClick={() => setSearching(!searching)} aria-label="Search"><Icon name="search" size={20} /></button>
-      <Link to="/chat/settings" className="icon-btn" aria-label="Jamii Chat settings"><Icon name="settings" size={20} /></Link>
+      <Link to="/chat/settings" className="icon-btn" aria-label="Ji Chat settings"><Icon name="settings" size={20} /></Link>
     </div>} icons={false}>
-      <nav className="tc-tabs" aria-label="Jamii Chat">{TABS.map(([k, l, ic]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => nav(k === 'chats' ? '/chat' : `/chat/${k}`, { replace: true })}><Icon name={ic} size={18} /><span>{l}</span></button>)}</nav>
+      <nav className="tc-tabs" aria-label="Ji Chat">{TABS.map(([k, l, ic]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => nav(k === 'chats' ? '/chat' : `/chat/${k}`, { replace: true })}><Icon name={ic} size={18} /><span>{l}</span></button>)}</nav>
       {searching && <input className="tc-search big" autoFocus placeholder="Search chats and messages" value={q} onChange={(e) => setQ(e.target.value)} />}
       {tab === 'chats' && <Chats q={q} />}
       {tab === 'status' && <section className="tc-status"><Stories /><p className="small muted">Status updates go away after 24 hours. They are the same as your Onea stories: people who follow you or chat with you see them.</p></section>}
@@ -102,7 +102,7 @@ function NewSheet({ onClose }) {
       {'contacts' in navigator && <button type="button" onClick={syncContacts}><span className="tc-round"><Icon name="contact" /></span>Find my phone contacts on Jamii</button>}
     </div>
     {phone && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => open({ phone: q.trim() })}>Chat with {q.trim()}</button>}
-    {err && <p className="small bad-text">{err} {err.includes('Invite') && navigator.share && <button type="button" className="link" onClick={() => navigator.share({ text: `Chat with me on Jamii Chat: ${location.origin}/chat` })}>Invite</button>}</p>}
+    {err && <p className="small bad-text">{err} {err.includes('Invite') && navigator.share && <button type="button" className="link" onClick={() => navigator.share({ text: `Chat with me on Ji Chat: ${location.origin}/chat` })}>Invite</button>}</p>}
     <h4 className="tc-h">{q ? 'People' : 'People you know'}</h4>
     <div className="tc-pick">{list.map((p) => <button key={p.id} type="button" className="tc-person" onClick={() => open({ userId: p.id })}><Avatar p={p} size={40} /><span className="grow"><b>{nice(p.name)}</b>{p.about && <small>{p.about}</small>}</span></button>)}</div>
   </Sheet>;
@@ -128,7 +128,7 @@ export function NewThing() {
   };
   const ready = kind === 'meeting' || (f.name.trim() && (kind !== 'list' || on.length));
   return (
-    <Page title={title} subtitle="Jamii Chat" back="/chat" icons={false}>
+    <Page title={title} subtitle="Ji Chat" back="/chat" icons={false}>
       <section className="card stack">
         {kind !== 'meeting' && kind !== 'list' && <label className="tc-photo-pick">{f.photo ? <img src={URL.createObjectURL(f.photo)} alt="" /> : <Icon name="camera" size={28} />}<input type="file" accept="image/*" hidden onChange={(e) => setF({ ...f, photo: e.target.files?.[0] || null })} /><span>Add a photo</span></label>}
         <input className="tc-search" placeholder={kind === 'meeting' ? 'Meeting title (optional)' : kind === 'list' ? 'List name, e.g. Customers' : `${title.replace('New ', '')} name`} value={f.name} maxLength={100} onChange={(e) => setF({ ...f, name: e.target.value })} />
@@ -156,7 +156,7 @@ function Calls() {
   useEffect(() => { api('/chat/calls').then(setD).catch(() => setD({ items: [] })); }, []);
   const again = async (c, kind) => { try { const r = await api(`/chat/${c.chat_id}/calls`, { method: 'POST', body: { kind } }); nav(`/chat/call/${r.id}`); } catch (e) { alert(e.message); } };
   return <>
-    <button type="button" className="tc-arch" onClick={() => nav('/chat/new?meeting=1')}><span className="tc-round"><Icon name="link" /></span><span className="grow"><b>Create a call link</b><small>Share a link to your Jamii Chat video call</small></span></button>
+    <button type="button" className="tc-arch" onClick={() => nav('/chat/new?meeting=1')}><span className="tc-round"><Icon name="link" /></span><span className="grow"><b>Create a call link</b><small>Share a link to your Ji Chat video call</small></span></button>
     {!d ? <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div> : !d.items.length ? <div className="tc-empty"><Icon name="call" size={40} /><b>No calls yet</b><span className="small muted">Open a chat and tap the phone or the camera. Group calls take up to 16 people.</span></div>
       : <div className="tc-inbox">{d.items.map((c) => <div key={c.id} className="tc-item"><Link to={`/chat/${c.chat_id}`} className="tc-item-main"><Avatar p={{ id: c.user_id || c.chat_id, name: c.name, photo: c.photo }} size={46} icon={c.group ? 'users' : undefined} />
         <span className="tc-item-text"><b className={c.missed ? 'bad-text' : ''}>{nice(c.name)}</b><span className="tc-item-last"><Icon name={c.out ? 'send' : 'reply'} size={13} /> {c.missed ? 'Missed' : c.out ? 'Outgoing' : 'Incoming'} · {when(c.at)}{c.seconds ? ` · ${dur(c.seconds)}` : ''}</span></span></Link>
@@ -192,10 +192,10 @@ export function CommunityPage() {
   const load = () => api(`/chat/communities/${id}`).then(setD).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const join = async (g) => { try { const x = await api(`/chat/${g.id}`).catch(() => null); if (x) nav(`/chat/${g.id}`); else alert('Ask a community admin to add you to this group'); } catch (e) { alert(e.message); } };
-  return <Page title={d?.name || 'Community'} subtitle="Jamii Chat community" back="/chat/communities" icons={false}>
+  return <Page title={d?.name || 'Community'} subtitle="Ji Chat community" back="/chat/communities" icons={false}>
     {err && <p className="bad-text">{err}</p>}
     {d && <><section className="card tc-info-head"><Avatar p={d} size={72} icon="community" /><b>{d.name}</b>{d.about && <p className="small">{d.about}</p>}<small className="muted">{d.groups.length} groups · {d.members} members</small>
-      {d.invite_code && <button type="button" className="btn btn-ghost btn-small" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Join ${d.name} on Jamii Chat`)}><Icon name="link" size={16} /> Invite link</button>}</section>
+      {d.invite_code && <button type="button" className="btn btn-ghost btn-small" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Join ${d.name} on Ji Chat`)}><Icon name="link" size={16} /> Invite link</button>}</section>
       <div className="tc-inbox">{d.groups.map((g) => <button key={g.id} type="button" className="tc-item-main" onClick={() => join(g)}><Avatar p={{ name: g.name, photo: g.photo }} size={44} icon={g.announce ? 'megaphone' : 'users'} /><span className="tc-item-text"><b>{g.name}</b><span className="tc-item-last">{g.inside ? g.last_text || `${g.members} members` : g.asked ? 'Waiting for an admin' : `${g.members} members · not joined`}</span></span></button>)}</div>
       {d.admin && <button type="button" className="btn btn-ghost" onClick={() => setAdd(true)}><Icon name="plus" size={18} /> Add a group</button>}
       {add && <AddGroup community={id} onClose={() => { setAdd(false); load(); }} />}</>}
@@ -226,7 +226,7 @@ export function ChatInfo() {
   if (!d) return <Page title="Chat info" back={`/chat/${id}`}><div className="tc-skel-list"><div /><div /></div></Page>;
   const group = d.kind === 'group', channel = d.kind === 'channel';
   // the whole conversation, prepared by the server (only for people in the chat), not just the messages loaded on screen
-  const exportChat = () => download(`/chat/${id}/export`, `Jamii Chat - ${(d.name || 'chat').replace(/[^\w -]+/g, '').slice(0, 40) || 'chat'}.txt`).catch((e) => alert(e.message));
+  const exportChat = () => download(`/chat/${id}/export`, `Ji Chat - ${(d.name || 'chat').replace(/[^\w -]+/g, '').slice(0, 40) || 'chat'}.txt`).catch((e) => alert(e.message));
   return (
     <Page title={group ? 'Group info' : channel ? 'Channel info' : d.kind === 'business' ? 'Business info' : 'Contact info'} back={`/chat/${id}`} icons={false}>
       <section className="card tc-info-head">
@@ -259,9 +259,9 @@ export function ChatInfo() {
         <label className="tc-row-sel"><Icon name="message" /><span className="grow">Only admins can send messages</span><input type="checkbox" checked={d.only_admins_post} onChange={(e) => patch({ onlyAdminsPost: e.target.checked })} /></label>
         <label className="tc-row-sel"><Icon name="edit" /><span className="grow">Only admins can edit group info and add people</span><input type="checkbox" checked={d.only_admins_edit} onChange={(e) => patch({ onlyAdminsEdit: e.target.checked })} /></label>
         <label className="tc-row-sel"><Icon name="shield" /><span className="grow">Approve new members who use the link</span><input type="checkbox" checked={d.approve_joins} onChange={(e) => patch({ approveJoins: e.target.checked })} /></label>
-        {d.invite_code && <div className="tc-invite"><Icon name="link" /><span className="grow small">{location.origin}/chat/join/{d.invite_code}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Join “${d.name}” on Jamii Chat`)}>Share</button><button type="button" className="btn btn-small btn-ghost" onClick={() => act(() => api(`/chat/${id}/invite`, { method: 'POST' }))}>Reset</button></div>}
+        {d.invite_code && <div className="tc-invite"><Icon name="link" /><span className="grow small">{location.origin}/chat/join/{d.invite_code}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Join “${d.name}” on Ji Chat`)}>Share</button><button type="button" className="btn btn-small btn-ghost" onClick={() => act(() => api(`/chat/${id}/invite`, { method: 'POST' }))}>Reset</button></div>}
       </section>}
-      {channel && d.admin && d.invite_code && <section className="card"><div className="tc-invite"><Icon name="link" /><span className="grow small">{location.origin}/chat/join/{d.invite_code}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Follow “${d.name}” on Jamii Chat`)}>Share</button></div></section>}
+      {channel && d.admin && d.invite_code && <section className="card"><div className="tc-invite"><Icon name="link" /><span className="grow small">{location.origin}/chat/join/{d.invite_code}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Follow “${d.name}” on Ji Chat`)}>Share</button></div></section>}
 
       {group && d.asking?.length > 0 && <section className="card"><b>Asking to join</b>{d.asking.map((p) => <div key={p.id} className="tc-person"><Avatar p={p} size={36} /><span className="grow">{nice(p.name)}</span><button type="button" className="btn btn-small btn-primary" onClick={() => act(() => api(`/chat/${id}/members/${p.id}/admin`, { method: 'POST', body: { on: true } }))}>Let in</button><button type="button" className="btn btn-small btn-ghost" onClick={() => act(() => api(`/chat/${id}/members/${p.id}`, { method: 'DELETE' }))}>No</button></div>)}</section>}
       {group && <section className="card"><div className="row-between"><b>{d.members} members</b>{(d.admin || !d.only_admins_edit) && <button type="button" className="btn btn-small btn-ghost" onClick={() => setAdd(true)}><Icon name="plus" size={16} /> Add</button>}</div>
@@ -308,11 +308,11 @@ export function ChatSettings() {
   const load = () => api('/chat/settings').then(setD).catch(() => { });
   useEffect(() => { load(); }, []);
   const put = async (body) => { setD({ ...d, ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), v])) }); try { await api('/chat/settings', { method: 'PUT', body }); chatPrefs(true); setMsg('Saved'); setTimeout(() => setMsg(''), 1500); } catch (e) { setMsg(e.message); load(); } };
-  if (!d) return <Page title="Jamii Chat settings" back="/chat"><div className="tc-skel-list"><div /></div></Page>;
+  if (!d) return <Page title="Ji Chat settings" back="/chat"><div className="tc-skel-list"><div /></div></Page>;
   const sel = (label, key, value, opts) => <label className="tc-row-sel"><span className="grow">{label}</span><select value={value} onChange={(e) => put({ [key]: key === 'defaultDisappearS' ? Number(e.target.value) : e.target.value })}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
   const WHO = [['everyone', 'Everyone'], ['contacts', 'My contacts'], ['nobody', 'Nobody']];
   return (
-    <Page title="Jamii Chat settings" back="/chat" icons={false}>
+    <Page title="Ji Chat settings" back="/chat" icons={false}>
       {msg && <p className="small ok-text">{msg}</p>}
       <section className="card tc-info-head"><Avatar p={d.me} size={72} /><b>{nice(d.me.name)}</b>
         <label className="field"><span>About</span><input defaultValue={d.about} maxLength={140} onBlur={(e) => e.target.value !== d.about && put({ about: e.target.value })} /></label>
@@ -328,7 +328,7 @@ export function ChatSettings() {
       <section className="card tc-info-rows"><b>Chats</b>
         <label className="tc-row-sel"><span className="grow">Enter key sends</span><input type="checkbox" checked={d.enter_sends} onChange={(e) => put({ enterSends: e.target.checked })} /></label>
         {sel('Font size', 'fontSize', d.font_size, [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']])}
-        {sel('Wallpaper', 'wallpaper', d.wallpaper, [['default', 'Jamii Chat'], ['plain', 'Plain'], ['dark', 'Dark'], ['savanna', 'Savanna'], ['ocean', 'Ocean']])}
+        {sel('Wallpaper', 'wallpaper', d.wallpaper, [['default', 'Ji Chat'], ['plain', 'Plain'], ['dark', 'Dark'], ['savanna', 'Savanna'], ['ocean', 'Ocean']])}
       </section>
       <section className="card tc-info-rows" id="lists"><b>Broadcast lists</b>
         {d.lists.map((l) => <div key={l.id} className="tc-person"><Icon name="megaphone" /><span className="grow">{l.name} · {l.members}</span><BroadcastButton list={l} /><button type="button" className="btn btn-small btn-ghost" onClick={async () => { await api(`/chat/lists/${l.id}`, { method: 'DELETE' }); load(); }}>Delete</button></div>)}
@@ -337,7 +337,7 @@ export function ChatSettings() {
       <section className="card tc-info-rows"><b>Blocked</b>
         {d.blocked.length ? d.blocked.map((p) => <div key={p.id} className="tc-person"><Avatar p={p} size={34} /><span className="grow">{nice(p.name)}</span><button type="button" className="btn btn-small btn-ghost" onClick={async () => { await api(`/chat/block/${p.id}`, { method: 'POST', body: { on: false } }); load(); }}>Unblock</button></div>) : <p className="small muted">Nobody</p>}
       </section>
-      <section className="card tc-info-rows"><b>Notifications and apps</b><Link to="/apps" className="tc-row-link"><Icon name="bell" /><span className="grow">Notifications on this phone, and Jamii Chat as its own app</span><Icon name="chevron" size={16} /></Link></section>
+      <section className="card tc-info-rows"><b>Notifications and apps</b><Link to="/apps" className="tc-row-link"><Icon name="bell" /><span className="grow">Notifications on this phone, and Ji Chat as its own app</span><Icon name="chevron" size={16} /></Link></section>
     </Page>
   );
 }
@@ -350,7 +350,7 @@ function BroadcastButton({ list }) {
 export function JoinChat() {
   const { code } = useParams(), nav = useNavigate(), [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { api(`/chat/join/${code}`).then((r) => { if (r.inside) nav(r.kind === 'community' ? `/chat/community/${r.id}` : `/chat/${r.id}`, { replace: true }); else setD(r); }).catch((e) => setErr(e.message)); }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Page title="Invite" subtitle="Jamii Chat" back="/chat" icons={false}>
+  return <Page title="Invite" subtitle="Ji Chat" back="/chat" icons={false}>
     {err && <div className="tc-empty"><Icon name="link" size={36} /><b>{err}</b></div>}
     {d && <section className="card tc-info-head"><Avatar p={d} size={88} icon={d.kind === 'channel' ? 'channel' : d.kind === 'community' ? 'community' : 'users'} /><b className="tc-info-name">{d.name}</b><small className="muted">{d.kind === 'channel' ? `Channel · ${d.members} followers` : d.kind === 'community' ? 'Community' : `Group · ${d.members} members`}</small>{d.about && <p className="small">{d.about}</p>}
       {d.asked ? <p className="small">You asked to join. An admin will let you in.</p> : <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={async () => { setBusy(true); try { const r = await api(`/chat/join/${code}`, { method: 'POST' }); if (r.asked) setD({ ...d, asked: true }); else nav(r.community ? `/chat/community/${r.community}` : `/chat/${r.id}`, { replace: true }); } catch (e) { setErr(e.message); } setBusy(false); }}>{d.approve ? 'Ask to join' : d.kind === 'channel' ? 'Follow' : 'Join'}</button>}</section>}
@@ -361,5 +361,5 @@ export function JoinChat() {
 export function ChatWith({ business = false }) {
   const { userId } = useParams(), [sp] = useSearchParams(), nav = useNavigate(), [err, setErr] = useState('');
   useEffect(() => { api(business ? '/chat/business' : '/chat/direct', { method: 'POST', body: business ? (sp.get('slug') ? { slug: sp.get('slug') } : { merchantId: sp.get('id') }) : { userId } }).then((r) => nav(`/chat/${r.id}${sp.get('money') ? '?money=1' : ''}`, { replace: true })).catch((e) => setErr(e.message)); }, [userId, business]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Page title="Jamii Chat" back={-1} icons={false}>{err ? <p className="bad-text">{err}</p> : <div className="tc-skel-list"><div /></div>}</Page>;
+  return <Page title="Ji Chat" back={-1} icons={false}>{err ? <p className="bad-text">{err}</p> : <div className="tc-skel-list"><div /></div>}</Page>;
 }

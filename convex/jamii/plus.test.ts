@@ -264,7 +264,7 @@ describe("Batch 10: comments and collections", () => {
 });
 
 // ---------------- Batch 11 ----------------
-describe("Batch 11: Jamii Chat export and reminders", () => {
+describe("Batch 11: Ji Chat export and reminders", () => {
   test("nobody can export or set reminders on a chat they are not in", async () => {
     const t = convexTest(schema, modules), a = await person(t, { name: "ANN" }), b = await person(t), ta = await session(t, a), tb = await session(t, b);
     const { chat, msg } = await t.run(async (ctx) => {

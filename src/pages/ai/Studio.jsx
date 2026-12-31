@@ -1,7 +1,7 @@
 /**
  * AI Studio (/ai/studio/:tool): photo & design editor, video editor (timeline), documents & PDF tools, and My creations.
  * Everything you make is saved on this device (Save = your phone or computer's files/photos; Keep = My creations here).
- * Posting to Onea, a story or Jamii Chat happens only when you tap it.
+ * Posting to Onea, a story or Ji Chat happens only when you tap it.
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -51,7 +51,7 @@ export function ShareBar({ blob, name, kind, prompt, onEdit, soundId, caption: f
       <div className="st-share-row">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => download(blob, name), 'Saved to this device')}><Icon name="upload" size={16} className="down" /> Save</button>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(() => keep({ kind, name, blob, prompt }), 'Kept in My creations')}><Icon name="star" size={16} /> Keep</button>
-        {media && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(async () => { const up = await uploadMedia(new File([blob], name, { type: blob.type })); setChat(up.url); }, '')}><Icon name="message" size={16} /> Jamii Chat</button>}
+        {media && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(async () => { const up = await uploadMedia(new File([blob], name, { type: blob.type })); setChat(up.url); }, '')}><Icon name="message" size={16} /> Ji Chat</button>}
         {onEdit && <button type="button" className="btn btn-ghost" onClick={onEdit}><Icon name="edit" size={16} /> Keep editing</button>}
       </div>
       {media && <div className="st-post"><input placeholder="Write a caption (optional)" value={caption} onChange={(e) => setCaption(e.target.value)} />

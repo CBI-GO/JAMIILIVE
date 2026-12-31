@@ -18321,26 +18321,7 @@ html.dark .invite-card {
   border: 0;
 }
 
-/* ADD THIS AT THE END. Do not delete what is already in the file: src/styles.css */
-/* v18.2 demo mode */
-.demo-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 10px;
-  padding: 6px 12px;
-  background: #16203A;
-  color: #fff;
-  font-size: 12.5px;
-  line-height: 1.35;
-  text-align: center;
-}
-
-.demo-strip b {
-  color: #FFB37A;
-  font-weight: 700;
-}
-
+/* demo data */
 .demo-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

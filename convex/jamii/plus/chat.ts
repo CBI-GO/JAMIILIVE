@@ -1,6 +1,6 @@
 // 20. NEW FILE: convex/jamii/plus/chat.ts
 /**
- * Batch 11 — Jamii Chat: remind me about a message, and export a conversation.
+ * Batch 11 — Ji Chat: remind me about a message, and export a conversation.
  *   POST /chat/messages/:id/remind · GET /chat/reminders · DELETE /chat/reminders/:id   (sent by a 5-minute job)
  *   GET  /chat/:id/export   a text file of the conversation — only for someone who is in it now
  * The export leaves out deleted messages, messages the person deleted for themselves, messages before they cleared the chat,
@@ -82,7 +82,7 @@ export const exportText = internalQuery({
     const who = async (u: Id<"ttUsers">) => { if (!names.has(u)) names.set(u, (await ctx.db.get("ttUsers", u))?.name ?? "Someone"); return names.get(u)!; };
     const rows = await ctx.db.query("ttChatMessages").withIndex("by_chatId_and_at", (q) => q.eq("chatId", chat._id).gt("at", me.clearedAt ?? 0).lte("at", now)).take(10_000);
     const fmt = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
-    const lines = [`Jamii Chat export: ${chat.name ?? (chat.kind === "direct" ? "Direct chat" : "Chat")}`, `Exported ${fmt(now)} (Nairobi time) by ${await who(a.userId)}`, ""];
+    const lines = [`Ji Chat export: ${chat.name ?? (chat.kind === "direct" ? "Direct chat" : "Chat")}`, `Exported ${fmt(now)} (Nairobi time) by ${await who(a.userId)}`, ""];
     for (const m of rows) {
       if (m.deletedAt || hidden.has(m._id) || (m.expiresAt && m.expiresAt < now)) continue;
       const what = m.viewOnce ? "[view-once media]" : m.body ? m.body : m.media?.length ? `[${m.kind}: ${m.media.map((x) => x.name ?? x.url).join(", ")}]` : `[${m.kind}]`;
@@ -96,7 +96,7 @@ export const exportRoutes: KitRoutes = {
   "GET /chat/:id/export": async (ctx, req) => {
     const userId = await requireUser(ctx, req), r = await ctx.runQuery(internal.jamii.plus.chat.exportText, { userId, chatId: req.params.id });
     if (!r) throw new HttpError(404, "That chat was not found", "NOT_FOUND");
-    return { raw: { body: "\ufeff" + r.text, contentType: "text/plain; charset=utf-8", filename: `${r.name} - Jamii Chat.txt` } };
+    return { raw: { body: "\ufeff" + r.text, contentType: "text/plain; charset=utf-8", filename: `${r.name} - Ji Chat.txt` } };
   },
 };
 

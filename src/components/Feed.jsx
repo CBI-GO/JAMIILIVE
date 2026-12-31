@@ -519,7 +519,7 @@ function ReelMore({ x, prefs, setPrefs, onClose, onGone }) {
       <label className="check"><input type="checkbox" checked={prefs.auto} onChange={(e) => setPrefs({ ...prefs, auto: e.target.checked })} /> Auto-scroll to the next reel when one ends</label>
       <p className="small muted">Tip: press and hold a reel to watch at 2× speed.</p>
       <div className="tc-sheet-acts">
-        {person && <button type="button" onClick={need(async () => { onClose(); nav(`/chat/with/${x.who.id}?money=1`); })}><Icon name="gift" />Tip {nice(x.name).split(' ')[0]} in Jamii Chat</button>}
+        {person && <button type="button" onClick={need(async () => { onClose(); nav(`/chat/with/${x.who.id}?money=1`); })}><Icon name="gift" />Tip {nice(x.name).split(' ')[0]} in Ji Chat</button>}
         {person && <button type="button" onClick={need(async () => { onClose(); nav(`/chat/with/${x.who.id}`); })}><Icon name="message" />Message {nice(x.name).split(' ')[0]}</button>}
         {direct && (!x.noDownload || x.mine) && <button type="button" disabled={saving != null} onClick={async () => { setSaving(0); try { await saveVideo(x, (p) => setSaving(p)); setMsg('Saved to your phone, with the creator named.'); } catch { setMsg('The video could not be saved. Try again.'); } setSaving(null); }}><Icon name="upload" className="down" />{saving != null ? `Saving… ${Math.round(saving * 100)}%` : 'Save video to my phone'}</button>}
         {direct && x.noDownload && !x.mine && <p className="small muted" style={{ margin: 0 }}>The creator does not allow saving this video.</p>}

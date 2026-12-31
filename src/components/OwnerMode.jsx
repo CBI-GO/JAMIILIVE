@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Icon, { Logo } from './Icon.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 const ID = '[0-9a-z-]{20,40}';
 const ALLOWED = [
@@ -59,6 +60,7 @@ export function OwnerMenu({ open, onClose }) {
       <aside className="drawer" role="dialog" aria-label="Owner menu" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
           <button type="button" className="drawer-me" onClick={() => go('/owner/account')}><span className="drawer-ava"><Icon name="key" size={20} /></span><span className="grow"><b>{user?.name}</b><span className="small">Jamii owner</span></span></button>
+          <ThemeToggle className="drawer-x" />
           <button type="button" className="drawer-x" onClick={onClose} aria-label="Close menu"><Icon name="close" size={20} /></button>
         </div>
         <div className="drawer-body">

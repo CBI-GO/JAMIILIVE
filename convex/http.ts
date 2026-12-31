@@ -10,7 +10,7 @@ import { corsHeaders, sessionUserId, jamiiApi } from "./jamii/router";
 
 // ---------------- photos/videos for events and chats → Convex file storage ----------------
 const MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime",
-  // Jamii Chat: voice notes, music and documents
+  // Ji Chat: voice notes, music and documents
   "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/x-m4a",
   "application/pdf", "text/plain", "text/csv", "application/zip", "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

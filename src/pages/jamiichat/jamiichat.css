@@ -1,14 +1,14 @@
-/* 107. CREATE NEW FILE: src/pages/jamiichat/jamiichat.css — Jamii Chat: chats, calls, business inbox */
+/* 107. CREATE NEW FILE: src/pages/jamiichat/jamiichat.css — Ji Chat: chats, calls, business inbox */
 :root {
-  --tc: #0EA371;
-  --tc-dark: #087A54;
-  --tc-mine: #D9F7E6;
+  --tc: #EA580C;
+  --tc-dark: #B43E06;
+  --tc-mine: #FFE6D2;
   --tc-theirs: #FFFFFF;
   --tc-wall: #EFEAE2;
   --tc-blue: #2F8CFF;
 }
 html.dark {
-  --tc-mine: #0B4A35;
+  --tc-mine: #5B2A0E;
   --tc-theirs: #1E2638;
   --tc-wall: #0B101B;
 }
@@ -18,7 +18,7 @@ html.dark {
 .tc-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 12px; padding: 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); scrollbar-width: none; }
 .tc-tabs button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: 600 13.5px var(--body); cursor: pointer; }
 .tc-tabs button.on { background: color-mix(in srgb, var(--tc) 14%, var(--card)); color: var(--tc-dark); }
-html.dark .tc-tabs button.on { color: #6EE7B7; }
+html.dark .tc-tabs button.on { color: #FDBA74; }
 .tc-search { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 15px var(--body); margin: 0 0 8px; box-sizing: border-box; }
 .tc-search.big { margin-bottom: 12px; }
 .tc-filters { margin: 0 0 8px; }
@@ -82,7 +82,7 @@ html.dark .tc-tabs button.on { color: #6EE7B7; }
 .tc-info-name { font-size: 22px; }
 .tc-info-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
 .tc-info-acts > * { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--tc-dark); font: 600 12.5px var(--body); text-decoration: none; cursor: pointer; }
-html.dark .tc-info-acts > * { color: #6EE7B7; }
+html.dark .tc-info-acts > * { color: #FDBA74; }
 .tc-info-rows { display: flex; flex-direction: column; gap: 2px; }
 .tc-info-rows > button, .tc-row-sel, .tc-row-link { display: flex; align-items: center; gap: 14px; padding: 12px 2px; border: 0; background: none; color: var(--ink); font: 500 15px var(--body); text-align: left; cursor: pointer; text-decoration: none; }
 .tc-row-sel .grow { display: flex; flex-direction: column; }
@@ -142,7 +142,7 @@ html.dark .tc-info-acts > * { color: #6EE7B7; }
 .tc-fwd { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; font-style: italic; }
 .tc-quote { display: flex; flex-direction: column; gap: 1px; width: 100%; margin: 2px 0 4px; padding: 6px 8px; border: 0; border-left: 4px solid var(--tc); border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); text-align: left; cursor: pointer; font: inherit; font-size: 13.5px; position: relative; overflow: hidden; }
 .tc-quote b { color: var(--tc-dark); font-size: 13px; }
-html.dark .tc-quote b { color: #6EE7B7; }
+html.dark .tc-quote b { color: #FDBA74; }
 .tc-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 44px; }
 .tc-quote img { position: absolute; right: 0; top: 0; height: 100%; aspect-ratio: 1; object-fit: cover; }
 .tc-gone { display: flex; align-items: center; gap: 4px; }

@@ -8,7 +8,7 @@
 | Old Convex deployment, and an older Express/PostgreSQL server | One new Convex deployment for this repository |
 | KSh 1 payment to check a phone number | WhatsApp code through Reawap |
 | A separate SasaPay wallet for every person | Jamii Wallet: a ledger in Convex over one Olefi collection account |
-| Tiptap, SasaMarket, Sasa Events, TipChat, Tap Store … | Jamii, Jamii Market, Jamii Events, Jamii Chat, Jamii Store … |
+| Tiptap, SasaMarket, Sasa Events, TipChat, Tap Store … | Jamii, Jamii Market, Jamii Events, Ji Chat, Jamii Store … |
 
 The screens, apps and features are the uploaded ones.
 

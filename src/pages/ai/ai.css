@@ -10,11 +10,11 @@
 .qa-fab-glow { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(from 0deg, var(--ai1), var(--ai2), var(--ai3), var(--ai1)); filter: blur(8px); opacity: .45; z-index: -1; animation: qaspin 6s linear infinite; }
 @keyframes qaspin { to { transform: rotate(360deg); } }
 @media (min-width: 1000px) { .qa-fab { bottom: 92px; right: 28px; } }
-/* when the bottom bar slides away, the Jamii Chat button goes with it and Quick AI drops into its place */
+/* when the bottom bar slides away, the Ji Chat button goes with it and Quick AI drops into its place */
 @media (max-width: 999px) { html.bars-hidden .qa-fab { bottom: calc(72px + var(--safe-b, 0px)); } }
 
-/* the floating Jamii Chat button, right under Quick AI, just above the bottom bar */
-.chat-fab { position: fixed; right: 19px; bottom: calc(80px + var(--safe-b, 0px)); z-index: 54; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #22C55E, #0EA371 60%, #047857); box-shadow: 0 10px 22px -8px rgba(4, 120, 87, .7); text-decoration: none; transition: transform .3s cubic-bezier(.2, .7, .2, 1), opacity .2s; }
+/* the floating Ji Chat button, right under Quick AI, just above the bottom bar */
+.chat-fab { position: fixed; right: 19px; bottom: calc(80px + var(--safe-b, 0px)); z-index: 54; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #FF9A3D, #F26A12 60%, #C2410C); box-shadow: 0 10px 22px -8px rgba(194, 65, 12, .7); text-decoration: none; transition: transform .3s cubic-bezier(.2, .7, .2, 1), opacity .2s; }
 .chat-fab-n { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #E50914; color: #fff; font: 800 11px/19px var(--body); text-align: center; border: 2px solid var(--paper); }
 @media (max-width: 999px) { html.bars-hidden .chat-fab { transform: translateY(120px); opacity: 0; pointer-events: none; } }
 @media (min-width: 1000px) { .chat-fab { right: 33px; bottom: 28px; } }

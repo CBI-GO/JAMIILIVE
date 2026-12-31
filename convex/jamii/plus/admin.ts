@@ -23,12 +23,12 @@ import { clip, featureOn, rowOf, tell } from "./common";
 /** Every switchable part added in Batches 5–16. */
 export const FLAGS: Record<string, string> = {
   "plus.school": "School: timetable versions and health", "plus.erp": "ERP: stock-takes, transfers, role preview", "plus.market": "Market: recently viewed, questions, returns",
-  "plus.travel": "GetGo: trip plans, saved places, recipients", "plus.social": "Onea: collections, comment edits, job tools", "plus.chat": "Jamii Chat: message reminders",
+  "plus.travel": "GetGo: trip plans, saved places, recipients", "plus.social": "Onea: collections, comment edits, job tools", "plus.chat": "Ji Chat: message reminders",
   "plus.watch": "Live: continue watching, station health", "plus.ai": "Quick AI: memory, prompts, projects", "plus.field": "Field work, public-service requests, invitations",
   "plus.cloud": "Jamii Cloud", "plus.automation": "Jamii Automation", "plus.spaces": "Shared spaces (teams, families)", "plus.modules": "Custom Module Builder",
 };
 /** Jobs an admin may start by hand from Admin → Jobs. */
-const JOBS: Record<string, string> = { chat_reminders: "Jamii Chat message reminders", job_alerts: "Job alerts", automation_daily: "Daily automation rules" };
+const JOBS: Record<string, string> = { chat_reminders: "Ji Chat message reminders", job_alerts: "Job alerts", automation_daily: "Daily automation rules" };
 
 const AREA_LABEL: Record<string, string> = { security: "Security", notice: "Notices" };
 export const handlers: Handlers = {

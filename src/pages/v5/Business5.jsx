@@ -40,7 +40,7 @@ export function BrandHome() {
           {!user && <><p className="small">Staff: sign in with the Google account your administrator registered.</p><Link to={`/login?next=/b/${slug}`} className="btn btn-primary">Sign in with Google</Link></>}
           {b.hasStore && <Link className="btn btn-ghost" to={`/s/${slug}`}>Shop online</Link>}
           <Link className="btn btn-ghost" to={`/p/m/${b.till}`}>Pay {b.name}</Link>
-          <Link className="btn btn-ghost" to={`/chat/to-business?slug=${slug}`}>Chat with {b.name} on Jamii Chat</Link>
+          <Link className="btn btn-ghost" to={`/chat/to-business?slug=${slug}`}>Chat with {b.name} on Ji Chat</Link>
           <AddBrandApp kind="b" slug={slug} name={b.name} />
           <span className="muted small">Powered by Jamii · payments by Jamii Pay</span>
         </div>

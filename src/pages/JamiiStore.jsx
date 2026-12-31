@@ -1,6 +1,6 @@
 /**
  * JamiiStore (/jamiistore) — like an app store for Jamii. Every Jamii app can be put on the home screen as an app of
- * its own: Jamii Chat, Onea, GetGo, Jamii Market, Jamii Live, Netiplay, Jamii Events, the Jamii Editor apps, Jamii
+ * its own: Ji Chat, Onea, GetGo, Jamii Market, Jamii Live, Netiplay, Jamii Events, the Jamii Editor apps, Jamii
  * Business, Jamii School, and the apps of your businesses and your children's schools.
  * All of them share one account and one PIN. Install puts the app straight on the home screen.
  * /jamiistore/:id shows one app: what it does, what is inside, install or open.
@@ -20,7 +20,7 @@ const CATS = [['all', 'All apps', 'apps'], ['everyday', 'Everyday', 'wallet'], [
 const INFO = {
   jamii: { cat: 'everyday', tag: 'Pay, shop, chat, watch and travel — everything in one', features: ['Pay any shop by QR or show your QR', 'Wallet, bills, vouchers and receipts', 'Every Jamii app inside, with one PIN', 'Quick AI and Global Search'] },
   chat: { cat: 'social', tag: 'Messages, calls, groups and meetings', features: ['Chats, voice notes, photos, files and polls', 'Voice and video calls, group meetings', 'Groups, communities and channels', 'Send money in a chat with your PIN', 'Chat with businesses'] },
-  onea: { cat: 'social', tag: 'Friends, posts, reels and groups', features: ['Post photos, videos and reels', 'Follow friends, pages and groups', 'Stories and live comments', 'Share to Jamii Chat'] },
+  onea: { cat: 'social', tag: 'Friends, posts, reels and groups', features: ['Post photos, videos and reels', 'Follow friends, pages and groups', 'Stories and live comments', 'Share to Ji Chat'] },
   getgo: { cat: 'go', tag: 'Buses, SGR, flights, cabs, boda, stays and parcels', features: ['Book buses, SGR, flights and ferries', 'Get a cab or boda', 'Send parcels and errands', 'Stays and car hire', 'All your trips and tickets'] },
   market: { cat: 'go', tag: 'Shops, deals, auctions and safe orders', features: ['Shop from businesses near you', 'Cart and safe payment (held until delivery)', 'Auctions and price compare', 'Your own shop'] },
   live: { cat: 'fun', tag: 'TV, radio, podcasts, live shopping', features: ['Kenyan TV and radio, live', 'TV guide and videos', 'Go live yourself', 'Shop what you see'] },

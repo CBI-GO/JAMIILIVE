@@ -110,7 +110,7 @@ function Customers({ owner }) {
           <b>Win back regulars</b>
           <div className="row gap small">Visited at least <input aria-label="Min visits" type="number" style={{ width: 60 }} {...sms.bind('minVisits', 'number')} /> times, not seen for <input aria-label="Days" type="number" style={{ width: 60 }} {...sms.bind('inactiveDays', 'number')} /> days</div>
           <textarea rows={3} maxLength={300} placeholder="e.g. We miss you! 10% off this week." {...sms.bind('message')} />
-          <Btn loading={sms.busy} onClick={() => sms.run(async () => { const r = await api('/merchant/shop/customers/sms', { method: 'POST', body: { message: sms.f.message, minVisits: Number(sms.f.minVisits), inactiveDays: Number(sms.f.inactiveDays) } }); return `Sent to ${r.sent}`; })}>Send WhatsApp</Btn>
+          <Btn loading={sms.busy} onClick={() => sms.run(async () => { const r = await api('/merchant/shop/customers/reawap', { method: 'POST', body: { message: sms.f.message, minVisits: Number(sms.f.minVisits), inactiveDays: Number(sms.f.inactiveDays) } }); return `Sent to ${r.sent}`; })}>Send WhatsApp</Btn>
           <Msg msg={sms.msg} />
         </div>
       )}

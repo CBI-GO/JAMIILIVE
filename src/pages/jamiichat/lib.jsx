@@ -1,11 +1,11 @@
-/** Jamii Chat shared parts: the background pulse (new messages, incoming calls), avatars, times, ticks, emoji, voice recording. */
+/** Ji Chat shared parts: the background pulse (new messages, incoming calls), avatars, times, ticks, emoji, voice recording. */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, tokenStore } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
 import './jamiichat.css';
 
 let prefsP = null;
-/** My Jamii Chat settings (wallpaper, font size, Enter sends), read once. */
+/** My Ji Chat settings (wallpaper, font size, Enter sends), read once. */
 export const chatPrefs = (fresh = false) => { if (!prefsP || fresh) prefsP = api('/chat/settings').catch(() => ({})); return prefsP; };
 
 // ---------------- the pulse: one /chat/sync loop for the whole app ----------------

@@ -19,7 +19,7 @@ async function ask(t: T, method: string, path: string, userId: string, o: { body
   return out && typeof out === "object" && "$created" in out ? out.$created : out;
 }
 
-describe("Jamii Chat", () => {
+describe("Ji Chat", () => {
   test("one-to-one: send, ticks go sent → delivered → read, reply, react, edit, delete for everyone", async () => {
     const t = convexTest(schema, modules), mary = await person(t, "254712000001"), john = await person(t, "254712000002", "JOHN OTIENO");
     const { id } = await ask(t, "POST", "/chat/direct", mary, { body: { phone: "0712000002" } });

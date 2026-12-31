@@ -1,5 +1,5 @@
 /**
- * Jamii Chat calls. Voice and video, one-to-one and groups up to 16 people (everyone connects to everyone: WebRTC mesh),
+ * Ji Chat calls. Voice and video, one-to-one and groups up to 16 people (everyone connects to everyone: WebRTC mesh),
  * meetings by link, screen sharing, raise hand, mute, camera on/off, switch camera, call timer.
  * IncomingCall rings anywhere in Jamii (any of the apps) when someone calls you.
  */
@@ -132,15 +132,15 @@ export default function CallScreen() {
       t.onended = async () => { for (const p of peers.current.values()) { const snd = p.pc.getSenders().find((x) => x.track === t); await snd?.replaceTrack(cam0 || null); } setScreen(false); screenTrack.current = null; };
     } catch { /* cancelled */ }
   };
-  const invite = () => { if (!call?.link_code) return; const url = `${location.origin}/chat/meet/${call.link_code}`; if (navigator.share) navigator.share({ url, text: `Join my Jamii Chat call` }).catch(() => { }); else { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
+  const invite = () => { if (!call?.link_code) return; const url = `${location.origin}/chat/meet/${call.link_code}`; if (navigator.share) navigator.share({ url, text: `Join my Ji Chat call` }).catch(() => { }); else { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
 
-  if (err) return <div className="tc-call"><div className="tc-call-msg"><Icon name="alert" size={36} /><b>{err}</b><Link to="/chat" className="btn btn-primary">Back to Jamii Chat</Link></div></div>;
+  if (err) return <div className="tc-call"><div className="tc-call-msg"><Icon name="alert" size={36} /><b>{err}</b><Link to="/chat" className="btn btn-primary">Back to Ji Chat</Link></div></div>;
   const others = (call?.people || []).filter((p) => !p.me), alone = !others.length, n = others.length + 1;
   const status = ended ? (call?.status === 'declined' ? 'Declined' : call?.status === 'missed' ? 'No answer' : 'Call ended') : !call ? 'Connecting…' : alone ? (call.ringing?.length ? 'Ringing…' : call.group ? 'Waiting for others…' : 'Calling…') : call.answered_at ? dur((now - call.answered_at) / 1000) : 'Connecting…';
   const video = cam || screen || others.some((p) => p.cam || p.screen);
   return (
     <div className={`tc-call ${video ? 'video' : 'voice'} n${Math.min(n, 9)}`}>
-      <header className="tc-call-top"><button type="button" className="tc-icon light" onClick={() => nav(-1)} aria-label="Minimise"><Icon name="back" /></button><span className="grow"><b>{nice(call?.name || 'Call')}</b><small>{call?.kind === 'video' ? 'Jamii Chat video call' : 'Jamii Chat voice call'} · {status}</small></span>{call?.link_code && <button type="button" className="tc-icon light" onClick={invite} aria-label="Invite people"><Icon name={copied ? 'check' : 'plus'} /></button>}</header>
+      <header className="tc-call-top"><button type="button" className="tc-icon light" onClick={() => nav(-1)} aria-label="Minimise"><Icon name="back" /></button><span className="grow"><b>{nice(call?.name || 'Call')}</b><small>{call?.kind === 'video' ? 'Ji Chat video call' : 'Ji Chat voice call'} · {status}</small></span>{call?.link_code && <button type="button" className="tc-icon light" onClick={invite} aria-label="Invite people"><Icon name={copied ? 'check' : 'plus'} /></button>}</header>
       {(alone || !video) && <div className="tc-call-face">
         {alone ? <><Avatar p={{ name: call?.name, id: call?.chat_id }} size={120} ring /><b>{nice(call?.name || '')}</b><span>{status}</span>{call?.ringing?.length > 1 && <small>{call.ringing.map((x) => nice(x.name).split(' ')[0]).join(', ')}</small>}</>
           : <div className="tc-call-faces">{others.map((p) => <div key={p.id}><Avatar p={p} size={n > 4 ? 72 : 100} ring={p.mic} /><b>{nice(p.name).split(' ')[0]}</b>{!p.mic && <Icon name="micOff" size={16} />}{p.hand && <span>✋</span>}</div>)}<small>{status}</small></div>}
@@ -170,7 +170,7 @@ function Tile({ p, stream }) {
 }
 function AudioOut({ stream }) { return <audio autoPlay ref={(a) => { if (a && stream && a.srcObject !== stream) a.srcObject = stream; }} />; }
 
-/** Rings in every Jamii app when someone calls; also keeps the Jamii Chat pulse going. */
+/** Rings in every Jamii app when someone calls; also keeps the Ji Chat pulse going. */
 export function IncomingCall() {
   const { user } = useAuth(), pulse = usePulse(), nav = useNavigate(), { pathname } = useLocation(), [gone, setGone] = useState([]);
   useEffect(() => { if (user) startPulse(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,7 +183,7 @@ export function IncomingCall() {
   return createPortal(
     <div className="tc-ringing" role="alertdialog" aria-label={`Incoming ${c.kind} call from ${c.by?.name}`}>
       <Avatar p={c.group ? { name: c.chat, photo: c.photo } : c.by} size={56} ring />
-      <span className="grow"><b>{nice(c.group ? c.chat : c.by?.name)}</b><small>{c.group ? `${nice(c.by?.name).split(' ')[0]} · ` : ''}Jamii Chat {c.kind} call…</small></span>
+      <span className="grow"><b>{nice(c.group ? c.chat : c.by?.name)}</b><small>{c.group ? `${nice(c.by?.name).split(' ')[0]} · ` : ''}Ji Chat {c.kind} call…</small></span>
       <button type="button" className="tc-ring-btn no" onClick={decline} aria-label="Decline"><Icon name="phoneOff" /></button>
       {c.kind === 'video' && <button type="button" className="tc-ring-btn yes" onClick={() => answer('video')} aria-label="Answer with video"><Icon name="video" /></button>}
       <button type="button" className="tc-ring-btn yes" onClick={() => answer('voice')} aria-label="Answer"><Icon name="call" /></button>
@@ -198,6 +198,6 @@ export function MeetLink() {
     <Icon name="video" size={44} />
     {err ? <b>{err}</b> : !d ? <span>Opening…</span> : <><b>{d.title}</b><span>{d.live ? `${d.people} in the call · started by ${nice(d.by)}` : 'This meeting has ended'}</span>
       {d.live && <button type="button" className="btn btn-primary btn-lg" onClick={async () => { try { const r = await api(`/chat/meet/${code}/join`, { method: 'POST' }); nav(`/chat/call/${r.id}?answer=${d.kind}`, { replace: true }); } catch (e) { setErr(e.message); } }}>Join {d.kind === 'video' ? 'video' : 'voice'} call</button>}</>}
-    <Link to="/chat" className="link">Jamii Chat</Link>
+    <Link to="/chat" className="link">Ji Chat</Link>
   </div></div>;
 }

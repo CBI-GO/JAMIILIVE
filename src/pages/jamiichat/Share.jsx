@@ -1,4 +1,4 @@
-/** "Send in Jamii Chat": share a post, reel, item, event or any Jamii page into one or more chats. */
+/** "Send in Ji Chat": share a post, reel, item, event or any Jamii page into one or more chats. */
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { Avatar, nice } from './lib.jsx';
@@ -7,7 +7,7 @@ export default function SendToChat({ text, url, onDone }) {
   const [chats, setChats] = useState(null), [on, setOn] = useState([]), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   useEffect(() => { api('/chat/inbox').then((r) => setChats(r.items.slice(0, 40))).catch(() => setChats([])); }, []);
   if (!chats) return <p className="small muted">Loading your chats…</p>;
-  if (!chats.length) return <p className="small muted">Start a chat in Jamii Chat first.</p>;
+  if (!chats.length) return <p className="small muted">Start a chat in Ji Chat first.</p>;
   const send = async () => {
     setBusy(true); setMsg('');
     try { for (const id of on) await api(`/chat/${id}/messages`, { method: 'POST', body: { kind: 'text', body: `${note ? `${note}\n` : ''}${text ? `${text}\n` : ''}${url}` } }); setMsg(`Sent to ${on.length} chat${on.length > 1 ? 's' : ''}`); setOn([]); onDone?.(); }

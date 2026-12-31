@@ -1,10 +1,11 @@
-/** v11: messages + notification bell in the orange header, with unread badges (one shared poll for the whole app). */
+/** The right side of the header: notifications and the menu. Wallet, dark mode and help are in the menu; Ji Chat is in the footer.
+ *  Inside the family apps and on the owner's pages the footer has no Ji Chat, so it stays here (one shared poll for the whole app). */
 import { useEffect, useState } from 'react';
 import MenuDrawer from './MenuDrawer.jsx';
-import ThemeToggle from './ThemeToggle.jsx';
 import { OwnerMenu } from './OwnerMode.jsx';
 import { useAuth } from '../auth.jsx';
 import { Link } from 'react-router-dom';
+import { useApp } from '../appmode.jsx';
 import { api, tokenStore } from '../api.js';
 import Icon from './Icon.jsx';
 import { usePulse } from '../pages/jamiichat/lib.jsx';
@@ -29,20 +30,18 @@ function useCounts() {
 }
 const badge = (n) => (n > 0 ? <span className="hdr-badge" aria-hidden="true">{n > 99 ? '99+' : n}</span> : null);
 
-export default function HeaderIcons({ search = true }) {
+export default function HeaderIcons({ onHelp }) {
   const c = useCounts(), chats = usePulse().unread;
   const [menu, setMenu] = useState(false);
   const closeMenu = useBackClose(menu, () => setMenu(false));   // phone Back closes the menu
+  const inApp = useApp().inApp;
   const owner = !!useAuth().user?.owner;        // v18.3 owner-only menu, no customer search
   return (
     <>
-      {/* v19: Global Search is in the footer, so the header has the wallet instead of the search lens */}
-      {search && !owner && <Link to="/money" className="icon-btn hdr-icon hdr-wallet" aria-label="Wallet"><Icon name="wallet" size={20} /></Link>}
-      <ThemeToggle />
-      <Link to="/chat" className="icon-btn hdr-icon" aria-label={`Jamii Chat${chats ? `, ${chats} unread chats` : ''}`}><Icon name="chat" size={20} />{badge(chats)}</Link>
+      {(inApp || owner) && <Link to="/chat" className="icon-btn hdr-icon" aria-label={`Ji Chat${chats ? `, ${chats} unread chats` : ''}`}><Icon name="message" size={20} />{badge(chats)}</Link>}
       <Link to="/notifications" className="icon-btn hdr-icon" aria-label={`Notifications${c.notices ? `, ${c.notices} new` : ''}`}><Icon name="bell" size={20} />{badge(c.notices)}</Link>
       <button type="button" className="icon-btn hdr-icon hdr-menu" onClick={() => setMenu(true)} aria-label="Menu"><Icon name="menu" size={20} /></button>
-      {owner ? <OwnerMenu open={menu} onClose={closeMenu} /> : <MenuDrawer open={menu} onClose={closeMenu} />}
+      {owner ? <OwnerMenu open={menu} onClose={closeMenu} /> : <MenuDrawer open={menu} onClose={closeMenu} onHelp={onHelp} />}
     </>
   );
 }

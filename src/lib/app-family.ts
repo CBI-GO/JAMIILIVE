@@ -38,8 +38,8 @@ export const FAMILY: FamilyApp[] = [
     shortcuts: [{ name: "Scan to pay", url: "/scan" }, { name: "My QR", url: "/qr" }, { name: "Jamii Market", url: "/market" }, { name: "GetGo", url: "/getgo" }],
   },
   {
-    id: "chat", name: "Jamii Chat", short: "Jamii Chat", about: "Messages, voice and video calls, groups, communities, channels and meetings. Chat with businesses too.",
-    start: "/chat", color: "#0EA371", background: "#F2FBF6", icon: "message",
+    id: "chat", name: "Ji Chat", short: "Ji Chat", about: "Messages, voice and video calls, groups, communities, channels and meetings. Chat with businesses too.",
+    start: "/chat", color: "#EA580C", background: "#FFF7F0", icon: "message",
     paths: ["/chat", "/messages"],
     tabs: [
       { to: "/chat", label: "Chats", icon: "message" },
@@ -64,11 +64,11 @@ export const FAMILY: FamilyApp[] = [
       { to: "/onea", label: "Feed", icon: "home" },
       { to: "/onea/reels", label: "Reels", icon: "play" },
       { to: "/onea/groups", label: "Groups", icon: "layers" },
-      { to: "/chat", label: "Jamii Chat", icon: "message" },
+      { to: "/chat", label: "Ji Chat", icon: "message" },
       { to: "/onea/people", label: "People", icon: "users" },
     ],
     categories: ["social", "entertainment"],
-    shortcuts: [{ name: "Reels", url: "/onea/reels" }, { name: "Jamii Chat", url: "/chat" }, { name: "Groups", url: "/onea/groups" }],
+    shortcuts: [{ name: "Reels", url: "/onea/reels" }, { name: "Ji Chat", url: "/chat" }, { name: "Groups", url: "/onea/groups" }],
     menu: [
       { to: "/notifications", label: "Notifications", icon: "bell" }, { to: "/following", label: "Following", icon: "heart" },
       { to: "/market", label: "Jamii Market", icon: "bag" }, { to: "/events", label: "Events near me", icon: "calendar" },
@@ -273,7 +273,7 @@ export const FAMILY: FamilyApp[] = [
       { to: "/school", label: "My children", icon: "family" },
       { to: "/bills", label: "Fees", icon: "receipt" },
       { to: "/qr", label: "Pay", icon: "qr", center: true },
-      { to: "/chat", label: "Jamii Chat", icon: "message" },
+      { to: "/chat", label: "Ji Chat", icon: "message" },
       { to: "/notifications", label: "Alerts", icon: "bell" },
     ],
     menu: [
@@ -306,7 +306,7 @@ export const appFromSeg = (seg: string | null | undefined): string | null => {
   if (b) return `${b[1]}:${b[2]}`;
   return appById(k) ? k : null;
 };
-/** "/x/chat" for Jamii Chat. */
+/** "/x/chat" for Ji Chat. */
 export const appBase = (id: string): string => `/x/${appSeg(id)}`;
 /** The app part of an address: "/x/chat/chat/123" → { id: "chat", base: "/x/chat", rest: "/chat/123" }. */
 export const baseOf = (pathname: string): { id: string; base: string; rest: string } | null => {

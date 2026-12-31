@@ -23,7 +23,6 @@ import Receipt from './pages/Receipt.jsx';
 import FloatTv from './components/FloatTv.jsx';
 import SignInSheet, { loginTo } from './components/SignIn.jsx';
 import { Btn, OfflineBar, Page } from './components/ui.jsx';
-import { DemoStrip } from './components/DemoMode.jsx';
 import { OwnerGate } from './components/OwnerMode.jsx';
 import OwnerHome, { OwnerAccount } from './pages/Owner.jsx';
 import Login from './pages/Login.jsx';
@@ -152,7 +151,7 @@ function TrainingRoute() { const { id } = useParams(); return <Training id={id} 
 
 /** The small Quick button, for customers and staff. The owner has the owner menu instead. */
 /** Quick AI: the floating AI button in every app (it replaced the old Quick button). Visitors are asked to sign in when they tap it. */
-/** Floating buttons: Jamii Chat just above the bottom bar, Quick AI right above it. */
+/** Floating buttons: Ji Chat just above the bottom bar, Quick AI right above it. */
 /** Always there: uploads, chat and Quick AI buttons, the connection bar, and the Command Centre (Ctrl+K). */
 function Shortcuts() { return <><UploadBar /><ChatFab /><QuickAI /><OfflineBar /><CommandBar /></>; }
 
@@ -189,7 +188,6 @@ export default function App() {
       <IncomingCall />
       <LegalGate />
       <OfferBanner />
-      <DemoStrip />   {/* shows only while demo data is on */}
       <FloatTv />
       <SignInSheet />
       <Shortcuts />
@@ -436,7 +434,7 @@ export default function App() {
             <Route path="/profiles/:id" element={<Private><ProfileView /></Private>} />
             <Route path="/jobs" element={<Private><JobsList /></Private>} />
             <Route path="/jobs/:id" element={<Private><JobPage /></Private>} />
-            {/* Jamii Chat: messages, groups, communities, channels, calls and meetings */}
+            {/* Ji Chat: messages, groups, communities, channels, calls and meetings */}
             <Route path="/chat" element={<Private><JamiiChatHome /></Private>} />
             <Route path="/chat/status" element={<Private><JamiiChatHome tab="status" /></Private>} />
             <Route path="/chat/calls" element={<Private><JamiiChatHome tab="calls" /></Private>} />

@@ -39,7 +39,7 @@ export default function QrScanner({ onScan, paused = false, cooldownMs = 4000 })
       .catch((e) => {
         if (!cancelled) setError(String(e?.message || e).includes('Permission')
           ? 'Camera permission denied. Allow camera access in your browser settings.'
-          : 'Could not start the camera. ' + (e?.message || e));
+          : /NotFound|device not found/i.test(String(e?.message || e)) ? 'This device has no camera. Type the code instead.' : 'Could not start the camera. Close other apps that use it, then open this page again.');
       });
     return () => {
       cancelled = true;

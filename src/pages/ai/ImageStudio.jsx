@@ -6,7 +6,7 @@
  *              rotate, flip, remove background (tap a colour, or automatic), fit / fill
  *   text       fonts, weight, colour, outline, shadow, label background, alignment, letter spacing
  *   AI         "Ask AI" does it for you · "Help" explains how · create a picture · describe / caption · re-make
- *   finish     PNG (see-through), JPEG or WebP at 1× or 2×, save to the phone, keep, post, send in Jamii Chat, save the project
+ *   finish     PNG (see-through), JPEG or WebP at 1× or 2×, save to the phone, keep, post, send in Ji Chat, save the project
  * Everything is drawn on the device; only the AI buttons use the internet.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';

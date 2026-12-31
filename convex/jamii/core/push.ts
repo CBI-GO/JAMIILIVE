@@ -82,7 +82,7 @@ export const pending = internalQuery({
       const subs = subsOf.get(n.userId) ?? [];
       if (subs.length) items.push({ title: n.title, body: n.body ?? null, link: n.link ?? null, tag: n._id, subs });
     }
-    // chat messages, reactions and calls (Jamii Chat) wait in ttPushQueue
+    // chat messages, reactions and calls (Ji Chat) wait in ttPushQueue
     const queued = [];
     for (const q of await ctx.db.query("ttPushQueue").take(BATCH)) {
       queued.push(q._id);

@@ -18,7 +18,7 @@ import { Markdown, blobOf, download, keep, loadThreads, postMedia, saveThreads, 
 
 const QA_TEXT = 'tt_qa_text';
 
-const POS = 'tt_ai_pos2';   // v2: new default place, right above the Jamii Chat button
+const POS = 'tt_ai_pos2';   // v2: new default place, right above the Ji Chat button
 const IDEAS = {
   all: ['What is my wallet balance and what did I spend this week?', 'Make a poster for my shop’s weekend offer', 'Plan a trip from Nairobi to Mombasa this Friday', 'Write a birthday message in Kiswahili'],
   market: ['Write a great description for a product I sell', 'Find phones under KES 15,000 on Jamii Market', 'Make a product photo of a red handbag on a white table'],
@@ -156,7 +156,7 @@ function Made({ a, onGo }) {
       <button type="button" onClick={() => run(async () => keep({ kind: 'image', name: (a.prompt || 'AI picture').slice(0, 60), blob: await blobOf(a.url), prompt: a.prompt }), 'Kept in My creations')}><Icon name="star" size={15} />Keep</button>
       <button type="button" onClick={() => onGo(`/ai/studio/image?src=${encodeURIComponent(a.url)}`)}><Icon name="edit" size={15} />Edit</button>
       <button type="button" onClick={() => run(async () => postMedia({ blob: await blobOf(a.url), text: '' }), 'Posted on Onea')}><Icon name="send" size={15} />Post</button>
-      <button type="button" onClick={() => setShare(!share)}><Icon name="message" size={15} />Jamii Chat</button>
+      <button type="button" onClick={() => setShare(!share)}><Icon name="message" size={15} />Ji Chat</button>
     </div>
     {share && <SendToChat text="" url={a.url} onDone={() => setNote('Sent')} />}
     {note && <small className="muted">{note}</small>}
@@ -181,7 +181,7 @@ function Action({ a, onGo }) {
     {state.startsWith('⚠') && <span className="bad-text small">{state}</span>}
   </div>;
   if (a.kind === 'message') return <div className="qa-card">
-    <b><Icon name="message" size={15} /> Draft Jamii Chat message to {a.to}</b>
+    <b><Icon name="message" size={15} /> Draft Ji Chat message to {a.to}</b>
     <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} />
     {people && <div className="qa-people">{people.length ? people.map((p) => <button key={p.id} type="button" disabled={busy} onClick={() => run(async () => { const c = await api('/chat/direct', { method: 'POST', body: { userId: p.id } }); await api(`/chat/${c.id}/messages`, { method: 'POST', body: { kind: 'text', body: text } }); setPeople(null); return `Sent to ${p.name}`; })}>{p.name}</button>) : <span className="small muted">Nobody found for “{a.to}”. Try their phone number.</span>}</div>}
     {state && !state.startsWith('⚠') ? <span className="ok-text small">✓ {state}</span> : !people && <button type="button" className="btn btn-primary btn-small" disabled={busy || !text.trim()} onClick={() => run(async () => { const r = await api(`/chat/people?q=${encodeURIComponent(a.to)}`); setPeople(r.items.slice(0, 6)); return ''; })}>Choose who and send</button>}
@@ -191,7 +191,7 @@ function Action({ a, onGo }) {
     <b><Icon name="bell" size={15} /> {a.audience === 'everyone' ? 'Notify every Jamii user' : 'Message all your customers'}</b>
     <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
     <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} />
-    <span className="small muted">{a.audience === 'everyone' ? 'Everyone gets a notification and a push. This cannot be undone.' : 'Each customer who has chatted with your business gets it in Jamii Chat, from your business.'}</span>
+    <span className="small muted">{a.audience === 'everyone' ? 'Everyone gets a notification and a push. This cannot be undone.' : 'Each customer who has chatted with your business gets it in Ji Chat, from your business.'}</span>
     {state && !state.startsWith('⚠') ? <span className="ok-text small">✓ {state}</span> : <button type="button" className="btn btn-primary btn-small" disabled={busy || title.trim().length < 2} onClick={() => run(async () => {
       if (a.audience === 'everyone') { await api('/ai/admin/notify', { method: 'POST', body: { title, body: text, link: a.link || undefined } }); return 'Sending to everyone now'; }
       const r = await api('/chat/biz/broadcast', { method: 'POST', body: { title, body: text, link: a.link || undefined } }); return `Sent to ${r.sent} customers`;

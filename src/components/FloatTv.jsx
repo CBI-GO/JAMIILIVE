@@ -34,15 +34,16 @@ export function loadHlsJs() {
   return hlsLoader;
 }
 const set = (x) => { tv = x; subs.forEach((f) => f(x)); };
-export const playTv = (item, sound = false) => { if (sound) stopPlayer(); if (tv?.item.id === item.id && (tv.sound || !sound) && tv.go) return; set({ item, sound, go: sound || !saveData() }); };
+/** go: start the picture now (true), or wait for a tap (false). Left out: it follows the data saver. */
+export const playTv = (item, sound = false, go) => { if (sound) stopPlayer(); if (go === undefined && tv?.item.id === item.id && (tv.sound || !sound) && tv.go) return; set({ item, sound, go: go ?? (sound || !saveData()) }); };
 export const soundOn = () => { if (tv) { stopPlayer(); set({ ...tv, sound: true, go: true }); } };
 export const closeTv = () => set(null);
 export const floatTv = (c) => playTv(tvItem(c), true);
 export const tvNow = () => tv;
 export function useTv() { const [c, setC] = useState(tv); useEffect(() => { setC(tv); subs.add(setC); return () => { subs.delete(setC); }; }, []); return c; }
-/** The page keeps this place free for the picture. small: the picture only opens the page again, it has no buttons. */
-export function useSlot(ref, on, small, onTap) {
-  useEffect(() => { if (!on || !ref.current) return undefined; const s = { el: ref.current, small, onTap }; slots.push(s); return () => { slots.splice(slots.indexOf(s), 1); }; }, [on, small, ref]); // eslint-disable-line react-hooks/exhaustive-deps
+/** The page keeps this place free for the picture. small: the picture only opens the page again, it has no buttons. flow: it scrolls with the page (Home). */
+export function useSlot(ref, on, small, onTap, flow) {
+  useEffect(() => { if (!on || !ref.current) return undefined; const s = { el: ref.current, small, onTap, flow }; slots.push(s); return () => { slots.splice(slots.indexOf(s), 1); }; }, [on, small, ref]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** The picture itself. */
@@ -77,19 +78,19 @@ export function Picture({ t }) {
 
 export default function FloatTv() {
   const t = useTv(), p = usePlayer(), nav = useNavigate(), { pathname } = useLocation(), box = useRef(null), inner = useRef(null), bar = useRef(null), base = useRef(0);
-  const [small, setSmall] = useState(false), [away, setAway] = useState(false), here = !!t && pathname === t.item.to, swipe = pathname === '/live/swipe';
+  const [small, setSmall] = useState(false), [away, setAway] = useState(false), home = pathname === '/', here = !!t && (pathname === t.item.to || home), swipe = pathname === '/live/swipe';
   // The radio and the TV never speak together.
   useEffect(() => { if (p.playing && tv?.sound) closeTv(); }, [p.playing]);
   // A silent picture is not worth your bundles on another page.
   useEffect(() => { if (tv && pathname !== tv.item.to && !tv.sound) closeTv(); }, [pathname]);
-  useSlot(bar, !!t && (!here || away) && !swipe, true, () => { if (!here) nav(t.item.to); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  useSlot(bar, !!t && (!here || away) && !swipe && !(home && !t.sound), true, () => { if (!here || home) nav(t.item.to); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   useEffect(() => {
     if (!t) return undefined; let id = 0, last = '';
     const step = () => {
       id = requestAnimationFrame(step); const el = box.current, wide = innerWidth >= 1000, page = slots.find((s) => !bar.current?.contains(s.el) && s.el !== bar.current); if (!el) return;
-      if (page && wide) { const gone = page.el.getBoundingClientRect().bottom < 110; setAway(gone); } else setAway(false);
+      if (page && (wide || page.flow)) { const gone = page.el.getBoundingClientRect().bottom < 110; setAway(gone); } else setAway(false);
       const s = slots[slots.length - 1]; if (!s) { if (last !== 'none') { el.style.visibility = 'hidden'; last = 'none'; } return; }
-      const r = s.el.getBoundingClientRect(), float = !wide || s.el === bar.current, top = float ? r.top : r.top + scrollY, left = float ? r.left : r.left + scrollX, k = [float, top, left, r.width, r.height, s.small].join();
+      const r = s.el.getBoundingClientRect(), float = (!wide && !s.flow) || s.el === bar.current, top = float ? r.top : r.top + scrollY, left = float ? r.left : r.left + scrollX, k = [float, top, left, r.width, r.height, s.small].join();
       if (k === last) return; last = k; setSmall(!!s.small);
       if (!s.small || !base.current) base.current = s.small ? Math.min(innerWidth, 480) : r.width;
       Object.assign(el.style, { visibility: r.width ? 'visible' : 'hidden', position: float ? 'fixed' : 'absolute', top: `${top}px`, left: `${left}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: getComputedStyle(s.el).borderRadius, zIndex: s.el === bar.current ? 13 : 4 });
@@ -100,7 +101,7 @@ export default function FloatTv() {
   if (!t || swipe) return null;
   const tap = () => slots[slots.length - 1]?.onTap?.();
   return <>
-    {(!here || away) && <section className="tvm" aria-label={`${t.item.name}, small screen`}>
+    {(!here || (away && !(home && !t.sound))) && <section className="tvm" aria-label={`${t.item.name}, small screen`}>
       <div className="tvm-pic" ref={bar} />
       <button type="button" className="tvm-t" onClick={tap}><b>{t.item.name}</b><small><i />Live, tap to open</small></button>
       <button type="button" className="tvm-x" onClick={closeTv} aria-label="Close TV"><Icon name="close" size={20} /></button>

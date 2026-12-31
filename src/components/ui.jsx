@@ -6,6 +6,7 @@ import { useAuth } from '../auth.jsx';
 import Icon, { Logo, LogoMark } from './Icon.jsx';
 import { OwnerNav } from './OwnerMode.jsx';
 import HeaderIcons from './HeaderIcons.jsx';
+import { usePulse } from '../pages/jamiichat/lib.jsx';
 import { MiniPlayer } from './Player.jsx';
 import { useQuickScan } from './GetPaid.jsx';
 import { appTabs, openJamii, useApp } from '../appmode.jsx';
@@ -67,7 +68,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
             <span className="topbar-eyebrow">{subtitle || (app.inApp ? app.short : 'jamii')}</span>
             <h1>{title}</h1>
           </div>
-          <div className="topbar-action">{action}{user && label && <button type="button" className="icon-btn" onClick={() => setHelp(true)} aria-label={`Help and shortcuts for ${label}`} title="Help, pin, recent pages"><Icon name="help" size={20} /></button>}{showIcons && <HeaderIcons search={!action} />}</div>
+          <div className="topbar-action">{action}{showIcons && <HeaderIcons onHelp={label ? () => setHelp(true) : null} />}</div>
         </header>
       )}
       <main className="content">{nav && <GetAppOffer />}{children}</main>
@@ -197,7 +198,7 @@ function FloatSearch() {
   const { user } = useAuth();
   if (user?.owner) return null;
   if (pathname.startsWith('/search')) return null;
-  return <Link to="/search" className="float-search" aria-label="Global Search: Jamii and the web"><Icon name="search" size={18} /><span>Search Jamii, the web &amp; AI</span></Link>;
+  return <Link to="/search" className="float-search" aria-label="Global Search"><Icon name="search" size={18} /><span>Global Search</span></Link>;
 }
 
 /** Switching between bottom tabs replaces the history step (like a phone app), so Back never cycles through
@@ -231,11 +232,11 @@ function AppNav({ app, tabs, onPay }) {
 
 export function BottomNav() {
   const { user, has, activeMerchant, merchants } = useAuth();
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState(false), chats = usePulse().unread;
   const closeSheet = useBackClose(sheet, () => setSheet(false));   // phone Back closes the Pay sheet
   const app = useApp(), tabs = appTabs(app, has, merchants);
   const fifthTo = has('merchant') ? '/merchant' : '/jamiistore';
-  const onTab = useTabReplace(['/', '/live', '/search', fifthTo, '/market', '/money', '/activity', '/events', '/settings', '/scan', '/qr', '/jamiistore']);
+  const onTab = useTabReplace(['/', '/live', '/search', '/chat', fifthTo, '/market', '/money', '/activity', '/events', '/settings', '/scan', '/qr', '/jamiistore']);
   const paySheet = sheet && createPortal(<PaySheet onClose={closeSheet} />, document.body);
   if (user?.owner && !app.inApp) return <OwnerNav />;      // v18.3 the owner has their own footer / side menu
   if (tabs?.length) return <>{<AppNav app={app} tabs={tabs} onPay={() => setSheet(true)} />}{paySheet}</>;
@@ -243,17 +244,18 @@ export function BottomNav() {
   // Phones: exactly five — Home · Live · (Pay) · Search · My business (or Wallet for people without a business).
   // v17.1: Search replaced Market in the footer (Market is one tap away in Search, Home and the menu).
   // Receipts, wallet and the rest live in the menu drawer (last button on the right of the header).
+  // v20: Ji Chat took the place of the search lens. Global Search takes the footer's place while you scroll down, and is in the menu.
   // v19: Apps (JamiiStore) replaced Wallet in the footer — the wallet is now a button in the header
   const fifth = has('merchant') ? { to: '/merchant', label: 'Business', icon: 'store' } : { to: '/jamiistore', label: 'Apps', icon: 'apps' };
   const main = [
     { to: '/', label: 'Home', icon: 'home' },
     { to: '/live', label: 'Live', icon: 'live' },
     { to: '/qr', label: 'JiPay', icon: 'qr', center: true },
-    { to: '/search', label: 'Global Search', icon: 'search' },
+    { to: '/chat', label: 'Ji Chat', icon: 'jichat', badge: chats },
     fifth,
   ];
   // Computers (sidebar) show everything
-  const wide = [{ to: '/market', label: 'Jamii Market', icon: 'bag' }, { to: '/money', label: 'Wallet', icon: 'wallet' }];
+  const wide = [{ to: '/search', label: 'Global Search', icon: 'search' }, { to: '/market', label: 'Jamii Market', icon: 'bag' }, { to: '/money', label: 'Wallet', icon: 'wallet' }];
   if (has('merchant')) wide.push({ to: '/jamiistore', label: 'Jamii Store', icon: 'apps' });
   if (activeMerchant?.org_type === 'county') wide.push({ to: '/county', label: 'County', icon: 'county' });
   if (has('agent')) wide.push({ to: '/agent', label: 'Agent', icon: 'agent' });
@@ -269,7 +271,7 @@ export function BottomNav() {
         </button>
       ) : (
         <NavLink key={i.to} to={i.to} replace={onTab} end={i.to === '/'} className={({ isActive }) => [isActive ? 'active' : '', i.wide ? 'nav-wide' : ''].join(' ').trim()}>
-          <span className="nav-ico"><Icon name={i.icon} /></span>
+          <span className="nav-ico"><Icon name={i.icon} />{i.badge > 0 && <i className="nav-badge" aria-label={`${i.badge} unread chats`}>{i.badge > 99 ? '99+' : i.badge}</i>}</span>
           <span>{i.label}</span>
         </NavLink>
       )))}

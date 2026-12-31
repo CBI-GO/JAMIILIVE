@@ -1,11 +1,9 @@
 /**
  * Demo data.
- *  DemoStrip: a thin strip above every screen while it is on, so nobody mistakes sample shops or people for real ones.
  *  DemoStats: 10,000 members, shops, events and so on, with the words "sample numbers". Only while it is on.
  *  DemoPanel: the owner's switch. On loads everything in small steps; off takes everything out of the database again.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { Alert } from './ui.jsx';
 
@@ -17,15 +15,12 @@ const loadStatus = () => api('/discover/status').then((r) => { status = r; subs.
 /** One question to the server for the whole app, asked again every 2 minutes. */
 export function useDemo() {
   const [s, setS] = useState(status);
-  useEffect(() => { subs.add(setS); if (!status) loadStatus(); return () => { subs.delete(setS); }; }, []);
+  useEffect(() => {
+    subs.add(setS); if (!status) loadStatus();
+    const t = setInterval(() => { if (!document.hidden) loadStatus(); }, 120_000); addEventListener(CHANGED, loadStatus);
+    return () => { subs.delete(setS); clearInterval(t); removeEventListener(CHANGED, loadStatus); };
+  }, []);
   return s;
-}
-
-export function DemoStrip() {
-  const s = useDemo(), { pathname } = useLocation();
-  useEffect(() => { const t = setInterval(() => { if (!document.hidden) loadStatus(); }, 120_000); addEventListener(CHANGED, loadStatus); return () => { clearInterval(t); removeEventListener(CHANGED, loadStatus); }; }, []);
-  if (!s?.demo || pathname.startsWith('/pilot/')) return null;      // the pilot page only ever shows real numbers
-  return <div className="demo-strip" role="status"><b>Demo preview</b><span>Sample people, shops and numbers</span></div>;
 }
 
 export function DemoStats() {
@@ -72,7 +67,7 @@ export function DemoPanel({ onChange }) {
         <div className="grow"><b>Demo data</b><span className="small muted" role="status">{busy || (!d ? 'Checking' : on ? 'On for everyone' : d.steps.length ? 'Not finished. Tap the switch to carry on' : 'Off. Only real people and shops show')}</span></div>
         <button type="button" role="switch" aria-checked={on} aria-label="Demo data" className={`demo-switch ${on ? 'on' : ''}`} disabled={!d || !!busy} onClick={turn}><i /></button>
       </div>
-      <p className="small muted">Makes Jamii look like it has {nf(d?.members || 10000)} members, with at least 10 of everything. While it is on, a “Demo preview” strip shows on every screen and sample things cannot be bought or booked. Your own numbers on this page count real people only.</p>
+      <p className="small muted">Makes Jamii look like it has {nf(d?.members || 10000)} members, with at least 10 of everything. While it is on, Home says “Sample numbers” and sample things cannot be bought or booked. Turn it off before real people join: nothing else on the screens tells them that these people and shops are not real. Your own numbers on this page count real people only.</p>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
       {on && list.length > 0 && <button type="button" className="link small demo-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Hide what is loaded' : 'See what is loaded'}</button>}
       {on && more && <ul className="demo-counts">{list.map(([k, v]) => <li key={k}><b>{nf(v)}</b> {LABEL[k] || k}</li>)}</ul>}

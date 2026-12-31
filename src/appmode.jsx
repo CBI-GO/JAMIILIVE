@@ -1,5 +1,5 @@
 /**
- * One Jamii, many apps. Jamii shows everything; Jamii Chat, Onea, GetGo, Jamii Market, Jamii Live, Netiplay, the editors,
+ * One Jamii, many apps. Jamii shows everything; Ji Chat, Onea, GetGo, Jamii Market, Jamii Live, Netiplay, the editors,
  * Jamii Events, Jamii Business, Jamii School, and every business or school, can also be put on the home screen as an
  * app of its own, with its own name, icon, colour and bottom bar.
  *

@@ -1,5 +1,5 @@
 /**
- * Jamii Chat: everything a messenger needs, on the Jamii account (one sign-in, one PIN).
+ * Ji Chat: everything a messenger needs, on the Jamii account (one sign-in, one PIN).
  *   chats      one-to-one, groups (admins, invite links, join approval), communities (groups + announcements),
  *              channels (one-way, with followers, in a directory), chats with businesses, "message yourself"
  *   messages   text, photos, videos, voice notes, audio, files, location, contacts, polls, stickers, products,
@@ -373,7 +373,7 @@ export const handlers: Handlers = {
     return { items, archived: all.filter((x) => x.archived && !x.left).length, folders: [...new Set(all.map((x) => x.folder).filter(Boolean))], unread_chats: all.filter((x) => !x.left && !x.archived && (x.unread > 0 || x.markedUnread) && x.role !== "follower").length };
   }),
 
-  /** Every 2 seconds while Jamii Chat is open: I am online, I got my messages, and what changed. */
+  /** Every 2 seconds while Ji Chat is open: I am online, I got my messages, and what changed. */
   "POST /chat/sync": write("user", async (ctx, r) => {
     const { since } = r.body(z.object({ since: z.number().min(0).default(0) })), t = now(), who = peopleCache(ctx);
     const p = await presenceOf(ctx, r.userId);
@@ -757,7 +757,7 @@ export const handlers: Handlers = {
     const p = await presenceOf(ctx, r.userId), who = peopleCache(ctx), blocks = [];
     for (const b of await ctx.db.query("ttSocialBlocks").withIndex("by_userId_and_otherId", (q) => q.eq("userId", r.userId)).take(200)) blocks.push(await who(b.otherId));
     const lists = (await ctx.db.query("ttChatLists").withIndex("by_ownerId", (q) => q.eq("ownerId", r.userId)).take(50)).map((l) => ({ id: l._id, name: l.name, members: l.members.length }));
-    return { last_seen: p?.lastSeen ?? "everyone", read_receipts: p?.readReceipts !== false, about: p?.about ?? "Hey there! I am using Jamii Chat.", photo: p?.photo ?? "everyone", groups_from: p?.groupsFrom ?? "everyone", calls_from: p?.callsFrom ?? "everyone", default_disappear_s: p?.defaultDisappearS ?? 0, enter_sends: !!p?.enterSends, wallpaper: p?.wallpaper ?? "default", font_size: p?.fontSize ?? "medium", blocked: blocks, lists, me: await who(r.userId) };
+    return { last_seen: p?.lastSeen ?? "everyone", read_receipts: p?.readReceipts !== false, about: p?.about ?? "Hey there! I am using Ji Chat.", photo: p?.photo ?? "everyone", groups_from: p?.groupsFrom ?? "everyone", calls_from: p?.callsFrom ?? "everyone", default_disappear_s: p?.defaultDisappearS ?? 0, enter_sends: !!p?.enterSends, wallpaper: p?.wallpaper ?? "default", font_size: p?.fontSize ?? "medium", blocked: blocks, lists, me: await who(r.userId) };
   }),
   "PUT /chat/settings": write("user", async (ctx, r) => {
     const b = r.body(PRIVACY), p = await presenceOf(ctx, r.userId), patch = Object.fromEntries(Object.entries(b).filter(([, x]) => x !== undefined));
