@@ -13,6 +13,7 @@ import { randomCode } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Handlers } from "../core/area";
 import { nameOf } from "../social/core";
+import { beforeCall } from "../voice/data";
 import { blocked, chatOf, memberRow, mustMember, now, peopleCache, send } from "./data";
 
 type Call = Doc<"ttChatCalls">;
@@ -39,7 +40,7 @@ async function state(ctx: QueryCtx, call: Call, me: Uid) {
   for (const s of await ctx.db.query("ttChatCallSeen").withIndex("by_callId_and_userId", (q) => q.eq("callId", call._id)).take(40))
     if (t - s.at < GONE_MS && call.inCall.includes(s.userId)) people.push({ ...(await who(s.userId)), cam: s.cam, mic: s.mic, screen: !!s.screen, hand: !!s.hand, me: s.userId === me });
   let name = chat?.name ?? "Call";
-  if (chat?.kind === "direct") { const other = (chat.key ?? "").split("|").find((k) => k !== me) as Uid | undefined; if (other) name = (await who(other)).name; }
+  if (chat?.kind === "direct") { const other = (chat.key ?? "").split("|").slice(0, 2).find((k) => k !== me) as Uid | undefined; if (other) name = (await who(other)).name; }
   const ringing = await Promise.all(call.invited.filter((x) => !call.inCall.includes(x) && !call.declined.includes(x)).slice(0, 20).map((x) => who(x)));
   return { id: call._id, chat_id: call.chatId, kind: call.kind, status: call.status, name, group: chat?.kind !== "direct", by: await who(call.byId), started_at: call.startedAt, answered_at: call.answeredAt ?? null, people, ringing, link_code: call.linkCode ?? null, max: MAX_IN_CALL };
 }
@@ -56,8 +57,9 @@ async function ended(ctx: MutationCtx, call: Call, status: "ended" | "missed" | 
 
 export const handlers: Handlers = {
   "POST /chat/:id/calls": write("user", async (ctx, r) => {
-    const { kind } = r.body(z.object({ kind: z.enum(["voice", "video"]) })), chat = await chatOf(ctx, r.params.id), t = now();
+    const { kind, direct } = r.body(z.object({ kind: z.enum(["voice", "video"]), direct: z.boolean().optional() })), chat = await chatOf(ctx, r.params.id), t = now();
     await mustMember(ctx, chat, r.userId);
+    if (chat.kind === "business") await beforeCall(ctx, chat, r.userId, direct);
     if (chat.kind === "channel" || chat.kind === "community" || chat.kind === "business") throw fail(400, "Calls are for chats with people and groups", "NO_CALLS");
     const last = await ctx.db.query("ttChatCalls").withIndex("by_chatId_and_startedAt", (q) => q.eq("chatId", chat._id)).order("desc").first();
     if (last && ["ringing", "live"].includes(last.status) && t - last.lastPing < GONE_MS) {
@@ -69,6 +71,7 @@ export const handlers: Handlers = {
     if (chat.kind === "direct") {
       const other = everyone[0]; if (!other) throw fail(400, "Nobody to call", "ALONE");
       const b = await blocked(ctx, r.userId, other); if (b.iBlocked || b.blockedMe) throw fail(403, "You cannot call this person", "BLOCKED");
+      await beforeCall(ctx, chat, r.userId, direct);
     }
     const id = await ctx.db.insert("ttChatCalls", { chatId: chat._id, byId: r.userId, kind, status: "ringing", startedAt: t, inCall: [r.userId], invited: everyone.slice(0, 256), declined: [], linkCode: randomCode(10), lastPing: t });
     await ctx.db.insert("ttChatCallSeen", { callId: id, userId: r.userId, at: t, cam: kind === "video", mic: true });

@@ -8,8 +8,10 @@ export const jamiiMarketTables = {
     ownerId: U, name: S, category: S, about: O(S), logoUrl: O(S), coverUrl: O(S), phone: O(S), email: O(S), area: O(S), lat: O(N), lng: O(N), status: S, // pending | verified | rejected | suspended
     auctioneer: S, // none | pending | verified | rejected
     note: O(S), deliveryCents: N, followers: N, endorsements: O(N), stars: O(N), reviews: O(N), verifiedAt: O(S), isDemo: O(v.boolean()),
+    merchantId: O(v.id("ttMerchants")), // the business account behind the shop
   })
     .index("by_ownerId", ["ownerId"])
+    .index("by_merchantId", ["merchantId"])
     .index("by_status", ["status"]),
   ttMarketItems: defineTable({
     shopId: SHOP, kind: S, title: S, description: O(S), category: S, priceCents: N, priceUnit: O(S), images: v.array(S), stock: O(N), condition: O(S), sku: O(S), syncedAt: O(S), attrs: S, area: O(S), lat: O(N), lng: O(N), status: S, // active | hidden | sold_out

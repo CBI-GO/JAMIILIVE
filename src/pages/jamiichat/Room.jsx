@@ -14,6 +14,7 @@ import { goBack } from '../../components/ui.jsx';
 import { PinPad } from '../../components/Money.jsx';
 import { Sheet } from '../../components/Engage.jsx';
 import { RemindSheet } from '../plus/Chat.jsx';
+import { startCall } from './Numbers.jsx';
 import { Avatar, EmojiPicker, QUICK, Rich, Ticks, Voice, chatPrefs, clock, dayLabel, dur, lastSeen, nice, size, useFastPulse, useRecorder } from './lib.jsx';
 
 const MAXF = 500 * 1024 * 1024;   // videos up to 500 MB (big files go straight to storage)
@@ -145,7 +146,7 @@ export default function Room({ biz = false }) {
         : head.kind === 'channel' ? `${head.members.toLocaleString()} follower${head.members === 1 ? '' : 's'}`
           : head.kind === 'business' ? (head.business?.verified ? 'Business account · verified' : 'Business account')
             : head.kind === 'self' ? 'Message yourself' : (head.people || []).map((p) => (p.id === user?.id ? 'You' : nice(p.name).split(' ')[0])).join(', ');
-  const call = async (kind) => { try { const r = await api(`/chat/${id}/calls`, { method: 'POST', body: { kind } }); nav(`/chat/call/${r.id}`); } catch (e) { alert(e.message); } };
+  const call = async (kind) => { try { await startCall(id, kind, nav); } catch (e) { alert(e.message); } };
   const rows = []; let lastDay = '';
   for (const m of msgs) { const d = new Date(m.at).toDateString(); if (d !== lastDay) { rows.push(<div key={`d${d}`} className="tc-day"><span>{dayLabel(m.at)}</span></div>); lastDay = d; } rows.push(<Bubble key={m.id} m={m} group={head.kind === 'group' || head.kind === 'channel'} jump={jump === m.id} onMenu={(x) => setMenu(x)} onReply={(x) => !biz && head.can_post && setReply(x)} onGo={goTo} onView={setView} onRetry={(x) => { pending.current.delete(x.id); setMsgs((o) => o.filter((y) => y.id !== x.id)); sendMsg(x.retry, x.id); }} />); }
 
@@ -157,8 +158,8 @@ export default function Room({ biz = false }) {
           <Avatar p={{ id: head.other || head.id, name: head.name, photo: head.photo }} size={40} icon={head.kind === 'group' ? 'users' : head.kind === 'channel' ? 'channel' : undefined} />
           <span className="grow"><b>{nice(head.name)} {head.verified && head.kind === 'business' && <Icon name="verified" size={15} />}</b><small className={typing.length ? 'typing' : ''}>{sub}</small></span>
         </button>
-        {!biz && ['direct', 'group'].includes(head.kind) && !head.blocked_me && <>
-          <button type="button" className="tc-icon" onClick={() => call('video')} aria-label="Video call"><Icon name="video" /></button>
+        {!biz && ['direct', 'group', 'business'].includes(head.kind) && !head.blocked_me && <>
+          {head.kind !== 'business' && <button type="button" className="tc-icon" onClick={() => call('video')} aria-label="Video call"><Icon name="video" /></button>}
           <button type="button" className="tc-icon" onClick={() => call('voice')} aria-label="Voice call"><Icon name="call" /></button>
         </>}
         <button type="button" className="tc-icon" onClick={() => setFind(find === null ? '' : null)} aria-label="Search in chat"><Icon name="search" /></button>
@@ -211,7 +212,7 @@ function Bubble({ m, group, jump, onMenu, onReply, onGo, onView, onRetry }) {
         {m.deleted ? <i className="tc-gone"><Icon name="close" size={14} /> {m.mine ? 'You deleted this message' : m.data?.by_admin ? `Deleted by ${nice(m.data.by_admin)}` : 'This message was deleted'}</i> : <>
           {m.view_once && !m.mine ? <button type="button" className="tc-once" onClick={() => !m.opened && onView(m)}><Icon name="timer" size={18} /> {m.opened ? 'Opened' : m.kind === 'voice' ? 'Voice message · view once' : 'Photo · view once'}</button> : <>
             {pics.length > 0 && <div className={`tc-pics n${Math.min(pics.length, 4)}`}>{pics.slice(0, 4).map((p, i) => <button key={p.url} type="button" onClick={() => onView({ ...m, index: i })}>{p.type === 'video' ? <><video src={p.url} preload="metadata" muted playsInline /><span className="tc-play"><Icon name="play" size={22} /></span></> : <img src={p.url} alt="" loading="lazy" />}{i === 3 && pics.length > 4 && <span className="tc-more">+{pics.length - 4}</span>}</button>)}</div>}
-            {(m.kind === 'voice' || m.kind === 'audio') && media[0] && <Voice src={media[0].url} d={media[0].dur} mine={m.mine} photo={m.kind === 'voice' && !m.mine ? m.from : undefined} />}
+            {(m.kind === 'voice' || m.kind === 'audio') && media[0] && <>{m.data?.voicemail && <small className="tc-vm"><Icon name="mic" size={13} /> Voicemail</small>}<Voice src={media[0].url} d={media[0].dur} mine={m.mine} photo={m.kind === 'voice' && !m.mine ? m.from : undefined} /></>}
             {m.kind === 'file' && media.map((f) => <a key={f.url} className="tc-file" href={f.url} target="_blank" rel="noopener noreferrer" download={f.name}><span className="tc-file-ico">{(f.name?.split('.').pop() || 'file').slice(0, 4).toUpperCase()}</span><span className="grow"><b>{f.name || 'Document'}</b><small>{size(f.size)}</small></span><Icon name="upload" size={18} className="down" /></a>)}
             {m.kind === 'location' && m.data && <a className="tc-loc" href={`https://www.openstreetmap.org/?mlat=${m.data.lat}&mlon=${m.data.lng}#map=17/${m.data.lat}/${m.data.lng}`} target="_blank" rel="noopener noreferrer"><span className="tc-map" style={{ backgroundImage: `url(https://staticmap.openstreetmap.de/staticmap.php?center=${m.data.lat},${m.data.lng}&zoom=16&size=320x160&markers=${m.data.lat},${m.data.lng},red-pushpin)` }}><Icon name="mapPin" size={28} /></span><b>{m.data.live_until && m.data.live_until > Date.now() ? `Live location · until ${clock(m.data.live_until)}` : m.data.name || 'Location'}</b><small>Open in map</small></a>}
             {m.kind === 'contact' && m.data && <div className="tc-contact"><Avatar p={{ name: m.data.name }} size={40} /><span className="grow"><b>{m.data.name}</b><small>{m.data.phone}</small></span>{m.data.user_id ? <button type="button" className="btn btn-small btn-ghost" onClick={async () => { const r = await api('/chat/direct', { method: 'POST', body: { userId: m.data.user_id } }); nav(`/chat/${r.id}`); }}>Message</button> : <a className="btn btn-small btn-ghost" href={`tel:${m.data.phone}`}>Call</a>}</div>}
@@ -274,6 +275,7 @@ function MsgMenu({ m, head, biz, onClose, onReply, onEdit, onChanged, onGone }) 
           {m.media?.[0] && <a href={m.media[0].url} download target="_blank" rel="noopener noreferrer" onClick={onClose}><Icon name="upload" size={20} className="down" />Save</a>}
           {m.body && navigator.share && <button type="button" onClick={() => { navigator.share({ text: m.body }).catch(() => { }); onClose(); }}><Icon name="share" size={20} />Share</button>}
           {!biz && <button type="button" className="bad" onClick={() => setPick('delete')}><Icon name="trash" size={20} />Delete</button>}
+          {!m.mine && !biz && head.kind === 'group' && !m.deleted && <button type="button" onClick={() => act(async () => { const why = prompt('What is wrong with it? The group admins see this.'); if (why === null) return; await api(`/chat/messages/${m.id}/flag`, { method: 'POST', body: { why: why || undefined } }); onClose(); })}><Icon name="flag" size={20} />Tell the admins</button>}
           {!m.mine && !biz && head.kind === 'group' && m.from?.id && <button type="button" onClick={async () => { const r = await api('/chat/direct', { method: 'POST', body: { userId: m.from.id } }); nav(`/chat/${r.id}`); }}><Icon name="message" size={20} />Message {nice(m.from.name).split(' ')[0]}</button>}
         </div>}
         {pick === 'delete' && <div className="tc-confirm"><b>Delete message?</b>

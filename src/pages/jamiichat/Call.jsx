@@ -18,6 +18,7 @@ export default function CallScreen() {
   const [call, setCall] = useState(null), [err, setErr] = useState(''), [local, setLocal] = useState(null), [remotes, setRemotes] = useState({}), [mic, setMic] = useState(true), [cam, setCam] = useState(false), [screen, setScreen] = useState(false), [hand, setHand] = useState(false), [now, setNow] = useState(Date.now()), [facing, setFacing] = useState('user'), [ended, setEnded] = useState(false), [copied, setCopied] = useState(false);
   const peers = useRef(new Map()), ice = useRef([]), after = useRef(0), localRef = useRef(null), flags = useRef({ mic: true, cam: false, screen: false, hand: false }), screenTrack = useRef(null), done = useRef(false);
   flags.current = { mic, cam, screen, hand };
+  const noAnswer = useRef(false); noAnswer.current = !!call?.chat_id && call.by?.id === me && !call.group && ['missed', 'declined'].includes(call.status);
 
   // ---------- one connection per other person ----------
   const peer = (other) => {
@@ -97,7 +98,7 @@ export default function CallScreen() {
     peers.current.forEach((p) => { try { p.pc.close(); } catch { /* ignore */ } }); peers.current.clear();
     localRef.current?.getTracks().forEach((t) => t.stop()); screenTrack.current?.stop();
     await api(`/chat/calls/${id}/leave`, { method: 'POST' }).catch(() => { });
-    if (go) nav(call?.chat_id ? `/chat/${call.chat_id}` : '/chat/calls', { replace: true });
+    if (go) nav(noAnswer.current ? `/chat/leave/${call.chat_id}` : call?.chat_id ? `/chat/${call.chat_id}` : '/chat/calls', { replace: true });
   };
   useEffect(() => () => { hangUp(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ended) { localRef.current?.getTracks().forEach((t) => t.stop()); const t = setTimeout(() => hangUp(true), 1800); return () => clearTimeout(t); } return undefined; }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps

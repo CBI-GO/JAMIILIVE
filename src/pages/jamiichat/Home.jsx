@@ -12,6 +12,7 @@ import { Sheet } from '../../components/Engage.jsx';
 import { Page } from '../../components/ui.jsx';
 import { download } from '../plus/kit.jsx';
 import { Stories } from '../SocialHome.jsx';
+import { startCall } from './Numbers.jsx';
 import { Avatar, Ticks, chatPrefs, dayLabel, dur, nice, setUnread, useFastPulse, usePulse, when } from './lib.jsx';
 
 const TABS = [['chats', 'Chats', 'message'], ['mail', 'Mail', 'mail'], ['status', 'Status', 'status'], ['calls', 'Calls', 'call'], ['channels', 'Channels', 'channel'], ['communities', 'Communities', 'community']];
@@ -45,9 +46,10 @@ export default function JamiiChatHome({ tab = 'chats' }) {
 }
 
 function Chats({ q }) {
-  const nav = useNavigate(), pulse = usePulse(), [d, setD] = useState(null), [filter, setFilter] = useState('all'), [archived, setArchived] = useState(false), [hits, setHits] = useState(null), [menu, setMenu] = useState(null), [err, setErr] = useState('');
-  const load = () => api(`/chat/inbox?archived=${archived ? 1 : 0}${filter !== 'all' ? `&folder=${filter}` : ''}`).then((r) => { setD(r); setUnread(r.unread_chats); }).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, [archived, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nav = useNavigate(), pulse = usePulse(), [d, setD] = useState(null), [filter, setFilter] = useState('all'), [archived, setArchived] = useState(false), [hits, setHits] = useState(null), [menu, setMenu] = useState(null), [err, setErr] = useState(''), [line, setLine] = useState(''), [lines, setLines] = useState([]);
+  useEffect(() => { api('/voice/me').then((r) => setLines(r.lines.map((l) => ({ k: l.primary ? 'main' : l.key, main: l.primary, name: l.name })))).catch(() => { }); }, []);
+  const load = () => api(`/chat/inbox?archived=${archived ? 1 : 0}${line ? `&line=${line}` : ''}${filter !== 'all' ? `&folder=${filter}` : ''}`).then((r) => { setD(r); setUnread(r.unread_chats); }).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, [archived, filter, line]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pulse.changed.length) load(); }, [pulse.ver]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (q.trim().length < 2) { setHits(null); return undefined; } const t = setTimeout(() => api(`/chat/search?q=${encodeURIComponent(q.trim())}`).then((r) => setHits(r.items)).catch(() => setHits([])), 300); return () => clearTimeout(t); }, [q]);
   const items = useMemo(() => (d?.items || []).filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase())), [d, q]);
@@ -55,6 +57,7 @@ function Chats({ q }) {
   if (err) return <p className="bad-text">{err}</p>;
   return <>
     <div className="chips scroll tc-filters">{[['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ...(d?.folders || []).map((f) => [f, f])].map(([k, l]) => <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setArchived(false); }}>{l}{k === 'unread' && d?.unread_chats ? ` ${d.unread_chats}` : ''}</button>)}</div>
+    {lines.length > 1 && <div className="chips scroll tc-filters" aria-label="Which number">{[{ k: '', name: 'All numbers' }, ...lines].map((l) => <button key={l.k} type="button" className={`chip ${line === l.k ? 'on' : ''}`} onClick={() => setLine(l.k)}>{l.name}</button>)}</div>}
     {!archived && d?.archived > 0 && <button type="button" className="tc-arch" onClick={() => setArchived(true)}><Icon name="archive" size={20} /><span className="grow">Archived</span><small>{d.archived}</small></button>}
     {archived && <button type="button" className="tc-arch" onClick={() => setArchived(false)}><Icon name="back" size={20} /><span className="grow">Back to chats</span></button>}
     {!d && <div className="tc-skel-list">{[1, 2, 3, 4, 5, 6].map((i) => <div key={i} />)}</div>}
@@ -64,7 +67,7 @@ function Chats({ q }) {
         <Link to={`/chat/${c.id}`} className="tc-item-main">
           <Avatar p={{ id: c.other || c.id, name: c.name, photo: c.photo }} size={50} icon={c.kind === 'group' ? 'users' : undefined} />
           <span className="tc-item-text"><span className="tc-item-top"><b>{nice(c.name)}</b><small className={c.unread || c.marked_unread ? 'new' : ''}>{when(c.last_at)}</small></span>
-            <span className="tc-item-bot"><span className="tc-item-last">{c.last_by === 'You' && c.kind === 'direct' && <Ticks t="got" />}{lastLine(c)}</span>
+            <span className="tc-item-bot"><span className="tc-item-last">{c.last_by === 'You' && c.kind === 'direct' && <Ticks t="got" />}{lastLine(c)}</span>{c.line && <span className="tc-label">{c.line}</span>}
               {c.muted && <Icon name="volume" size={14} className="muted" />}{c.pinned && <Icon name="pinOn" size={14} className="muted" />}{(c.unread > 0 || c.marked_unread) && <span className={`tc-badge ${c.muted ? 'muted' : ''}`}>{c.unread || ''}</span>}</span></span>
         </Link>
         <button type="button" className="tc-item-more" onClick={() => setMenu(c)} aria-label={`Options for ${c.name}`}><Icon name="dots" size={18} /></button>
@@ -154,9 +157,10 @@ export function NewThing() {
 function Calls() {
   const [d, setD] = useState(null), nav = useNavigate();
   useEffect(() => { api('/chat/calls').then(setD).catch(() => setD({ items: [] })); }, []);
-  const again = async (c, kind) => { try { const r = await api(`/chat/${c.chat_id}/calls`, { method: 'POST', body: { kind } }); nav(`/chat/call/${r.id}`); } catch (e) { alert(e.message); } };
+  const again = async (c, kind) => { try { await startCall(c.chat_id, kind, nav); } catch (e) { alert(e.message); } };
   return <>
     <button type="button" className="tc-arch" onClick={() => nav('/chat/dial')}><span className="tc-round"><Icon name="call" /></span><span className="grow"><b>Call a number</b><small>Free to anybody on Jamii</small></span></button>
+    <button type="button" className="tc-arch" onClick={() => nav('/chat/numbers')}><span className="tc-round"><Icon name="mic" /></span><span className="grow"><b>Numbers and voicemail</b><small>Voice status, switchboard, messages people left</small></span></button>
     <button type="button" className="tc-arch" onClick={() => nav('/chat/new?meeting=1')}><span className="tc-round"><Icon name="link" /></span><span className="grow"><b>Create a call link</b><small>Share a link to your Ji Chat video call</small></span></button>
     {!d ? <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div> : !d.items.length ? <div className="tc-empty"><Icon name="call" size={40} /><b>No calls yet</b><span className="small muted">Open a chat and tap the phone or the camera. Group calls take up to 16 people.</span></div>
       : <div className="tc-inbox">{d.items.map((c) => <div key={c.id} className="tc-item"><Link to={`/chat/${c.chat_id}`} className="tc-item-main"><Avatar p={{ id: c.user_id || c.chat_id, name: c.name, photo: c.photo }} size={46} icon={c.group ? 'users' : undefined} />
@@ -223,6 +227,7 @@ export function ChatInfo() {
   const act = async (fn, after = load) => { try { await fn(); await after?.(); } catch (e) { alert(e.message); } };
   const patch = (body) => act(() => api(`/chat/${id}`, { method: 'PATCH', body }));
   const prefs = (body) => act(() => api(`/chat/${id}/prefs`, { method: 'POST', body }));
+  const rule = (p, what, hours) => act(() => api(`/chat/${id}/members/${p.id}/rule`, { method: 'POST', body: { act: what, hours } }), async () => { setWho(null); await load(); });
   if (err) return <Page title="Chat info" back={`/chat/${id}`}><p className="bad-text">{err}</p></Page>;
   if (!d) return <Page title="Chat info" back={`/chat/${id}`}><div className="tc-skel-list"><div /><div /></div></Page>;
   const group = d.kind === 'group', channel = d.kind === 'channel';
@@ -237,8 +242,8 @@ export function ChatInfo() {
         {d.about && <p className="small">{d.about}</p>}
         <div className="tc-info-acts">
           {['direct', 'group'].includes(d.kind) && <>
-            <button type="button" onClick={async () => { const r = await api(`/chat/${id}/calls`, { method: 'POST', body: { kind: 'voice' } }); nav(`/chat/call/${r.id}`); }}><Icon name="call" />Voice</button>
-            <button type="button" onClick={async () => { const r = await api(`/chat/${id}/calls`, { method: 'POST', body: { kind: 'video' } }); nav(`/chat/call/${r.id}`); }}><Icon name="video" />Video</button></>}
+            <button type="button" onClick={() => act(() => startCall(id, 'voice', nav), null)}><Icon name="call" />Voice</button>
+            <button type="button" onClick={() => act(() => startCall(id, 'video', nav), null)}><Icon name="video" />Video</button></>}
           <button type="button" onClick={() => nav(`/chat/${id}`)}><Icon name="search" />Search</button>
           {d.business?.slug && <Link to={`/b/${d.business.slug}`}><Icon name="store" />Page</Link>}
           {d.kind === 'direct' && d.other && <Link to={`/onea/u/${d.other}`}><Icon name="user" />Onea</Link>}
@@ -260,18 +265,23 @@ export function ChatInfo() {
         <label className="tc-row-sel"><Icon name="message" /><span className="grow">Only admins can send messages</span><input type="checkbox" checked={d.only_admins_post} onChange={(e) => patch({ onlyAdminsPost: e.target.checked })} /></label>
         <label className="tc-row-sel"><Icon name="edit" /><span className="grow">Only admins can edit group info and add people</span><input type="checkbox" checked={d.only_admins_edit} onChange={(e) => patch({ onlyAdminsEdit: e.target.checked })} /></label>
         <label className="tc-row-sel"><Icon name="shield" /><span className="grow">Approve new members who use the link</span><input type="checkbox" checked={d.approve_joins} onChange={(e) => patch({ approveJoins: e.target.checked })} /></label>
+        <Rules d={d} act={(b) => act(() => api(`/chat/${id}/rules`, { method: 'PUT', body: b }))} />
         {d.invite_code && <div className="tc-invite"><Icon name="link" /><span className="grow small">{location.origin}/chat/join/{d.invite_code}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Join “${d.name}” on Ji Chat`)}>Share</button><button type="button" className="btn btn-small btn-ghost" onClick={() => act(() => api(`/chat/${id}/invite`, { method: 'POST' }))}>Reset</button></div>}
       </section>}
       {channel && d.admin && d.invite_code && <section className="card"><div className="tc-invite"><Icon name="link" /><span className="grow small">{location.origin}/chat/join/{d.invite_code}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => share(`${location.origin}/chat/join/${d.invite_code}`, `Follow “${d.name}” on Ji Chat`)}>Share</button></div></section>}
 
       {group && d.asking?.length > 0 && <section className="card"><b>Asking to join</b>{d.asking.map((p) => <div key={p.id} className="tc-person"><Avatar p={p} size={36} /><span className="grow">{nice(p.name)}</span><button type="button" className="btn btn-small btn-primary" onClick={() => act(() => api(`/chat/${id}/members/${p.id}/admin`, { method: 'POST', body: { on: true } }))}>Let in</button><button type="button" className="btn btn-small btn-ghost" onClick={() => act(() => api(`/chat/${id}/members/${p.id}`, { method: 'DELETE' }))}>No</button></div>)}</section>}
       {group && <section className="card"><div className="row-between"><b>{d.members} members</b>{(d.admin || !d.only_admins_edit) && <button type="button" className="btn btn-small btn-ghost" onClick={() => setAdd(true)}><Icon name="plus" size={16} /> Add</button>}</div>
-        {d.people.map((p) => <button key={p.id} type="button" className="tc-person" onClick={() => p.id !== user?.id && setWho(p)}><Avatar p={p} size={40} /><span className="grow"><b>{p.id === user?.id ? 'You' : nice(p.name)}</b></span>{['owner', 'admin'].includes(p.role) && <small className="tc-admin">Admin</small>}</button>)}
+        {d.people.map((p) => <button key={p.id} type="button" className="tc-person" onClick={() => p.id !== user?.id && setWho(p)}><Avatar p={p} size={40} /><span className="grow"><b>{p.id === user?.id ? 'You' : nice(p.name)}</b></span>{p.quiet && <small className="muted">Quiet</small>}{['owner', 'admin', 'moderator'].includes(p.role) && <small className="tc-admin">{p.role === 'moderator' ? 'Moderator' : 'Admin'}</small>}</button>)}
+        {d.mod && d.banned?.length > 0 && <><b className="small">Not allowed back</b>{d.banned.map((p) => <div key={p.id} className="tc-person"><Avatar p={p} size={34} /><span className="grow">{nice(p.name)}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => rule(p, 'unban')}>Allow again</button></div>)}</>}
       </section>}
       {who && <Sheet title={nice(who.name)} onClose={() => setWho(null)}><div className="tc-sheet-acts">
         <button type="button" onClick={async () => { const r = await api('/chat/direct', { method: 'POST', body: { userId: who.id } }); nav(`/chat/${r.id}`); }}><Icon name="message" />Message</button>
-        <button type="button" onClick={async () => { const r = await api('/chat/direct', { method: 'POST', body: { userId: who.id } }); const c = await api(`/chat/${r.id}/calls`, { method: 'POST', body: { kind: 'voice' } }); nav(`/chat/call/${c.id}`); }}><Icon name="call" />Voice call</button>
+        <button type="button" onClick={async () => { const r = await api('/chat/direct', { method: 'POST', body: { userId: who.id } }); await startCall(r.id, 'voice', nav).catch((e) => alert(e.message)); }}><Icon name="call" />Voice call</button>
         {d.admin && who.role !== 'owner' && <button type="button" onClick={() => act(() => api(`/chat/${id}/members/${who.id}/admin`, { method: 'POST', body: { on: who.role !== 'admin' } }), async () => { setWho(null); await load(); })}><Icon name="shield" />{who.role === 'admin' ? 'Dismiss as admin' : 'Make group admin'}</button>}
+        {d.admin && ['member', 'moderator'].includes(who.role) && <button type="button" onClick={() => rule(who, who.role === 'moderator' ? 'member' : 'moderator')}><Icon name="shield" />{who.role === 'moderator' ? 'Stop being a moderator' : 'Make moderator'}</button>}
+        {d.mod && who.role === 'member' && (who.quiet ? <button type="button" onClick={() => rule(who, 'speak')}><Icon name="message" />Let them write again</button> : <button type="button" onClick={() => rule(who, 'quiet', 24)}><Icon name="volume" />No writing for 24 hours</button>)}
+        {d.mod && who.role === 'member' && <button type="button" className="bad" onClick={() => confirm(`Remove ${nice(who.name)} and do not let them back?`) && rule(who, 'ban')}><Icon name="lock" />Remove and block from the group</button>}
         {d.admin && who.role !== 'owner' && <button type="button" className="bad" onClick={() => act(() => api(`/chat/${id}/members/${who.id}`, { method: 'DELETE' }), async () => { setWho(null); await load(); })}><Icon name="close" />Remove from group</button>}
       </div></Sheet>}
       {add && <AddPeople id={id} onClose={() => { setAdd(false); load(); }} />}
@@ -284,6 +294,12 @@ export function ChatInfo() {
       </section>
     </Page>
   );
+}
+function Rules({ d, act }) {
+  const [w, setW] = useState((d.words || []).join(', '));
+  return <><label className="tc-row-sel"><Icon name="timer" /><span className="grow">Slow mode</span><select value={d.slow_s || 0} onChange={(e) => act({ slowS: Number(e.target.value) })}>{[[0, 'Off'], [10, 'Every 10 seconds'], [30, 'Every 30 seconds'], [60, 'Every minute'], [300, 'Every 5 minutes'], [900, 'Every 15 minutes']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+    <label className="tc-row-sel"><Icon name="link" /><span className="grow">Members cannot send links</span><input type="checkbox" checked={!!d.no_links} onChange={(e) => act({ noLinks: e.target.checked })} /></label>
+    <label className="stack small">Words that are not allowed, with commas between<input value={w} onChange={(e) => setW(e.target.value)} onBlur={() => act({ words: w.split(',').map((x) => x.trim()).filter(Boolean) })} /></label></>;
 }
 function AddPeople({ id, onClose }) {
   const [q, setQ] = useState(''), [list, setList] = useState([]), [on, setOn] = useState([]);

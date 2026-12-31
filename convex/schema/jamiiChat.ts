@@ -26,6 +26,8 @@ export const jamiiChatTables = {
     members: N,
     lastAt: N, lastText: O(S), lastBy: O(U), lastKind: O(S),
     bizUnread: O(N), bizLabel: O(S), bizAssignee: O(U), bizClosed: O(B), // business inbox
+    lineNumber: O(S), lineOwner: O(U), // a direct chat with one of the other numbers of a person: which number, whose
+    slowS: O(N), words: O(v.array(S)), noLinks: O(B), banned: O(v.array(U)), // group rules, kept by admins and moderators
     public: O(B), // channels in the directory
     status: S, // active | gone
   })
@@ -42,7 +44,7 @@ export const jamiiChatTables = {
     joinedAt: N, lastAt: N,
     readAt: N, gotAt: N, // read up to / delivered up to (ms)
     unread: N,
-    muteUntil: O(N), pinned: O(B), archived: O(B), clearedAt: O(N), markedUnread: O(B),
+    muteUntil: O(N), quietUntil: O(N) /* a moderator stopped this person from writing until then */, pinned: O(B), archived: O(B), clearedAt: O(N), markedUnread: O(B),
     folder: O(S), // the person's own folder: work, family…
     left: O(B),
     asked: O(B), // waiting for an admin to let them in
@@ -105,6 +107,7 @@ export const jamiiChatTables = {
     quickReplies: v.array(v.object({ short: S, text: S })),
     labels: v.array(S),
     about: O(S),
+    aiOn: O(B), aiFacts: O(S), // Quick AI answers customers from these facts
   }).index("by_merchantId", ["merchantId"]),
 
   ttChatCalls: defineTable({

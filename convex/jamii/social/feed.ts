@@ -11,6 +11,11 @@ import type { Handlers } from "../core/area";
 import { iso } from "../bills/engine";
 import { onSale, SORT } from "../market/data";
 import type { Card } from "../market/data";
+import { COUNTIES } from "../business/papers";
+import { categoryByKey } from "../business/catalog";
+import { running } from "../adverts/data";
+import { latest, storyCard } from "../news/data";
+import { matcher, spell, wordsOf } from "./spell";
 import * as L from "./live";
 import * as S from "./core";
 
@@ -89,6 +94,18 @@ async function spotlight(ctx: QueryCtx, me: S.Me, skip: Set<string>): Promise<Sl
   return out.slice(0, 14);
 }
 
+/** Names used in Jamii, for suggestions and spelling. */
+async function vocabulary(ctx: QueryCtx) {
+  const out: string[] = [...COUNTIES];
+  for (const m of await ctx.db.query("ttMerchants").withIndex("by_status", (x) => x.eq("status", "active")).take(1000)) if (m.kind !== "temporary") out.push(m.name);
+  for (const s of await ctx.db.query("ttMarketShops").withIndex("by_status", (x) => x.eq("status", "verified")).take(500)) out.push(s.name, s.category ?? "");
+  for (const c of await L.channels(ctx)) out.push(c.name);
+  for (const x of (await onSale(ctx, {})).slice(0, 600)) out.push(x.title, x.category ?? "");
+  for (const e of (await soon(ctx)).slice(0, 200)) out.push(e.title, e.venue ?? "");
+  for (const p of await ctx.db.query("ttPros").withIndex("by_on", (x) => x.eq("on", true)).take(400)) { out.push(p.title); for (const s of await ctx.db.query("ttProServices").withIndex("by_proId", (y) => y.eq("proId", p._id)).take(20)) if (s.on) out.push(s.name); }
+  for (const s of await latest(ctx, 100)) out.push(s.title);
+  return out.filter(Boolean);
+}
 export const handlers: Handlers = {
   "GET /spotlight": read("guest", async (ctx, r) => { const { skip } = r.query(z.object({ skip: z.string().max(3000).optional() })); return { items: await spotlight(ctx, r.me, new Set((skip ?? "").split(",").slice(0, 60))), stations: S.rank((await L.channels(ctx)).filter((c) => c.kind === "tv" || c.kind === "radio"), await S.taste(ctx, r.me), L.topicsOf.channel, (c) => (c.country === "KE" ? 1.2 : 0) + (c.kind === "tv" ? 0.5 : 0) + 1 - c.rank / 200).slice(0, 24).map(L.channelOut) }; }),
   "GET /foryou": read("guest", async (ctx, r) => {
@@ -103,20 +120,34 @@ export const handlers: Handlers = {
   }),
   "GET /feed": read("guest", async (ctx, r) => { const p = r.query(PAGE).page, t = await S.taste(ctx, r.me), items = await page(await pools(ctx, r.me, t, false), HOME, p); return { page: p, next: p + 1, items, personalised: Object.keys(t).length > 0 }; }),
   "GET /feed/market": read("guest", async (ctx, r) => { const p = r.query(PAGE).page, t = await S.taste(ctx, r.me), items = await page(await pools(ctx, r.me, t, true), MARKET, p); return { page: p, next: p + 1, items, topics: likes(t, 4) }; }),
+  /** What people are likely typing: names of businesses, channels, products and services that start with it. */
+  "GET /search/suggest": read("guest", async (ctx, r) => { const q = (r.query(z.object({ q: z.string().max(60).optional() })).q ?? "").trim().toLowerCase(); if (q.length < 2) return { items: [] }; const names = await vocabulary(ctx), seen = new Set<string>(), first: string[] = [], then: string[] = []; for (const n of names) { const l = n.toLowerCase(); if (seen.has(l)) continue; if (l.startsWith(q)) { seen.add(l); first.push(n); } else if (l.includes(` ${q}`)) { seen.add(l); then.push(n); } } return { items: [...first, ...then].slice(0, 8) }; }),
   "GET /search": read("guest", async (ctx, r) => {
-    const raw = (r.query(z.object({ q: z.string().optional() })).q ?? "").trim().slice(0, 60), q = raw.toLowerCase(); if (q.length < 2) return { q: raw, total: 0 };
-    const has = (...x: Array<string | null | undefined>) => x.some((y) => y?.toLowerCase().includes(q)), who = S.people(ctx), t = await S.taste(ctx, r.me), f = await L.find(ctx, q), eyes = await S.eyes(ctx, r.me), all = await onSale(ctx, {}), bad = await S.blockedSet(ctx, r.me), people = [], posts = [], places = [], routes = new Map<string, { from_town: string; to_town: string; kind: string; from_price: number; trips: number; next: string; operators: string[] }>();
+    const f0 = r.query(z.object({ q: z.string().optional(), county: z.string().max(40).optional(), exact: z.string().optional() })), raw = (f0.q ?? "").trim().slice(0, 60); if (raw.length < 2) return { q: raw, total: 0 };
+    const known = new Map<string, number>(); for (const n of await vocabulary(ctx)) for (const w of wordsOf(n)) known.set(w, (known.get(w) ?? 0) + 1);
+    const meant = f0.exact ? null : spell(raw, known), q = (meant ?? raw).toLowerCase(), county = f0.county, near = (c?: string | null) => !county || c === county;
+    const has = matcher(q), who = S.people(ctx), t = await S.taste(ctx, r.me), f = await L.find(ctx, q), eyes = await S.eyes(ctx, r.me), all = await onSale(ctx, {}), bad = await S.blockedSet(ctx, r.me), people = [], posts = [], places = [], routes = new Map<string, { from_town: string; to_town: string; kind: string; from_price: number; trips: number; next: string; operators: string[] }>();
     if (r.me) for (const p of await publicPeople(ctx, 1000)) { if (people.length >= 10) break; const u = await who(p.userId); if (has(u.name, u.username, u.headline)) people.push({ id: p.userId, name: u.name, verified: u.verified, headline: u.headline, photo_url: u.photo }); }
     if (r.me) for (const p of await ctx.db.query("ttSocialPosts").withIndex("by_hidden", (x) => x.eq("hidden", false)).order("desc").take(800)) { if (posts.length >= 8) break; if (!p.eventId && !p.channelId && has(p.body) && S.maySee(p, eyes)) posts.push({ id: p._id, body: p.body, media: p.media, likes: p.likes, created_at: iso(p), user_name: (await who(p.userId)).name, user_id: p.userId }); }
     for (const x of await trips(ctx, 600)) { const o = await ctx.db.get("ttTravelOperators", x.operatorId); if (!o || !has(x.from, x.to, o.name, o.kind)) continue; const k = `${x.from}|${x.to}|${o.kind}`, g = routes.get(k) ?? { from_town: x.from, to_town: x.to, kind: o.kind, from_price: kes(x.cents), trips: 0, next: x.departsAt, operators: [] }; g.trips++; g.from_price = Math.min(g.from_price, kes(x.cents)); if (!g.operators.includes(o.name)) g.operators.push(o.name); routes.set(k, g); }
-    for (const m of await ctx.db.query("ttMerchants").withIndex("by_status", (x) => x.eq("status", "active")).take(2000)) { if (places.length >= 10) break; if (m.kind !== "temporary" && has(m.name, m.category)) places.push({ id: m._id, name: m.name, category: m.category, org_kind: m.orgKind ?? null, slug: m.slug ?? null, till_code: m.tillCode }); }
+    for (const m of await ctx.db.query("ttMerchants").withIndex("by_status", (x) => x.eq("status", "active")).take(2000)) { if (places.length >= 10) break; if (m.kind !== "temporary" && near(m.county) && has(m.name, m.category, m.county, m.location)) places.push({ id: m._id, name: m.name, category: m.category, county: m.county ?? null, verified: m.verified, org_kind: m.orgKind ?? null, slug: m.slug ?? null, till_code: m.tillCode }); }
+    const pros = [], services = [], ads = await running(ctx, "search", 2, county), news = [];
+    for (const p of await ctx.db.query("ttPros").withIndex("by_on", (x) => x.eq("on", true)).take(600)) {
+      const m = await ctx.db.get("ttMerchants", p.merchantId); if (m?.status !== "active" || !m.verified || !near(p.county ?? m.county)) continue;
+      const c = categoryByKey(m.bizCategory ?? "other"), sub = c.subs.find((x) => x.key === m.bizSub)?.label ?? c.label, row = { id: p._id, name: m.name, title: p.title, photo: p.photo ?? m.logo ?? null, county: p.county ?? m.county ?? null };
+      if (pros.length < 10 && has(m.name, p.title, sub, p.about, p.county)) pros.push(row);
+      if (services.length < 12) for (const x of await ctx.db.query("ttProServices").withIndex("by_proId", (y) => y.eq("proId", p._id)).take(40)) if (x.on && has(x.name, x.about, sub, m.name) && services.length < 12) services.push({ id: x._id, name: x.name, price: kes(x.cents), minutes: x.minutes, pro: row });
+    }
+    for (const s of await latest(ctx, 300)) { if (news.length >= 8) break; if (near(s.county) && has(s.title, s.summary, s.topic, s.county, s.body)) news.push(await storyCard(ctx, s)); }
+    const videos = S.rank(f.videos, t, L.topicsOf.video, (x) => S.pop(x.views, 30000)), casts = videos.filter((x) => x.kind === "podcast");
     const out = {
-      channels: S.rank(f.channels, t, L.topicsOf.channel, (c) => 1 - c.rank / 200).slice(0, 12).map(L.channelOut), live: await some(f.live, 8, (s) => L.streamOut(ctx, s, who)), videos: await some(S.rank(f.videos, t, L.topicsOf.video, (x) => S.pop(x.views, 30000)), 12, (x) => L.videoOut(ctx, x, who)),
+      pros, services, ads, news, episodes: await some(casts, 10, (x) => L.videoOut(ctx, x, who)),
+      channels: S.rank(f.channels, t, L.topicsOf.channel, (c) => 1 - c.rank / 200).slice(0, 12).map(L.channelOut), live: await some(f.live, 8, (s) => L.streamOut(ctx, s, who)), videos: await some(videos.filter((x) => x.kind !== "podcast"), 12, (x) => L.videoOut(ctx, x, who)),
       items: S.rank(all.filter((x) => has(x.title, x.description, x.shop_name, x.area, x.category)), t, itemTopics, (x) => S.pop(x.views, 2000)).slice(0, 16), shops: (await ctx.db.query("ttMarketShops").withIndex("by_status", (x) => x.eq("status", "verified")).take(1000)).filter((s) => has(s.name, s.category, s.area)).slice(0, 10).map((s) => ({ id: s._id, name: s.name, category: s.category, logo_url: s.logoUrl ?? null, area: s.area ?? null })),
       events: (await soon(ctx)).filter((e) => has(e.title, e.venue, e.category)).slice(0, 10).map(eventMini), people, jobs: await openJobs(ctx, 10, (j, s) => has(j.title, s.name)), posts,
       auctions: all.filter((x) => x.auction && has(x.title, x.category)).slice(0, 8).map((x) => ({ id: x.auction!.id, status: x.auction!.status, ends_at: x.auction!.ends_at, price: x.auction!.top_bid ?? x.auction!.start_price, item_id: x.id, title: x.title, images: x.images })), travel: [...routes.values()].sort((a, b) => b.trips - a.trips).slice(0, 8), places,
     };
-    return { q: raw, ...out, total: Object.values(out).reduce((n, x) => n + x.length, 0) };
+    return { q: raw, meant, ...out, total: Object.values(out).reduce((n, x) => n + x.length, 0) - ads.length };
   }),
 };
 export const get = internalQuery({ args: askArgs, returns: v.string(), handler: (ctx, a) => runRead(handlers, ctx, a) });

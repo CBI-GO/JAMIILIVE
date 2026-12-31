@@ -126,7 +126,7 @@ export const routes: Routes = {
     return { json: await ctx.runQuery(B.applications, parse(z.object({ status: z.enum(["submitted", "draft", "approved", "rejected", "all"]).default("submitted") }), queryObject(req))) };
   },
   "GET /admin-apply/:id": async (ctx, req) => ({ json: await ctx.runMutation(B.readApplication, { adminId: await requireAdmin(ctx, req), id: req.params.id }) }),
-  "POST /admin-apply/:id/approve": async (ctx, req) => ({ json: await ctx.runMutation(B.approveApplication, { adminId: await requireAdmin(ctx, req), id: req.params.id }) }),
+  "POST /admin-apply/:id/approve": async (ctx, req) => ({ json: await ctx.runMutation(B.approveApplication, { adminId: await requireAdmin(ctx, req), id: req.params.id, anyway: (req.body as { anyway?: unknown } | null)?.anyway === true }) }),
   "POST /admin-apply/:id/return": async (ctx, req) => {
     const adminId = await requireAdmin(ctx, req);
     return { json: await ctx.runMutation(B.returnApplication, { adminId, id: req.params.id, ...parse(z.object({ note: z.string().trim().min(3).max(400), reject: z.boolean().default(false) }), req.body) }) };

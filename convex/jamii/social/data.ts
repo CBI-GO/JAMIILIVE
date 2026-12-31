@@ -26,6 +26,11 @@ async function postOf(ctx: QueryCtx, id: string, me: S.Me) {
   const pid = ctx.db.normalizeId("ttSocialPosts", id), p = pid ? await ctx.db.get("ttSocialPosts", pid) : null; if (!p || p.hidden) throw fail(404, "This post was removed", "NOT_FOUND");
   if (!S.maySee(p, await S.eyes(ctx, me))) { if (!me) throw fail(401, "Sign in to see this post", "UNAUTHENTICATED"); throw fail(404, p.closed ? "Only members of the group see this post" : "Only followers see this post", "PRIVATE"); } return p;
 }
+/** The business that paid for this post: everybody must see it. */
+async function paidBy(ctx: QueryCtx, id: Id<"ttSocialPosts">) {
+  const d = await ctx.db.query("ttAdDeals").withIndex("by_postId", (q) => q.eq("postId", id)).first(), m = d && (await ctx.db.get("ttMerchants", d.merchantId)); if (!m) return null;
+  const s = await ctx.db.query("ttMarketShops").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).first(); return { name: m.name, to: s ? `/market/shop/${s._id}` : m.slug ? `/b/${m.slug}` : `/p/m/${m.tillCode}` };
+}
 /** A shop, school or company speaks as its page; everybody else as themselves. */
 export async function postOut(ctx: QueryCtx, p: Post, me: S.Me, who: ReturnType<typeof S.people>, inside = false): Promise<PostOut> {
   const u = await who(p.userId), s = p.shopId ? await ctx.db.get("ttMarketShops", p.shopId) : null, e = p.eventId ? await ctx.db.get("ttEventsEvents", p.eventId) : null, c = p.channelId ? await ctx.db.get("ttSocialChannels", p.channelId) : null, g = p.groupId ? await ctx.db.get("ttSocialGroups", p.groupId) : null, key = `post:${p._id}`, like = await S.liked(ctx, me, key);
@@ -37,7 +42,7 @@ export async function postOut(ctx: QueryCtx, p: Post, me: S.Me, who: ReturnType<
     kind: p.kind ?? null, example: !!p.isDemo, shown_at: p.at ?? iso(p), shares: (await S.counts(ctx, key)).shares, liked: !!like, mood: like ? like.mood ?? "like" : null, moods: p.moods ?? (p.likes ? { like: p.likes } : {}),
     group: g ? { id: g._id, name: g.name, closed: g.closed } : null, audience: p.audience ?? null, open: S.isOpen(p), reposts: p.reposts ?? 0, repost: !!p.repostOf, original, feeling: p.feeling ?? null, place: p.place ?? null, pinned: !!p.pinned, views: p.views ?? 0,
     poll: p.poll ? { options: p.poll.options, total: p.poll.options.reduce((n, o) => n + o.n, 0), mine: vote?.choice ?? null, over: p.poll.endsAt < nowIso(), ends_at: p.poll.endsAt } : null, saved: !!(await saveOf(ctx, me, key)),
-    sound: await soundTag(ctx, p.soundId), no_download: !!p.noDownload && p.userId !== me, video_of: await videoCredit(ctx, p.repostVideoOf, who),
+    paid_by: await paidBy(ctx, p._id), sound: await soundTag(ctx, p.soundId), no_download: !!p.noDownload && p.userId !== me, video_of: await videoCredit(ctx, p.repostVideoOf, who),
   };
 }
 /** A shared Jamii Live video names its first creator. */
@@ -46,7 +51,7 @@ async function videoCredit(ctx: QueryCtx, id: Id<"ttSocialVideos"> | undefined, 
   const c = x.channelId ? await ctx.db.get("ttSocialChannels", x.channelId) : null, u = await who(x.userId);
   return { id: x._id, title: x.title, by: c?.name ?? u.username ?? u.name, link: `/live/v/${x._id}` };
 }
-type PostOut = { sound: Awaited<ReturnType<typeof soundTag>>; no_download: boolean; video_of: Awaited<ReturnType<typeof videoCredit>>; id: string; station: { id: string; kind: string } | null; event_id: string | null; event_title: string | null; event_cover: string | null; body: string | null; media: Array<{ type: string; url: string }>; likes: number; comments: number; created_at: string; user_id: string; user_name: string; user_verified: boolean; user_photo: string | null; user_line: string | null; page: { id: string; category: string; area: string | null } | null; kind: string | null; example: boolean; shown_at: string; shares: number; liked: boolean; mood: string | null; moods: Record<string, number>; group: { id: string; name: string; closed: boolean } | null; audience: string | null; open: boolean; reposts: number; repost: boolean; original: PostOut | null; feeling: string | null; place: string | null; pinned: boolean; views: number; poll: { options: Array<{ text: string; n: number }>; total: number; mine: number | null; over: boolean; ends_at: string } | null; saved: boolean };
+type PostOut = { paid_by: { name: string; to: string } | null; sound: Awaited<ReturnType<typeof soundTag>>; no_download: boolean; video_of: Awaited<ReturnType<typeof videoCredit>>; id: string; station: { id: string; kind: string } | null; event_id: string | null; event_title: string | null; event_cover: string | null; body: string | null; media: Array<{ type: string; url: string }>; likes: number; comments: number; created_at: string; user_id: string; user_name: string; user_verified: boolean; user_photo: string | null; user_line: string | null; page: { id: string; category: string; area: string | null } | null; kind: string | null; example: boolean; shown_at: string; shares: number; liked: boolean; mood: string | null; moods: Record<string, number>; group: { id: string; name: string; closed: boolean } | null; audience: string | null; open: boolean; reposts: number; repost: boolean; original: PostOut | null; feeling: string | null; place: string | null; pinned: boolean; views: number; poll: { options: Array<{ text: string; n: number }>; total: number; mine: number | null; over: boolean; ends_at: string } | null; saved: boolean };
 export const saveOf = (ctx: QueryCtx, me: S.Me, target: string) => !me ? Promise.resolve(null) : ctx.db.query("ttSocialSaves").withIndex("by_userId_and_target", (q) => q.eq("userId", me).eq("target", target)).first();
 async function newPost(ctx: MutationCtx, r: Ask, b: z.output<typeof postBody>, eventId?: Id<"ttEventsEvents">) {
   await S.mayPublish(ctx, r.userId);

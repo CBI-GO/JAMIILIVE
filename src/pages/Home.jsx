@@ -9,9 +9,10 @@ import { useAuth } from '../auth.jsx';
 import { LangToggle, useT } from '../i18n.jsx';
 import { DemoStats } from '../components/DemoMode.jsx';
 import InvestorWelcome from '../components/InvestorWelcome.jsx';
+import AdSlot from '../components/AdSlot.jsx';
 import { HomeFeed } from '../components/Feed.jsx';
 import Icon from '../components/Icon.jsx';
-import { InstallCard, InstallTop } from '../components/Install.jsx';
+import { InstallTop } from '../components/Install.jsx';
 import { loginTo } from '../components/SignIn.jsx';
 import Spotlight, { useSpotlight } from '../components/Spotlight.jsx';
 import HomeTv from '../components/HomeTv.jsx';
@@ -88,7 +89,7 @@ function Member() {
       <NewTicketPrompt />
       {bills.length > 0 && <section className="card hm-bills"><div className="section-head"><h3>Your bills</h3><Link to="/bills" className="link small">All bills</Link></div>
         {bills.slice(0, 3).map((b) => <button key={b.id} className="bill-row" onClick={() => nav(`/bills?pay=${b.id}`)}><span className="bill-ico"><Icon name={b.kind === 'utility' ? 'bolt' : b.kind === 'jamii' ? 'store' : 'receipt'} size={20} /></span><span className="grow"><b>{b.nickname}</b><span className="small muted">{b.kind === 'jamii' ? b.business_name : b.account_ref}</span></span><span className="amt">{b.last_amount || b.default_amount ? kes(b.last_amount || b.default_amount) : 'Pay'}</span><Icon name="chevron" size={18} /></button>)}</section>}
-      <HomeFeed slots={{ 4: <InstallCard />, 9: c && c.waas_status !== 'active' ? <WalletPrompt /> : null }} />
+      <HomeFeed slots={{ 5: <AdSlot place="home" />, 9: c && c.waas_status !== 'active' ? <WalletPrompt /> : null }} />
     </Page>
   );
 }
@@ -105,11 +106,10 @@ function Visitor() {
       <HomeTv />
       <InvestorWelcome />
       <QuickPay guest />
-      <InstallCard />
       <Tiles guest facts={factsOf(fy.data, sp.stations)} />
       <Spotlight items={sp.items} loading={sp.loading} pics={fy.data?.items} guest />
       <DemoStats />
-      <HomeFeed slots={{ 8: join }} foot={<footer className="hm-foot"><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/security">Security</Link><Link to="/status">Status</Link></footer>} />
+      <HomeFeed slots={{ 5: <AdSlot place="home" />, 8: join }} foot={<footer className="hm-foot"><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/security">Security</Link><Link to="/status">Status</Link></footer>} />
     </Page>
   );
 }

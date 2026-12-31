@@ -7,6 +7,7 @@ import { LeaderBadges } from './Leaders.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, kes } from '../api.js';
+import AdSlot from '../components/AdSlot.jsx';
 import { useAuth } from '../auth.jsx';
 import { DemoPanel } from '../components/DemoMode.jsx';
 import Icon from '../components/Icon.jsx';
@@ -193,6 +194,8 @@ export function MarketHome() {
           </section>}
           <Link to="/market/my" className="sell-cta"><Icon name="store" size={26} /><span className="grow"><b>Sell on Jamii Market</b><span>Open your shop, add inventory, get verified.</span></span><Icon name="chevron" size={18} /></Link>
           <Link to="/market/orders" className="sell-cta esc"><Icon name="shield" size={24} /><span className="grow"><b>My orders · escrow</b><span>Money held safely until you say “received”.</span></span><Icon name="chevron" size={18} /></Link>
+          <Link to="/market/ads" className="sell-cta"><Icon name="megaphone" size={24} /><span className="grow"><b>Adverts and offers</b><span>Every advert on Jamii in one place.</span></span><Icon name="chevron" size={18} /></Link>
+          <AdSlot place="market" n={2} />
           <Feed endpoint="/feed/market" title="Picked for you" grid />
         </>}
       </>}

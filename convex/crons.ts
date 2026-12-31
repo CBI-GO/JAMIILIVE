@@ -35,4 +35,7 @@ crons.daily("does the Jamii Wallet book add up", { hourUTC: 22, minuteUTC: 23 },
 crons.interval("chat mail: fetch new mail, send what waits", { minutes: 1 }, internal.jamii.mail.data.tick, {});
 crons.daily("chat mail: empty old spam and trash", { hourUTC: 0, minuteUTC: 53 }, internal.jamii.mail.data.sweep, {});
 crons.interval("phone calls that were left open", { minutes: 1 }, internal.jamii.phone.data.tick, {});
+crons.daily("permits and licences about to end", { hourUTC: 5, minuteUTC: 34 }, internal.jamii.business.data.remindPapers, {}); // 8:34 in Nairobi
+crons.interval("bookings: reminders and paying what is done", { minutes: 5 }, internal.jamii.pros.data.tick, {});
+crons.interval("adverts that ended, endorsements to pay", { hours: 1 }, internal.jamii.adverts.data.tick, {});
 export default crons;

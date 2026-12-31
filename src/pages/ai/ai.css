@@ -310,3 +310,20 @@ html.qa-open { overflow: hidden; }
 .pdf-place > img { width: 100%; display: block; }
 .pdf-mark { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .pdf-mark.txt { color: #0B2A6B; font-family: Helvetica, Arial, sans-serif; white-space: nowrap; }
+/* the install button: bottom left, stays until the app is installed */
+.inst-float { position: fixed; left: 12px; bottom: calc(84px + var(--safe-b, 0px)); z-index: 53; display: flex; align-items: center; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 12px 28px -10px rgba(15, 23, 42, .45); transition: bottom .3s; }
+.inst-go { display: flex; align-items: center; gap: 9px; border: 0; background: none; color: inherit; padding: 8px 4px 8px 10px; font: inherit; text-align: left; cursor: pointer; }
+.inst-go b, .inst-go small { display: block; line-height: 1.2; } .inst-go b { font-size: 13px; } .inst-go small { font-size: 11px; color: var(--muted); } .inst-go > .ico { color: #C2410C; }
+.inst-min { width: 34px; height: 40px; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.inst-float.small { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #C2410C; cursor: pointer; padding: 0; }
+@media (min-width: 1000px) { .inst-float { bottom: 24px; left: 24px; } }
+@media (max-width: 999px) { html.bars-hidden .inst-float { bottom: calc(18px + var(--safe-b, 0px)); } }
+@media print { .inst-float { display: none; } }
+body:has(.pay-sheet-bg, .sheet-backdrop, .drawer-bg, .drawer, .cp-list, .sl-present, [aria-modal="true"]) .inst-float, html.qa-open .inst-float { opacity: 0; pointer-events: none; }
+@media (max-width: 999px) { body:has(input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus) .inst-float { opacity: 0; pointer-events: none; } }
+
+/* everything Jamii can do, inside Quick AI */
+.qa-feats { flex: 1; overflow: auto; padding: 14px; } .qa-feats input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0 14px; font: inherit; margin-bottom: 6px; }
+.qa-feats h4 { margin: 16px 2px 8px; font-size: 13px; color: var(--muted); font-weight: 700; }
+.qa-feat-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.qa-feat-g button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 13px/1.25 var(--body); text-align: left; cursor: pointer; } .qa-feat-g .ico { color: var(--ai1); flex: none; }

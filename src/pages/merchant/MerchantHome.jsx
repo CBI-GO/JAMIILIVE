@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PinPad } from '../../components/Money.jsx';
 import Icon from '../../components/Icon.jsx';
 import { api, kes, merchantStore } from '../../api.js';
-import { Alert, Empty, Page, Stat, useAsync } from '../../components/ui.jsx';
+import { Alert, Btn, Empty, Field, Page, Stat, useAsync } from '../../components/ui.jsx';
 import { categoryOf, TOOLS } from '../../categories.js';
 import { StaffHome, useTeamMe } from './Team.jsx';
 import { GetPaidBar } from '../../components/GetPaid.jsx';
@@ -31,17 +33,23 @@ function OwnerHome({ me }) {
       {m?.viewOnly && <div className="view-banner"><Icon name="eye" size={18} /> Viewing as Jamii admin — read only. Money can't be moved from here. <button className="link" onClick={exitView}>Exit</button></div>}
       {dash.error && <Alert>{dash.error}</Alert>}
       {m && <span className="cat-pill"><Icon name={me?.business?.setupDone ? me.business.icon : cat.icon} size={16} /> {me?.business?.setupDone ? `${me.business.categoryLabel} · ${me.business.subLabel}` : cat.label}{me?.tier && <i className="tier-chip">{me.tier.label}</i>}</span>}
-      {m && !m.viewOnly && m.status !== 'suspended' && <GetPaidBar />}
+      {m && !m.viewOnly && m.status === 'active' && <GetPaidBar />}
       {m && !m.viewOnly && <nav className="desk-row biz" aria-label="More for your business">
         {m.kind === 'transport' || m.bizCategory === 'transport' ? <Link to="/getgo/manage"><i><Icon name="bus" size={18} /></i><span>Trips & seats</span></Link> : null}
         {(m.bizCategory === 'agri' || me?.business?.category === 'agri') && <Link to="/coop"><i><Icon name="leaf" size={18} /></i><span>Co-op desk</span></Link>}
+        <Link to="/merchant/practice"><i><Icon name="calendar" size={18} /></i><span>Bookings</span></Link>
+        <Link to="/ads"><i><Icon name="megaphone" size={18} /></i><span>Adverts</span></Link>
+        <Link to="/merchant/messages"><i><Icon name="comment" size={18} /></i><span>SMS and WhatsApp</span></Link>
+        <Link to="/merchant/papers"><i><Icon name="doc" size={18} /></i><span>Papers</span></Link>
+        <Link to="/merchant/fund"><i><Icon name="wallet" size={18} /></i><span>Fill the wallet</span></Link>
+        <button type="button" onClick={async () => { const r = await api('/merchant/market-shop', { method: 'POST' }); nav(`/market/my/${r.id}`); }}><i><Icon name="bag" size={18} /></i><span>Market page</span></button>
         <Link to="/market/sales"><i><Icon name="truck" size={18} /></i><span>Deliveries</span></Link>
         <Link to="/merchant/team-rides"><i><Icon name="car" size={18} /></i><span>Staff rides</span></Link>
         <Link to="/settings/integrations"><i><Icon name="layers" size={18} /></i><span>Stock sync</span></Link>
         <Link to="/biz/gallery"><i><Icon name="grid" size={18} /></i><span>All dashboards</span></Link>
       </nav>}
       {me && !me.business.setupDone && canManage && !m?.viewOnly && <Link to="/merchant/setup" className="setup-nudge"><Icon name="sparkle" size={20} /><div className="grow"><b>Pick your type of business</b><span className="small">Get screens and staff roles made for your trade — hotel, clinic, school, matatu…</span></div><Icon name="chevron" size={18} /></Link>}
-      {m?.status === 'pending' && <Alert kind="info">Jamii is finishing your set-up (KYC and wallet). You can prepare everything; collecting starts once approved.</Alert>}
+      {m?.status === 'pending' && <section className="card stack wait-card"><b><Icon name="clock" size={18} /> Jamii is checking this business</b><span className="small">You can set everything up, and pay others from its wallet. Selling opens after the check.</span><div className="row gap wrap-row"><Link className="btn btn-primary btn-small" to="/merchant/papers">Business papers</Link><Link className="btn btn-ghost btn-small" to="/merchant/fund">Fill its wallet</Link></div></section>}
       {m?.status === 'suspended' && <Alert>Your business is suspended. Contact Jamii support.</Alert>}
       {s && (
         <div className="stats-row">
@@ -75,4 +83,13 @@ function OwnerHome({ me }) {
       </>}
     </Page>
   );
+}
+/** /merchant/fund: from the person's own wallet into the business wallet. */
+export function FillWallet() {
+  const w = useAsync(() => api('/w/home'), []), nav = useNavigate(), [n, setN] = useState(''), [ask, setAsk] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [pinErr, setPinErr] = useState(''), have = w.data?.balance ?? w.data?.client?.balance;
+  const go = async (pin) => { setBusy(true); setPinErr(''); setErr(''); try { await api('/merchant/fund', { method: 'POST', body: { amount: Number(n), pin } }); nav('/merchant/wallet'); } catch (e) { if (/PIN/.test(e.code)) setPinErr(e.message); else { setAsk(false); setErr(e.message); } } finally { setBusy(false); } };
+  return <Page title="Fill the business wallet" back="/merchant"><section className="card stack">
+    {ask ? <PinPad sub={`Move ${kes(n)} to the business`} err={pinErr} busy={busy} onPin={go} onCancel={() => setAsk(false)} />
+      : <><Field label="Amount (KES)" hint={have != null ? `From your own wallet. You have ${kes(have)}.` : 'From your own Jamii Wallet.'}><input inputMode="numeric" value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, '').slice(0, 6))} /></Field><Alert>{err}</Alert><Btn disabled={!Number(n)} onClick={() => setAsk(true)}>Continue</Btn></>}
+  </section></Page>;
 }

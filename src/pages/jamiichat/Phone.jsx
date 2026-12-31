@@ -11,6 +11,7 @@ import Icon from '../../components/Icon.jsx';
 import { Sheet } from '../../components/Engage.jsx';
 import { PinPad } from '../../components/Money.jsx';
 import { Alert, Btn, Field, Page, useAsync } from '../../components/ui.jsx';
+import { startCall } from './Numbers.jsx';
 import { Avatar, dur, nice, ring, when } from './lib.jsx';
 import './phone.css';
 
@@ -30,7 +31,7 @@ export default function Dial() {
     setBusy(true); setErr(null);
     try {
       const to = at || await api(`/phone/look?number=${encodeURIComponent(n)}`); setAt(to);
-      if (to.where === 'jamii') { const c = await post('/chat/direct', { userId: to.user.id }), r = await post(`/chat/${c.id}/calls`, { kind: 'voice' }); nav(`/chat/call/${r.id}`); }
+      if (to.where === 'jamii') { const c = await post('/chat/direct', { phone: n }); await startCall(c.id, 'voice', nav); }
       else if (to.where === 'phone') nav(`/chat/phone/${(await post('/phone/calls', { number: n })).id}`);
     } catch (e) { setErr(e); if (e.code === 'NO_LIMIT') setSet(true); } finally { setBusy(false); }
   };
@@ -50,7 +51,7 @@ export default function Dial() {
         {sim && <a className="link" href={`tel:${n.replace(/[^\d+]/g, '')}`}>Call with my SIM card</a>}
       </section>
       <section className="ph-side">
-        {d && <div className="card stack ph-mine"><b>Your numbers</b>{d.numbers.map((x) => <span key={x.number}><Icon name="check" size={16} /> {x.show}</span>)}<small className="muted">Anybody in Ji Chat who dials these calls you free, over the internet.</small><button type="button" className="link" onClick={() => setSet(true)}>Link another number</button></div>}
+        {d && <div className="card stack ph-mine"><b>Your numbers</b>{d.numbers.map((x) => <span key={x.number}><Icon name="check" size={16} /> {x.show}</span>)}<small className="muted">Anybody in Ji Chat who dials these calls you free, over the internet.</small><button type="button" className="link" onClick={() => setSet(true)}>Link another number</button><Link className="link" to="/chat/numbers">Names, voicemail and switchboard</Link></div>}
         {d?.recent.length > 0 && <><h4 className="tc-h">Calls to phones</h4><div className="tc-inbox">{d.recent.map((c) => <button key={c.id} type="button" className="tc-item ph-rec" onClick={() => { setN(c.show); scrollTo({ top: 0, behavior: 'smooth' }); }}><span className="tc-round"><Icon name="call" size={18} /></span><span className="grow"><b>{c.show}</b><small className="muted">{c.place} · {when(c.started_at)} · {c.seconds ? dur(c.seconds) : 'No answer'}{c.practice ? ' · practice' : ''}</small></span><span>{c.cost ? kes(c.cost) : ''}</span></button>)}</div></>}
         {me.error && <Alert>{me.error}</Alert>}
       </section>

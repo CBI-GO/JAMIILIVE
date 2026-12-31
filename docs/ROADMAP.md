@@ -26,7 +26,7 @@ How this was checked: every fixed page was opened on a phone screen as a member 
 | Member | Wallet, chat, Onea, market, travel, events, jobs | Taking money out to a bank; airtime as its own page |
 | Child or student | Family pay, school portal, age limits on films | A kids mode for the whole app (chat, Onea, Live) |
 | Parent | School view, fees, pick-ups | One page with all children in different schools |
-| Seller | Shop, stock, orders, returns | Sales advice and advertising they manage themselves |
+| Seller | Shop, stock, orders, returns, adverts, bookings | Sales advice |
 | Business owner and staff | Till, ERP, roles, payroll | Tax invoices sent straight to KRA eTIMS (needs KRA approval) |
 | Driver and courier | Rides, parcels, history | Papers that remind before they expire |
 | Truck owner | Nothing of their own | Loads board: post a load, get offers, track it |

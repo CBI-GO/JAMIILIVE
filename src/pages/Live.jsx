@@ -13,6 +13,7 @@ import { useAuth } from '../auth.jsx';
 import Engage, { Comments, ShareSheet, Face, Sheet, num } from '../components/Engage.jsx';
 import { nice, useFollow, Unit, ClipsPlayer, asClips, PostCard } from '../components/Feed.jsx';
 import { streamItem, closeTv, hasTv, playTv, soundOn, tvItem, tvNow, tvOrder, wasOff, useSlot, useTv, Picture } from '../components/FloatTv.jsx';
+import AdSlot from '../components/AdSlot.jsx';
 import Icon from '../components/Icon.jsx';
 import RadioListeningPanel from '../components/RadioListeningPanel.jsx';
 import { Mark, useLive, switcher, playChannel, playerNow, setSleep, usePlayer, loadLive, setQueue, stopPlayer } from '../components/Player.jsx';
@@ -851,7 +852,9 @@ export function LiveHome() {
         {morning ? [tvPart, radioPart, people] : [tvPart, people, radioPart]}
         {h.upcoming.length > 0 && <section className="sl-sec"><Head title="Events coming live" /><div className="sl-soon">{h.upcoming.slice(0, 4).map((e) => <Link key={e.id} to={`/events/${e.id}`}><Img src={e.cover_url} alt="" seed={e.id} /><span><em><Until t={e.starts_at} /></em><b>{e.title}</b><small>{new Date(e.starts_at).toLocaleString('en-KE', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}{e.venue ? `, ${e.venue}` : ''}</small></span></Link>)}</div></section>}
         {h.ads.length > 0 && <section className="sl-sec"><Head title="Offers on air" note="From the stations. One tap connects you to the seller." /><div className="sl-rail lads">{h.ads.map((a) => <Ad key={a.id} a={a} />)}</div></section>}
-        {h.podcasts.length > 0 && <section className="sl-sec"><Head title="Podcasts" /><div className="sl-rail">{h.podcasts.map((c) => <Link key={c.id} to={`/live/c/${c.id}`} className="sl-pod" style={{ '--b': c.brand_color || '#F26A12' }}><Icon name="headphones" size={22} /><b>{c.name}</b><small>{LIVE_CATS[c.category] || 'Podcast'}</small></Link>)}</div></section>}
+        <AdSlot place="live" />
+        <section className="sl-sec"><Link to="/news" className="ls-desk"><Icon name="doc" size={20} /><span><b>News</b><small>Stories and live reports from the media houses</small></span><Icon name="chevron" size={18} /></Link></section>
+        {h.podcasts.length > 0 && <section className="sl-sec"><Head title="Podcasts" more={<Link to="/podcasts" className="sl-all">All podcasts</Link>} /><div className="sl-rail">{h.podcasts.map((c) => <Link key={c.id} to={`/live/c/${c.id}`} className="sl-pod" style={{ '--b': c.brand_color || '#F26A12' }}><Icon name="headphones" size={22} /><b>{c.name}</b><small>{LIVE_CATS[c.category] || 'Podcast'}</small></Link>)}</div></section>}
         {clips.length > 0 && <section className="sl-sec"><Head title="Clips" more={<Link to="/live/post" className="sl-all">Post yours</Link>} /><div className="sl-rail">{clips.slice(0, 14).map((c, n) => <ClipTile key={c.key} c={c} onClick={() => setClip(n)} />)}</div></section>}
         <Endless title="Keep watching" />
         {clip >= 0 && <ClipsPlayer list={clips} start={clip} onClose={() => setClip(-1)} />}
@@ -1032,6 +1035,7 @@ export function StationDesk() {
   return (
     <Page title={x.channel.name} subtitle="Station desk" back={`/live/c/${id}`}>
       <div className="sl dsk">
+        <div className="sv-acts"><Link className="btn btn-ghost btn-small" to={`/live/c/${id}/adverts`}><Icon name="megaphone" size={16} /> Paid advert orders</Link><Link className="btn btn-ghost btn-small" to={`/live/c/${id}/air`}><Icon name="calendar" size={16} /> Day sheet</Link><Link className="btn btn-ghost btn-small" to={`/live/c/${id}/room`}><Icon name="mic" size={16} /> Control room and prices</Link></div>
         <div className="brd-k" role="tablist">{DESK_TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setF({}); setErr(''); setOk(''); }}>{l}{k === 'ads' && x.ads.some((a) => a.status === 'asked') && <i>{x.ads.filter((a) => a.status === 'asked').length}</i>}</button>)}</div>
         <Alert>{err}</Alert>{ok && <Alert kind="ok">{ok}</Alert>}
         {tab === 'ads' && <>

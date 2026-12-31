@@ -6,6 +6,13 @@ export const jamiiBusinessTables = {
   ttBusinessGroups: defineTable({ name: v.string(), ownerId: v.optional(v.id("ttUsers")) }),
 
   /** A customer asks to open a business; a Jamii admin checks it. */
+  /** Papers of a business that end on a date (permit, licences). The photo itself is in ttBusinessAppDocs. */
+  ttBusinessPapers: defineTable({
+    merchantId: v.id("ttMerchants"), applicationId: v.id("ttBusinessApplications"), key: v.string(), number: v.optional(v.string()), expiresOn: v.optional(v.string()),
+    status: v.string(), // check | ok | no
+    note: v.optional(v.string()), toldOn: v.optional(v.string()),
+  }).index("by_merchantId_and_key", ["merchantId", "key"]).index("by_status", ["status"]).index("by_expiresOn", ["expiresOn"]),
+
   ttBusinessApplications: defineTable({
     userId: v.id("ttUsers"),
     status: v.string(), // draft | submitted | approved | rejected
@@ -18,6 +25,7 @@ export const jamiiBusinessTables = {
     merchantId: v.optional(v.id("ttMerchants")),
   })
     .index("by_userId", ["userId"])
+    .index("by_merchantId", ["merchantId"])
     .index("by_status", ["status"]),
 
   /** One row per document photo, so no row gets too big. */

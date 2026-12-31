@@ -21,12 +21,12 @@ import type { Ask, Handlers } from "../core/area";
 import * as S from "./core";
 import { admins } from "../market/engine";
 
-export const PERMS = ["view_analytics", "manage_stations", "manage_programs", "manage_presenters", "manage_content", "manage_ads", "manage_live", "view_finance", "manage_staff", "manage_advertisers"] as const;
+export const PERMS = ["view_analytics", "manage_stations", "manage_programs", "manage_presenters", "manage_content", "manage_ads", "manage_live", "view_finance", "manage_staff", "manage_advertisers", "write_news", "manage_news"] as const;
 export type Perm = (typeof PERMS)[number];
 export const PERM_WORDS: Record<Perm, string> = {
   view_analytics: "See numbers", manage_stations: "Edit stations", manage_programs: "Programme guide", manage_presenters: "Presenters",
   manage_content: "Posts & videos", manage_ads: "Adverts", manage_live: "On air: polls, calls, comments", view_finance: "Money & rate card",
-  manage_staff: "Staff", manage_advertisers: "Advertisers",
+  manage_staff: "Staff", manage_advertisers: "Advertisers", write_news: "Write news", manage_news: "Editor: publish news",
 };
 /** Ready-made roles, so the house admin rarely ticks boxes by hand. */
 export const ROLES: Record<string, Perm[]> = {
@@ -35,6 +35,10 @@ export const ROLES: Record<string, Perm[]> = {
   Presenter: ["manage_content", "manage_live"],
   "Sales / adverts": ["view_analytics", "manage_ads", "manage_advertisers", "view_finance"],
   "Social media": ["manage_content", "view_analytics"],
+  Editor: ["write_news", "manage_news", "manage_content", "view_analytics"],
+  Reporter: ["write_news"],
+  "Camera / photos": ["write_news", "manage_content"],
+  "Radio presenter": ["manage_live", "manage_programs", "manage_content"],
   Accountant: ["view_finance", "view_analytics"],
 };
 type Channel = Doc<"ttSocialChannels">;

@@ -20,6 +20,7 @@ import { parse, requireUser } from "../kit";
 import { MODELS, aiOn, chatModels, chat, fromB64, jsonFrom, makeImage, mustBeOn, see } from "./nvidia";
 import type { Msg, Tool } from "./nvidia";
 import { claudeModel, claudeOn } from "./claude";
+import { FEATURES } from "./features";
 
 type CallApi = (ctx: ActionCtx, method: string, path: string, headers: Headers, body?: unknown) => Promise<{ status: number; json: unknown }>;
 const D = internal.jamii.ai.data;
@@ -29,6 +30,7 @@ const MY_DATA: Record<string, string> = {
   wallet: "/w/home", payments: "/w/activity", chats: "/chat/inbox", events: "/social/my-events", trips: "/travel/bookings",
   orders: "/market/orders", notifications: "/auth/notices", profile: "/auth/me", business_today: "/merchant/dashboard", business_sales: "/erp/reports/sales",
   business_chats: "/chat/biz/inbox", business_stock: "/erp/reports/stock",
+  bookings: "/pros/bookings", business_bookings: "/pros/desk", business_papers: "/merchant/papers", adverts: "/adverts/mine", phone_numbers: "/voice/me", newsroom: "/news/desk", tickets: "/client/tickets", market_saved: "/market/saved",
 };
 const ADMIN_DATA: Record<string, string> = { overview: "/admin/overview", money: "/admin/money", risk: "/admin/risk", fraud: "/platform/fraud", applications: "/admin-apply", reports: "/social/moderation" };
 
@@ -42,7 +44,7 @@ const USER_TOOLS: Tool[] = [
   fn("propose_post", "Prepare a post for the person to check and send. Nothing is posted until they confirm.", { text: { type: "string" }, where: { type: "string", enum: ["onea", "story", "business_page"] }, use_last_image: { type: "boolean" } }, ["text", "where"]),
   fn("propose_message", "Prepare a Ji Chat message to someone (name, @username or phone). Nothing is sent until they confirm.", { to: { type: "string" }, text: { type: "string" } }, ["to", "text"]),
   fn("propose_notify", "Prepare a notification. 'my_customers' = everyone who chatted with the person's business. 'everyone' = all Jamii users (owner only). Nothing is sent until they confirm.", { audience: { type: "string", enum: ["my_customers", "everyone"] }, title: { type: "string" }, body: { type: "string" }, link: { type: "string", description: "A Jamii page like /market/shop/… (optional)" } }, ["audience", "title", "body"]),
-  fn("go_to", "Open a page of Jamii for the person, e.g. /getgo/rides, /market, /wallet, /chat, /events/new.", { path: { type: "string" } }, ["path"]),
+  fn("go_to", "Open a page of Jamii for the person. Use a path from the list of features, or a path found by search.", { path: { type: "string" } }, ["path"]),
 ];
 const ADMIN_TOOLS: Tool[] = [fn("admin_data", "Owner only: read platform numbers and queues.", { what: { type: "string", enum: Object.keys(ADMIN_DATA) } }, ["what"])];
 
@@ -55,6 +57,8 @@ ${mode === "admin" ? "ADMIN MODE: this is the Jamii owner. You may read platform
 - Posting, messaging and notifying reach other people: use propose_post, propose_message or propose_notify. Say the draft is ready for them to check; never say it was sent.
 - Money is never moved by you. To pay or send money, point them to the right page (go_to) where they use their PIN.
 - To create a picture use make_image. For editing photos or videos, adding music, text or voice, or converting documents, use open_studio.
+- Everything Jamii can do, with its page (use go_to with these paths; never invent one): ${FEATURES.map((f) => `${f.label} ${f.to}`).join("; ")}.
+- Medical, legal and money questions: give general information, say it is not professional advice, and offer a professional at /pros.
 - Refuse anything illegal, harmful, sexual about minors, hateful or fraudulent. Do not help with scams.`;
 
 const cut = (x: unknown, n = 6000) => { const s = JSON.stringify(x); return s.length > n ? `${s.slice(0, n)}…(cut)` : s; };

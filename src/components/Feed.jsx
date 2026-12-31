@@ -10,6 +10,7 @@ import { api, kes } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Face, num, ShareSheet, Sheet } from './Engage.jsx';
 import { hasTv, Picture, tvItem } from './FloatTv.jsx';
+import AdSlot from './AdSlot.jsx';
 import Icon from './Icon.jsx';
 import { Mark } from './Player.jsx';
 import { askSignIn } from './SignIn.jsx';
@@ -190,11 +191,11 @@ function More({ children }) {
   useEffect(() => { if (!open) return undefined; const f = (e) => { if (!box.current?.contains(e.target)) setOpen(false); }; document.addEventListener('pointerdown', f); return () => document.removeEventListener('pointerdown', f); }, [open]);
   return <div className="sc-menu" ref={box}><button type="button" className="sc-more" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="More"><Icon name="dots" size={20} /></button>{open && <div className="post-menu" role="menu" onClick={() => setOpen(false)}>{children}</div>}</div>;
 }
-function Head({ to, who, name, ok, sub, example, why, follow, menu }) {
+function Head({ to, who, name, ok, sub, example, why, follow, menu, paid }) {
   return (
     <header className="sc-h"><Link to={to} aria-label={nice(name)}><Face p={who} size={42} /></Link>
       <div className="sc-who"><span className="sc-name"><Link to={to}>{nice(name)}</Link>{ok && <VerifiedTick size={15} />}{follow && <><span aria-hidden="true">·</span>{follow}</>}</span>
-        <span className="sc-sub">{example && <span className="sc-ex">Example</span>}<span>{[why, sub].filter(Boolean).join(' · ')}</span></span></div>
+        <span className="sc-sub">{example && <span className="sc-ex">Example</span>}<span>{[why, sub].filter(Boolean).join(' · ')}</span></span>{paid && <span className="sc-sub sc-paid">Paid partnership with <Link to={paid.to}>{paid.name}</Link></span>}</div>
       {menu}</header>
   );
 }
@@ -405,7 +406,7 @@ export function HomeFeed({ slots = {}, foot }) {
   }, [tab]);
   useEffect(() => { setS({ items: [], page: 0, end: false }); more({ items: [], page: 0 }); }, [more, user?.id]);
   useEffect(() => { if (busy || s.end || err || !s.page || !end.current) return undefined; const io = new IntersectionObserver(([e]) => e.isIntersecting && more(s), { rootMargin: '1200px' }); io.observe(end.current); return () => io.disconnect(); }, [busy, s, err, more]);
-  const out = []; s.items.forEach((u, i) => { out.push(<Seen key={u.key} k={u.key}><Unit u={u} /></Seen>); if (tab === 'all' && slots[i + 1]) out.push(<div key={`slot${i}`}>{slots[i + 1]}</div>); });
+  const out = []; s.items.forEach((u, i) => { if (i % 12 === 6) out.push(<AdSlot key={`ad${i}`} place="feed" />); out.push(<Seen key={u.key} k={u.key}><Unit u={u} /></Seen>); if (tab === 'all' && slots[i + 1]) out.push(<div key={`slot${i}`}>{slots[i + 1]}</div>); });
   return (
     <section className="fd" aria-label="Feed"><div className="fd-main">
       <div className="fd-tabs" role="tablist" aria-label="What to show">{TABS.filter(([k]) => k !== 'following' || user).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { if (tab !== k) { run.current++; setTab(k); } }}>{t}</button>)}</div>

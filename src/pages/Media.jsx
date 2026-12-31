@@ -67,6 +67,7 @@ function House({ h, perms, roles, onChange }) {
   return (
     <section className="card stack">
       <div className="md-head">{h.logo_url ? <img src={h.logo_url} alt="" /> : <span className="md-ph"><Icon name="radio" size={22} /></span>}<span className="grow"><b>{h.name}</b><small className="muted">{h.status === 'asked' ? 'Waiting for Jamii to approve' : h.status === 'off' ? 'Turned off' : `${h.stations.length} stations`}</small></span></div>
+      {h.status === 'active' && <Link to="/news/desk" className="btn btn-ghost btn-small"><Icon name="edit" size={15} /> Newsroom</Link>}
       {h.status === 'active' && <div className="seg">{[['stations', 'Stations'], ...(h.mine ? [['staff', 'Staff']] : [])].map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>}
       {h.status === 'active' && tab === 'stations' && <>
         {h.stations.map((s) => <StationRow key={s.id} s={s} />)}
@@ -130,6 +131,7 @@ export function ControlRoom() {
           {rates.map((r, i) => <div key={i} className="md-rate"><input value={r.name} onChange={(e) => setRates(rates.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} placeholder="30-second advert, prime time" aria-label="Advert" /><input type="number" min="0" value={r.price} onChange={(e) => setRates(rates.map((y, j) => (j === i ? { ...y, price: Number(e.target.value) } : y)))} aria-label="Price in shillings" /><input value={r.per} onChange={(e) => setRates(rates.map((y, j) => (j === i ? { ...y, per: e.target.value } : y)))} placeholder="per spot" aria-label="Per" /><button type="button" className="icon-btn" onClick={() => setRates(rates.filter((_, j) => j !== i))} aria-label="Remove"><Icon name="trash" size={14} /></button></div>)}
           <div className="row gap"><button type="button" className="btn btn-ghost btn-small" onClick={() => setRates([...rates, { name: '', price: 0, per: 'per spot' }])}>+ Add a price</button>{can('view_finance') && <Btn className="btn-small" onClick={() => act(() => api(`/media/stations/${id}/rates`, { method: 'PUT', body: { items: rates.filter((r) => r.name.trim().length >= 2) } }), 'Rate card saved')}>Save rate card</Btn>}</div></section>}
         <Alert kind={msg.startsWith('⚠') ? 'error' : 'ok'}>{msg.replace(/^⚠ /, '')}</Alert>
+        <div className="row gap wrap"><Link to={`/live/c/${id}/air`} className="btn btn-ghost">Day sheet</Link><Link to={`/live/c/${id}/adverts`} className="btn btn-ghost">Advert orders</Link><Link to="/news/desk" className="btn btn-ghost">Newsroom</Link></div>
         <Link to={`/live/c/${id}/desk`} className="btn btn-ghost">Station desk: posts, programmes, presenters, adverts</Link>
       </div>
     </Page>

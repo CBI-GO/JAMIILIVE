@@ -1,6 +1,6 @@
 /** Opening a business, its profile, staff, wallet, payment links, repeat payments and reviews. */
-import { newNumber } from "../core/ledger";
-import { moneyOut } from "../core/money";
+import { move, newNumber } from "../core/ledger";
+import { moneyOut, saveMoney } from "../core/money";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../../_generated/server";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -12,6 +12,10 @@ import { ensureCustomer } from "../core/customers";
 import { tellPhone } from "../core/reawap";
 import { seedPreset } from "../bills/engine";
 import { categoryByKey, kindFor } from "./catalog";
+import { DAY, missingPapers, papersFor, remindNow } from "./papers";
+import { z } from "zod";
+import { askArgs, read, runRead, runWrite, write } from "../core/area";
+import type { Handlers } from "../core/area";
 
 const iso = (d: { _creationTime: number }) => new Date(d._creationTime).toISOString();
 const M = { merchantId: v.id("ttMerchants") };
@@ -33,7 +37,7 @@ async function biz(ctx: QueryCtx, id: string) {
 }
 
 export const view = (m: Doc<"ttMerchants">, role: string) => ({
-  id: m._id, businessName: m.name, category: m.category ?? null, location: m.location ?? null, kraPin: m.kraPin ?? null, settlementMode: m.settlementMode,
+  id: m._id, businessName: m.name, category: m.category ?? null, location: m.location ?? null, county: m.county ?? null, bizCategory: m.bizCategory ?? null, bizSub: m.bizSub ?? null, kraPin: m.kraPin ?? null, settlementMode: m.settlementMode,
   olefiMerchantCode: null, hasDirectCredentials: false, payoutChannel: m.payoutChannel ?? "63902", payoutAccount: m.payoutAccount ?? null, feePercent: m.feePercent,
   status: m.status, role, kind: m.kind, viewOnly: role === "viewer", country: m.country, currency: m.currency, tillCode: m.tillCode ?? null,
   orgType: m.kind === "county" ? "county" : "business", verified: m.verified, kycStatus: m.kycStatus, waasAccount: m.waasAccount ?? null, slug: m.slug ?? null,
@@ -43,7 +47,7 @@ export const view = (m: Doc<"ttMerchants">, role: string) => ({
 // ---------------- create a business (Jamii admins only: the form, or approving an application) ----------------
 type NewBusiness = {
   kind?: string; bizCategory?: string; bizSub?: string; setupAnswers?: Record<string, boolean>; businessName: string; category?: string; location?: string; ownerName: string; ownerPhone: string;
-  ownerEmail?: string; kraPin?: string; registrationNumber?: string; slug?: string; color?: string; groupId?: string; kycExtra?: Record<string, unknown>;
+  ownerEmail?: string; kraPin?: string; registrationNumber?: string; slug?: string; color?: string; groupId?: string; county?: string; owner?: Doc<"ttUsers">; kycExtra?: Record<string, unknown>;
 };
 async function createBusiness(ctx: MutationCtx, adminId: Id<"ttUsers">, b: NewBusiness): Promise<Id<"ttMerchants">> {
   let { kind, bizSub } = b;
@@ -56,10 +60,10 @@ async function createBusiness(ctx: MutationCtx, adminId: Id<"ttUsers">, b: NewBu
   }
   if (!kind) throw fail(400, "Pick the type of business", "VALIDATION");
   if (b.slug && (await ctx.db.query("ttMerchants").withIndex("by_slug", (q) => q.eq("slug", b.slug)).first())) throw fail(400, "That web name is taken", "SLUG_TAKEN");
-  const owner = await ensureCustomer(ctx, b.ownerPhone, b.ownerName);
+  const owner = b.owner ?? (await ensureCustomer(ctx, b.ownerPhone, b.ownerName));
   const id = await ctx.db.insert("ttMerchants", {
     ownerId: owner._id, name: b.businessName, kind, category: b.category ?? kind, status: "pending", country: "KE", currency: "KES", slug: b.slug, tillCode: "M" + randomCode(9),
-    settlementMode: "WAAS", kycStatus: "none", feePercent: 0, location: b.location, verified: false, kraPin: b.kraPin, bizCategory: b.bizCategory, bizSub,
+    settlementMode: "WAAS", kycStatus: "none", feePercent: 0, location: b.location, county: b.county, verified: false, kraPin: b.kraPin, bizCategory: b.bizCategory, bizSub,
     setupAnswers: b.setupAnswers ? JSON.stringify(b.setupAnswers) : undefined, branding: b.color ? JSON.stringify({ color: b.color }) : undefined, phone: b.ownerPhone, email: b.ownerEmail,
     groupId: (b.groupId && ctx.db.normalizeId("ttBusinessGroups", b.groupId)) || undefined, createdByAdmin: adminId, kyc: JSON.stringify({ registrationNumber: b.registrationNumber ?? null, ...b.kycExtra }),
   });
@@ -258,7 +262,7 @@ export const addGroup = internalMutation({
 });
 
 // ---------------- applications ----------------
-type AppData = Partial<Record<"businessName" | "kind" | "bizCategory" | "bizSub" | "location" | "kraPin" | "registrationNumber" | "email" | "businessPhone" | "ownerIdNumber" | "description", string>> & { setupAnswers?: Record<string, boolean> };
+type AppData = Partial<Record<"businessName" | "kind" | "bizCategory" | "bizSub" | "location" | "kraPin" | "registrationNumber" | "email" | "businessPhone" | "ownerIdNumber" | "description" | "county" | "permitNumber" | "permitUntil" | "licenceNumber" | "licenceUntil" | "licence2Number" | "licence2Until", string>> & { setupAnswers?: Record<string, boolean> };
 const docsOf = (ctx: QueryCtx, id: Id<"ttBusinessApplications">) => ctx.db.query("ttBusinessAppDocs").withIndex("by_applicationId_and_key", (q) => q.eq("applicationId", id)).take(10);
 async function appOut(ctx: QueryCtx, x: Doc<"ttBusinessApplications"> | null) {
   if (!x) return null;
@@ -307,6 +311,7 @@ async function emailTaken(ctx: QueryCtx, email: string, userId: Id<"ttUsers">) {
   return !!u && u._id !== userId;
 }
 
+/** The business opens as soon as the form is sent. It can prepare everything and pay others; it sells only after Jamii says yes. */
 export const submitApplication = internalMutation({
   args: { userId: v.id("ttUsers") },
   handler: async (ctx, a) => {
@@ -314,18 +319,37 @@ export const submitApplication = internalMutation({
     const d = jsonOr<AppData>(x.data, {});
     const docs = await docsOf(ctx, x._id);
     const missing = [
-      (d.businessName ?? "").length < 2 && "business name", !d.kind && !d.bizCategory && "type of business", d.bizCategory && !d.bizSub && "which kind of business", !d.location && "location",
+      (d.businessName ?? "").length < 2 && "business name", !d.kind && !d.bizCategory && "type of business", d.bizCategory && !d.bizSub && "which kind of business", !d.county && "county", !d.location && "location",
       !d.ownerIdNumber && "your ID number", !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email ?? "") && "business email (Gmail)", !docs.some((y) => y.key === "id_front") && "photo of your ID (front)",
     ].filter(Boolean);
     if (missing.length) throw fail(400, "Please add: " + missing.join(", "), "APPLICATION_INCOMPLETE");
-    if (await emailTaken(ctx, d.email ?? "", a.userId)) throw fail(400, "That business email is already used by another Jamii account. Use another one.", "EMAIL_TAKEN");
+    const email = (d.email ?? "").toLowerCase();
+    if (await emailTaken(ctx, email, a.userId)) throw fail(400, "That business email is already used by another Jamii account. Use another one.", "EMAIL_TAKEN");
     const u = await ctx.db.get("ttUsers", a.userId);
     if (!u?.phoneVerifiedAt) throw fail(400, "Confirm your phone number first.", "PHONE_NOT_VERIFIED");
-    await ctx.db.patch("ttBusinessApplications", x._id, { status: "submitted", submittedAt: nowIso(), reviewNote: undefined, updatedAt: nowIso() });
+    let merchantId = x.merchantId;
+    if (!merchantId) {
+      if ((await ctx.db.query("ttMerchants").withIndex("by_ownerId", (q) => q.eq("ownerId", u._id)).take(60)).filter((m) => m.status === "pending" && m.kind !== "temporary").length >= 3) throw fail(400, "Three of your businesses are still waiting for checks. Wait for one of them first.", "TOO_MANY");
+      merchantId = await createBusiness(ctx, u._id, {
+        kind: d.kind ?? "business", bizCategory: d.bizCategory, bizSub: d.bizSub, setupAnswers: d.setupAnswers, businessName: d.businessName ?? "Business", location: d.location, county: d.county, owner: u, ownerName: u.verifiedName ?? u.name,
+        ownerPhone: u.phone, kraPin: d.kraPin, registrationNumber: d.registrationNumber, kycExtra: { ownerIdLast4: d.ownerIdNumber?.slice(-4) ?? null, businessPhone: d.businessPhone ?? null, applicationId: x._id },
+      });
+      await ctx.db.patch("ttMerchants", merchantId, { waasAccount: await newNumber(ctx, "7"), kycStatus: "details_saved", email });
+    } else await ctx.db.patch("ttMerchants", merchantId, { name: d.businessName, location: d.location, county: d.county, kraPin: d.kraPin, email });
+    for (const p of papersFor(d.bizCategory, d.bizSub)) if (docs.some((y) => y.key === p.key)) await paper(ctx, merchantId, x._id, p.key, d);
+    await ctx.db.patch("ttUsers", u._id, { accountType: "business" });
+    await ctx.db.patch("ttBusinessApplications", x._id, { status: "submitted", merchantId, submittedAt: nowIso(), reviewNote: undefined, updatedAt: nowIso() });
     await audit(ctx, a.userId, "business.apply", "business_application", x._id, { name: d.businessName });
+    for (const ad of (await ctx.db.query("ttUsers").take(2000)).filter((y) => y.roles.includes("admin"))) await ctx.db.insert("ttNotices", { userId: ad._id, title: `Business to check: ${d.businessName}`, body: d.county, link: `/admin/applications/${x._id}` });
     return { application: await appOut(ctx, await ctx.db.get("ttBusinessApplications", x._id)) };
   },
 });
+/** Save (or save again) one paper. A new photo or date always waits for a check. */
+async function paper(ctx: MutationCtx, merchantId: Id<"ttMerchants">, applicationId: Id<"ttBusinessApplications">, key: string, d: AppData, status = "check") {
+  const old = await ctx.db.query("ttBusinessPapers").withIndex("by_merchantId_and_key", (q) => q.eq("merchantId", merchantId).eq("key", key)).first();
+  const f = { number: key === "permit" ? d.permitNumber : key === "licence" ? d.licenceNumber : key === "licence2" ? d.licence2Number : key === "registration" ? d.registrationNumber : undefined, expiresOn: (key === "permit" ? d.permitUntil : key === "licence" ? d.licenceUntil : key === "licence2" ? d.licence2Until : undefined) || undefined, status, note: undefined, toldOn: undefined };
+  if (old) await ctx.db.patch("ttBusinessPapers", old._id, f); else await ctx.db.insert("ttBusinessPapers", { merchantId, applicationId, key, ...f });
+}
 
 async function application(ctx: QueryCtx, id: string) {
   const aid = ctx.db.normalizeId("ttBusinessApplications", id);
@@ -357,22 +381,28 @@ export const readApplication = internalMutation({
   },
 });
 export const approveApplication = internalMutation({
-  args: { ...ADMIN, id: v.string() },
+  args: { ...ADMIN, id: v.string(), anyway: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
     const { x, u } = await application(ctx, a.id);
     if (x.status !== "submitted") throw fail(400, "Only submitted applications can be approved", "BAD_STATUS");
     const d = jsonOr<AppData>(x.data, {});
-    const email = (d.email ?? "").toLowerCase();
+    const email = (d.email ?? "").toLowerCase(), have = (await docsOf(ctx, x._id)).map((y) => y.key), gone = missingPapers(d.bizCategory, d.bizSub, have);
+    if (gone.length && !a.anyway) throw fail(400, `Still missing: ${gone.map((p) => p.label).join(", ")}. Send it back, or approve without them.`, "PAPERS_MISSING");
     if (await emailTaken(ctx, email, u._id)) throw fail(400, `${email} is already used by another Jamii account. Send it back and ask for another email.`, "EMAIL_TAKEN");
-    const merchantId = await createBusiness(ctx, a.adminId, {
-      kind: d.kind ?? "business", bizCategory: d.bizCategory, bizSub: d.bizSub, setupAnswers: d.setupAnswers, businessName: d.businessName ?? "Business", location: d.location, ownerName: u.verifiedName ?? u.name,
+    const merchantId = x.merchantId ?? (await createBusiness(ctx, a.adminId, {
+      kind: d.kind ?? "business", bizCategory: d.bizCategory, bizSub: d.bizSub, setupAnswers: d.setupAnswers, businessName: d.businessName ?? "Business", location: d.location, county: d.county, owner: u, ownerName: u.verifiedName ?? u.name,
       ownerPhone: u.phone, kraPin: d.kraPin, registrationNumber: d.registrationNumber, kycExtra: { ownerIdLast4: d.ownerIdNumber?.slice(-4) ?? null, businessPhone: d.businessPhone ?? null, applicationId: x._id },
-    });
+    }));
+    const m = await biz(ctx, merchantId);
+    await ctx.db.patch("ttMerchants", m._id, { status: m.status === "suspended" ? m.status : "active", verified: true, kycStatus: "approved", waasAccount: m.waasAccount ?? (await newNumber(ctx, "7")) });
+    for (const key of have) await paper(ctx, m._id, x._id, key, d, "ok");
+    // its Jamii Market shop is checked together with the business
+    for (const s of await ctx.db.query("ttMarketShops").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).take(5)) if (s.status === "pending") await ctx.db.patch("ttMarketShops", s._id, { status: "verified", verifiedAt: nowIso() });
     await ctx.db.patch("ttUsers", u._id, { email, accountType: "business" });
     await ctx.db.patch("ttBusinessApplications", x._id, { status: "approved", reviewedBy: a.adminId, reviewedAt: nowIso(), merchantId, updatedAt: nowIso() });
-    await audit(ctx, a.adminId, "admin.application_approve", "business_application", x._id, { merchantId });
-    await notify(ctx, u._id, `${d.businessName} is approved`, "Open Jamii > Business. Jamii will now open the business’s own Jamii Wallet.", "/merchant");
-    return { ok: true, merchantId, next: `Open the business’s own Jamii Wallet: Admin > Businesses > ${d.businessName}` };
+    await audit(ctx, a.adminId, "admin.application_approve", "business_application", x._id, { merchantId, without: gone.map((p) => p.key) });
+    await notify(ctx, u._id, `${d.businessName} is approved`, "You can now sell and receive money on Jamii.", "/merchant");
+    return { ok: true, merchantId, next: "It can now sell and receive money." };
   },
 });
 export const returnApplication = internalMutation({
@@ -384,6 +414,85 @@ export const returnApplication = internalMutation({
     await audit(ctx, a.adminId, a.reject ? "admin.application_reject" : "admin.application_return", "business_application", x._id, { note: a.note });
     await notify(ctx, u._id, a.reject ? "Business application not approved" : "Please update your business application", a.note, "/business/apply");
     return { ok: true };
+  },
+});
+
+const shopCat: Record<string, string> = { food: "food", beauty: "beauty", auto: "auto", health: "health", education: "education", events: "events", property: "real_estate", agri: "farm", professional: "professional", trades: "services", transport: "services" };
+/** The business's own page on Jamii Market. It shows to everybody once the business is checked. */
+export async function marketShop(ctx: MutationCtx, m: Doc<"ttMerchants">): Promise<Id<"ttMarketShops">> {
+  const old = await ctx.db.query("ttMarketShops").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).first(); if (old) return old._id;
+  const same = (await ctx.db.query("ttMarketShops").withIndex("by_ownerId", (q) => q.eq("ownerId", m.ownerId)).take(20)).find((s) => !s.merchantId && s.name.toLowerCase() === m.name.toLowerCase());
+  if (same) { await ctx.db.patch("ttMarketShops", same._id, { merchantId: m._id }); return same._id; }
+  const good = m.status === "active" && m.verified;
+  return ctx.db.insert("ttMarketShops", { ownerId: m.ownerId, merchantId: m._id, name: m.name, category: shopCat[m.bizCategory ?? ""] ?? "shop", phone: m.phone, area: [m.location, m.county].filter(Boolean).join(", ").slice(0, 80) || undefined, status: good ? "verified" : "pending", verifiedAt: good ? nowIso() : undefined, auctioneer: "none", deliveryCents: 15000, followers: 0 });
+}
+
+// ---------------- papers after opening: add what is missing, renew what ends ----------------
+const paperOut = (p: Doc<"ttBusinessPapers">) => ({ id: p._id, key: p.key, number: p.number ?? null, expires_on: p.expiresOn ?? null, status: p.status, note: p.note ?? null });
+const PHOTO = z.string().max(560_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Use a photo");
+export const paperHandlers: Handlers = {
+  "GET /merchant/papers": read("manage", async (ctx, r) => {
+    const have = await ctx.db.query("ttBusinessPapers").withIndex("by_merchantId_and_key", (q) => q.eq("merchantId", r.m._id)).take(20), x = await ctx.db.query("ttBusinessApplications").withIndex("by_merchantId", (q) => q.eq("merchantId", r.m._id)).first();
+    return { status: r.m.status, county: r.m.county ?? null, category: r.m.bizCategory ?? null, canAdd: !!x && r.role === "owner", review: x?.reviewNote ?? null, papers: papersFor(r.m.bizCategory, r.m.bizSub).map((p) => ({ ...p, has: have.filter((h) => h.key === p.key).map(paperOut)[0] ?? null })) };
+  }),
+  "PUT /merchant/papers/:key": write("owner", async (ctx, r) => {
+    const b = r.body(z.object({ dataUrl: PHOTO, number: z.string().trim().max(60).optional(), expiresOn: z.string().regex(DAY, "Choose the date").optional() })), p = papersFor(r.m.bizCategory, r.m.bizSub).find((y) => y.key === r.params.key);
+    if (!p) throw fail(404, "This paper is not needed", "NOT_FOUND");
+    if (p.expires && !b.expiresOn) throw fail(400, "Choose the day it ends", "VALIDATION");
+    if (b.expiresOn && b.expiresOn < nairobiDay()) throw fail(400, "This paper has already ended", "EXPIRED");
+    const x = await ctx.db.query("ttBusinessApplications").withIndex("by_merchantId", (q) => q.eq("merchantId", r.m._id)).first(); if (!x) throw fail(400, "Jamii opened this business by hand. Send the paper to Jamii support.", "NO_APPLICATION");
+    const old = await ctx.db.query("ttBusinessAppDocs").withIndex("by_applicationId_and_key", (q) => q.eq("applicationId", x._id).eq("key", p.key)).first();
+    if (old) await ctx.db.patch("ttBusinessAppDocs", old._id, { dataUrl: b.dataUrl }); else await ctx.db.insert("ttBusinessAppDocs", { applicationId: x._id, key: p.key, dataUrl: b.dataUrl });
+    await paper(ctx, r.m._id, x._id, p.key, { [`${p.key}Number`]: b.number, [`${p.key}Until`]: b.expiresOn, ...(p.key === "registration" ? { registrationNumber: b.number } : {}) });
+    await audit(ctx, r.userId, "business.paper", "merchant", r.m._id, { key: p.key });
+    return { ok: true };
+  }),
+  "POST /merchant/fund#": write("manage", async (ctx, r) => {
+    const { cents, ref } = r.body(z.object({ cents: z.number().int().min(100).max(50_000_000), ref: z.string().max(60) }));
+    if (["suspended", "rejected"].includes(r.m.status) || !r.m.waasAccount) throw fail(400, "This business has no open wallet", "NO_WALLET");
+    if (r.user.waasStatus !== "active" || !r.user.waasAccount) throw fail(400, "Open your own Jamii Wallet first", "NEED_WALLET");
+    if (r.user.frozenAt) throw fail(400, "Your account is frozen", "FROZEN");
+    if ((await move(ctx, { ref, from: r.user.waasAccount, to: r.m.waasAccount, cents, kind: "send", note: `Money for ${r.m.name}` })) === "short") throw fail(400, "There is not enough money in your wallet", "LOW_BALANCE");
+    await saveMoney(ctx, { ref, dir: "out", kind: "send", title: `Sent to ${r.m.name}`, cents, status: "success", reference: ref, userId: r.userId, payeeName: r.m.name, payeeTo: r.m.waasAccount, wallet: true });
+    await saveMoney(ctx, { ref: `${ref}:in`, dir: "in", kind: "received", title: "Added by the owner", cents, status: "success", reference: ref, merchantId: r.m._id, payerName: r.user.verifiedName ?? r.user.name, wallet: true });
+    return { ok: true };
+  }),
+  "POST /merchant/market-shop": write("manage", async (ctx, r) => ({ id: await marketShop(ctx, r.m) })),
+  "GET /admin/papers": read("admin", async (ctx) => {
+    const items = [];
+    for (const p of await ctx.db.query("ttBusinessPapers").withIndex("by_status", (q) => q.eq("status", "check")).take(200)) { const m = await ctx.db.get("ttMerchants", p.merchantId); if (m && m.status !== "pending") items.push({ ...paperOut(p), business: m.name, merchant_id: m._id, label: papersFor(m.bizCategory, m.bizSub).find((y) => y.key === p.key)?.label ?? p.key, by: papersFor(m.bizCategory, m.bizSub).find((y) => y.key === p.key)?.by ?? null }); }
+    return { items };
+  }),
+  "POST /admin/papers/:id/see": write("admin", async (ctx, r) => {
+    const id = ctx.db.normalizeId("ttBusinessPapers", r.params.id), p = id ? await ctx.db.get("ttBusinessPapers", id) : null; if (!p) throw fail(404, "Paper not found", "NOT_FOUND");
+    await audit(ctx, r.userId, "admin.paper_view", "merchant", p.merchantId, { key: p.key });
+    return { dataUrl: (await ctx.db.query("ttBusinessAppDocs").withIndex("by_applicationId_and_key", (q) => q.eq("applicationId", p.applicationId).eq("key", p.key)).first())?.dataUrl ?? null };
+  }),
+  "POST /admin/papers/:id/decide": write("admin", async (ctx, r) => {
+    const b = r.body(z.object({ ok: z.boolean(), note: z.string().trim().max(300).optional() })), id = ctx.db.normalizeId("ttBusinessPapers", r.params.id), p = id ? await ctx.db.get("ttBusinessPapers", id) : null; if (!p) throw fail(404, "Paper not found", "NOT_FOUND");
+    if (!b.ok && !b.note) throw fail(400, "Write why", "VALIDATION");
+    const m = await biz(ctx, p.merchantId), label = papersFor(m.bizCategory, m.bizSub).find((y) => y.key === p.key)?.label ?? "Paper";
+    await ctx.db.patch("ttBusinessPapers", p._id, { status: b.ok ? "ok" : "no", note: b.note });
+    await audit(ctx, r.userId, "admin.paper_decide", "merchant", m._id, { key: p.key, ok: b.ok });
+    await ctx.db.insert("ttNotices", { userId: m.ownerId, title: b.ok ? `${label} approved` : `${label} was not accepted`, body: b.note ?? m.name, link: "/merchant/papers" });
+    return { ok: true };
+  }),
+};
+export const papersGet = internalQuery({ args: askArgs, handler: (ctx, a) => runRead(paperHandlers, ctx, a) });
+export const papersPost = internalMutation({ args: askArgs, handler: (ctx, a) => runWrite(paperHandlers, ctx, a) });
+/** Daily: tell owners a permit or licence is about to end. The business is never closed by itself; the admin decides. */
+export const remindPapers = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<null> => {
+    const today = nairobiDay(), until = nairobiDay(Date.now() + 31 * 864e5), from = nairobiDay(Date.now() - 29 * 864e5);
+    for (const p of await ctx.db.query("ttBusinessPapers").withIndex("by_expiresOn", (q) => q.gte("expiresOn", from).lte("expiresOn", until)).take(2000)) {
+      const { left, tell } = remindNow(p.expiresOn ?? today, today); if (!tell || p.toldOn === today) continue;
+      const m = await ctx.db.get("ttMerchants", p.merchantId); if (!m || m.status === "suspended") continue;
+      const label = papersFor(m.bizCategory, m.bizSub).find((y) => y.key === p.key)?.label ?? "Paper";
+      await ctx.db.patch("ttBusinessPapers", p._id, { toldOn: today });
+      await ctx.db.insert("ttNotices", { userId: m.ownerId, title: left > 0 ? `${label} ends in ${left} days` : left === 0 ? `${label} ends today` : `${label} has ended`, body: `Add the new one for ${m.name}.`, link: "/merchant/papers" });
+    }
+    return null;
   },
 });
 

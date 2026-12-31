@@ -13,6 +13,7 @@ import Icon from '../../components/Icon.jsx';
 import { askSignIn } from '../../components/SignIn.jsx';
 import { getPrefs } from '../../prefs.js';
 import { useBackClose } from '../../lib/backclose.js';
+import { FEATURES } from '../../../convex/jamii/ai/features.ts';
 import SendToChat from '../jamiichat/Share.jsx';
 import { Markdown, blobOf, download, keep, loadThreads, postMedia, saveThreads, shrink } from './lib.jsx';
 
@@ -54,7 +55,7 @@ function Panel({ seed, onClose }) {
   const [status, setStatus] = useState(null), [threads, setThreads] = useState(() => loadThreads(user?.id)), [cur, setCur] = useState(() => newThread()), [text, setTextRaw] = useState(() => { try { return localStorage.getItem(QA_TEXT) || ''; } catch { return ''; } }), [imgs, setImgs] = useState([]);
   // the question being typed survives closing the panel, a refresh or a dropped connection (this device only)
   const setText = (v) => { setTextRaw(v); try { if (v) localStorage.setItem(QA_TEXT, v.slice(0, 20000)); else localStorage.removeItem(QA_TEXT); } catch { /* full */ } };
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [mode, setMode] = useState('me'), [think, setThink] = useState(false), [showHist, setShowHist] = useState(false), [listening, setListening] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [mode, setMode] = useState('me'), [think, setThink] = useState(false), [showHist, setShowHist] = useState(false), [feats, setFeats] = useState(false), [listening, setListening] = useState(false);
   const list = useRef(null), file = useRef(null), ta = useRef(null), rec = useRef(null);
   useEffect(() => { api('/ai/status').then(setStatus).catch(() => setStatus({ on: false })); }, []);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); document.documentElement.classList.add('qa-open'); return () => { removeEventListener('keydown', k); document.documentElement.classList.remove('qa-open'); }; }, [onClose]);
@@ -90,7 +91,8 @@ function Panel({ seed, onClose }) {
         <header className="qa-head">
           <span className="qa-logo"><Icon name="sparkle" size={20} /></span>
           <span className="grow"><b>Quick AI</b><small>{mode === 'admin' ? 'Admin AI · whole platform' : 'Your account only · Jamii first, then the web'}</small></span>
-          <button type="button" className="qa-icon" onClick={() => setShowHist(!showHist)} aria-label="Past chats"><Icon name="clock" size={20} /></button>
+          <button type="button" className={`qa-icon ${feats ? 'on' : ''}`} onClick={() => { setFeats(!feats); setShowHist(false); }} aria-label="All features" aria-pressed={feats}><Icon name="apps" size={20} /></button>
+          <button type="button" className="qa-icon" onClick={() => { setShowHist(!showHist); setFeats(false); }} aria-label="Past chats"><Icon name="clock" size={20} /></button>
           <button type="button" className="qa-icon" onClick={() => { setCur(newThread()); setShowHist(false); }} aria-label="New chat"><Icon name="plus" size={20} /></button>
           <button type="button" className="qa-icon" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
         </header>
@@ -99,7 +101,7 @@ function Panel({ seed, onClose }) {
           <label className="qa-think"><input type="checkbox" checked={think} onChange={(e) => setThink(e.target.checked)} /> Think deeper</label>
           <div className="qa-studio">{[['image', 'image', 'Image'], ['video', 'video', 'Video'], ['document', 'doc', 'Docs'], ['creations', 'star', 'Saved']].map(([k, ic, l]) => <button key={k} type="button" onClick={() => onClose(() => nav(`/ai/studio/${k}`))}><Icon name={ic} size={15} />{l}</button>)}</div>
         </div>
-        {showHist ? <div className="qa-hist">
+        {feats || (off && !showHist) ? <Features admin={mode === 'admin'} onGo={(p) => onClose(() => nav(p))} onAsk={(q) => { setFeats(false); ask(q); }} on={!off} /> : showHist ? <div className="qa-hist">
           {!threads.length && <p className="small muted">No past chats on this device.</p>}
           {threads.map((t) => <div key={t.id} className="qa-hist-row"><button type="button" className="grow" onClick={() => { setCur(t); setShowHist(false); }}><b>{t.title}</b><small>{new Date(t.at).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })} · {t.messages.length} messages</small></button>
             <button type="button" className="qa-icon" aria-label="Delete" onClick={() => { const next = threads.filter((x) => x.id !== t.id); setThreads(next); saveThreads(user?.id, next); if (cur.id === t.id) setCur(newThread()); }}><Icon name="trash" size={16} /></button></div>)}
@@ -109,7 +111,7 @@ function Panel({ seed, onClose }) {
           {!cur.messages.length && !off && <div className="qa-hello">
             <b>Hi {String(user?.name || '').split(' ')[0].replace(/^\w/, (c) => c.toUpperCase()).replace(/\B\w+/, (w) => w.toLowerCase())}, what can I do for you?</b>
             <span className="small muted">Ask in English or Kiswahili. I can check your account, find things on Jamii and the web, make pictures and videos, edit documents, and draft posts and messages for you to send.</span>
-            <div className="qa-ideas">{ideasFor(pathname, mode === 'admin').map((x) => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}</div>
+            <div className="qa-ideas">{ideasFor(pathname, mode === 'admin').map((x) => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}<button type="button" className="all" onClick={() => setFeats(true)}>Show everything Jamii can do</button></div>
             {status?.left && <small className="muted">Left today: {status.left.chat} questions · {status.left.image} pictures · {status.left.video} videos</small>}
           </div>}
           {cur.messages.map((m, i) => <Bubble key={i} m={m} onAsk={ask} onGo={(p) => onClose(() => nav(p))} />)}
@@ -129,6 +131,14 @@ function Panel({ seed, onClose }) {
         </footer>
       </aside>
     </div>, document.body);
+}
+
+/** Every feature of Jamii, found by its name or by an everyday word (English or Kiswahili). */
+function Features({ onGo, onAsk, on }) {
+  const [q, setQ] = useState(''), w = q.trim().toLowerCase().split(/\s+/).filter(Boolean), list = FEATURES.filter((f) => w.every((x) => `${f.label} ${f.group} ${f.words || ''}`.toLowerCase().includes(x))), groups = [...new Set(list.map((f) => f.group))];
+  return <div className="qa-feats"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a feature" aria-label="Find a feature" />
+    {groups.map((g) => <section key={g}><h4>{g}</h4><div className="qa-feat-g">{list.filter((f) => f.group === g).map((f) => <button key={f.to} type="button" onClick={() => onGo(f.to)}><Icon name={f.icon} size={18} />{f.label}</button>)}</div></section>)}
+    {!list.length && <div className="qa-ideas"><p className="small muted">Nothing with that name.</p>{on && <button type="button" onClick={() => onAsk(`How do I ${q} on Jamii?`)}>Ask Quick AI about “{q}”</button>}</div>}</div>;
 }
 
 function Bubble({ m, onAsk, onGo }) {

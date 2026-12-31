@@ -1,6 +1,7 @@
 /** Install Jamii on the home screen (phone) or as an app window (computer). */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import Icon, { LogoMark } from './Icon.jsx';
 import { useApp } from '../appmode.jsx';
 
@@ -72,4 +73,13 @@ export function InstallTop() {
   const i = useInstall();
   if (i.installed) return null;
   return <><button type="button" className="install-top" onClick={i.install}><Icon name="phone" size={16} />Install</button>{i.help}</>;
+}
+const SMALL = 'tt_install_small';
+/** Floats on every page until the app is installed. The × only makes it small, so it is never lost. */
+export function InstallFloat() {
+  const i = useInstall(), { pathname } = useLocation(), [small, setSmall] = useState(() => { try { return localStorage.getItem(SMALL) === '1'; } catch { return false; } });
+  const fold = (on) => { setSmall(on); try { localStorage.setItem(SMALL, on ? '1' : '0'); } catch { /* private mode */ } };
+  if (i.installed || /^\/(chat\/.+|netiplay\/watch|live\/(s|c|v|swipe)|embed|p\/|pay\/|admin|owner|scan|ai\/studio)/.test(pathname)) return i.help || null;
+  return <>{small ? <button type="button" className="inst-float small" onClick={() => { fold(false); i.install(); }} aria-label={`Install ${i.name}`}><Icon name="download" size={20} /></button>
+    : <div className="inst-float" role="region" aria-label={`Install ${i.name}`}><button type="button" className="inst-go" onClick={i.install}><LogoMark size={28} /><span><b>Get the {i.name} app</b><small>Free, opens full screen</small></span><Icon name="download" size={18} /></button><button type="button" className="inst-min" onClick={() => fold(true)} aria-label="Make smaller"><Icon name="close" size={14} /></button></div>}{i.help}</>;
 }

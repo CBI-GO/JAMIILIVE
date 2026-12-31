@@ -8,6 +8,9 @@ import { Alert, Page, VerifiedTick, pinnedPages, recentPages } from '../componen
 import { useAuth } from '../auth.jsx';
 import { FAMILY } from '../appmode.jsx';
 import { openAI } from './ai/lib.jsx';
+import AdSlot from '../components/AdSlot.jsx';
+import { COUNTIES } from '../../convex/jamii/business/papers.ts';
+import { Pic } from './services/kit.jsx';
 import { Mark } from '../components/Player.jsx';
 import { Img } from './Market.jsx';
 import { AiOverview, ImageResults, NewsResults, VideoResults, useAiSearch } from './ai/SearchAI.jsx';
@@ -69,6 +72,10 @@ function WebResults({ q, data, busy }) {
   );
 }
 
+/** The middle of each county, roughly: enough to say which one you are in or next to. */
+const MID = { Mombasa: [-4.05, 39.67], Kwale: [-4.18, 39.1], Kilifi: [-3.2, 39.7], 'Tana River': [-1.6, 39.8], Lamu: [-2.2, 40.8], 'Taita Taveta': [-3.4, 38.4], Garissa: [-0.5, 40.0], Wajir: [1.8, 40.0], Mandera: [3.4, 41.0], Marsabit: [2.9, 37.7], Isiolo: [1.0, 38.5], Meru: [0.15, 37.7], 'Tharaka Nithi': [-0.25, 37.9], Embu: [-0.5, 37.5], Kitui: [-1.6, 38.2], Machakos: [-1.3, 37.35], Makueni: [-2.1, 37.7], Nyandarua: [-0.35, 36.5], Nyeri: [-0.4, 36.95], Kirinyaga: [-0.55, 37.3], "Murang'a": [-0.78, 37.05], Kiambu: [-1.08, 36.85], Turkana: [3.3, 35.5], 'West Pokot': [1.7, 35.2], Samburu: [1.5, 37.0], 'Trans Nzoia': [1.05, 34.98], 'Uasin Gishu': [0.5, 35.3], 'Elgeyo Marakwet': [0.8, 35.5], Nandi: [0.18, 35.1], Baringo: [0.6, 35.95], Laikipia: [0.3, 36.8], Nakuru: [-0.4, 36.1], Narok: [-1.2, 35.6], Kajiado: [-2.0, 36.8], Kericho: [-0.35, 35.3], Bomet: [-0.75, 35.3], Kakamega: [0.35, 34.75], Vihiga: [0.07, 34.72], Bungoma: [0.7, 34.65], Busia: [0.35, 34.2], Siaya: [-0.05, 34.25], Kisumu: [-0.13, 34.8], 'Homa Bay': [-0.6, 34.4], Migori: [-1.05, 34.3], Kisii: [-0.75, 34.8], Nyamira: [-0.6, 34.95], Nairobi: [-1.29, 36.85] };
+const countyNear = (la, lo) => { let best = null, d = 6; for (const c of COUNTIES) { const m = MID[c]; if (!m) continue; const x = (m[0] - la) ** 2 + (m[1] - lo) ** 2; if (x < d) { d = x; best = c; } } return best; };
+
 const when = (d) => new Date(d).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function SearchBox({ value, onChange, placeholder = 'Global search', autoFocus, onSubmit }) {
@@ -97,7 +104,9 @@ export default function SearchPage() {
   const [err, setErr] = useState('');
   const [hist, setHist] = useState(recent());
   const [tab, setTab] = useState(sp.get('tab') || 'all');
-  const [web, setWeb] = useState(null);
+  const [web, setWeb] = useState(null), [county, setCounty] = useState(''), [exact, setExact] = useState(''), [sug, setSug] = useState([]), [near, setNear] = useState('');
+  useEffect(() => { const t = q.trim(); if (t.length < 2) { setSug([]); return undefined; } const h = setTimeout(() => api(`/search/suggest?q=${encodeURIComponent(t)}`).then((x) => setSug(x.items || [])).catch(() => { }), 200); return () => clearTimeout(h); }, [q]);
+  const nearMe = () => { if (!navigator.geolocation) { setNear('This phone cannot tell where you are'); return; } setNear('Finding you…'); navigator.geolocation.getCurrentPosition(({ coords }) => { const c = countyNear(coords.latitude, coords.longitude); setNear(''); if (c) setCounty(c); else setNear('You are outside Kenya. Choose a county.'); }, () => setNear('Allow location, or choose a county'), { maximumAge: 6e5, timeout: 9000 }); };
   const [webBusy, setWebBusy] = useState(false);
   useEffect(() => {
     const t = q.trim(); setWeb(null);
@@ -111,10 +120,10 @@ export default function SearchPage() {
     if (t.length < 2) { setRes(null); return undefined; }
     setBusy(true);
     const h = setTimeout(async () => {
-      try { setRes(await api(`/search?q=${encodeURIComponent(t)}`)); setErr(''); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+      try { setRes(await api(`/search?q=${encodeURIComponent(t)}${county ? `&county=${encodeURIComponent(county)}` : ''}${exact === t ? '&exact=1' : ''}`)); setErr(''); } catch (e) { setErr(e.message); } finally { setBusy(false); }
     }, 280);
     return () => clearTimeout(h);
-  }, [q]);
+  }, [q, county, exact]);
   const submit = (v) => { const t = (v || '').trim(); if (t.length >= 2) { remember(t); setHist(recent()); setSp({ q: t }, { replace: true }); } };
   const go = (to) => { submit(q); nav(to); };
   const r = res || {};
@@ -139,6 +148,9 @@ export default function SearchPage() {
           {[['all', 'All', 'search'], ['jamii', 'In Jamii', 'zap'], ['web', 'Web', 'globe'], ['images', 'Images', 'image'], ['videos', 'Videos', 'video'], ['news', 'News', 'doc']].map(([k, l, ic]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Icon name={ic} size={15} />{l}</button>)}
         </div>
       )}
+      {q.trim().length >= 2 && sug.length > 0 && <div className="chips scroll" aria-label="Suggestions">{sug.slice(0, 8).map((s) => <button key={s} type="button" className="chip" onClick={() => { setQ(s); submit(s); }}><Icon name="search" size={13} /> {s}</button>)}</div>}
+      {q.trim().length >= 2 && !media && tab !== 'web' && <div className="sv-tools sr-near"><select value={county} onChange={(e) => setCounty(e.target.value)} aria-label="County"><option value="">All of Kenya</option>{COUNTIES.map((c) => <option key={c}>{c}</option>)}</select><button type="button" className="btn btn-ghost btn-small" onClick={nearMe}><Icon name="mapPin" size={15} /> Near me</button>{near && <small className="muted">{near}</small>}</div>}
+      {r.meant && <p className="small">Showing results for <b>{r.meant}</b>. <button type="button" className="link" onClick={() => setExact(q.trim())}>Search for “{q.trim()}” instead</button></p>}
       {looksLikeUrl(q) && <button type="button" className="gs-engine" onClick={() => { submit(q); openWeb(toUrl(q)); }}><span className="sr-ico"><Icon name="globe" size={18} /></span><span className="grow"><b>Open {hostOf(toUrl(q))}</b><span className="small muted">{toUrl(q)}</span></span><Icon name="external" size={16} /></button>}
       {tab === 'all' && q.trim().length >= 3 && <AiOverview q={q.trim()} d={ai.d} busy={ai.busy} />}
       {tab === 'images' && (ai.busy && !ai.d ? <div className="lv-skel"><div /><div /></div> : <ImageResults items={ai.d?.images} />)}
@@ -158,11 +170,24 @@ export default function SearchPage() {
       {!media && tab !== 'web' && res && r.total > 0 && <div className="gs-divider"><span className="gs-jamii-badge"><Icon name="zap" size={12} />In Jamii · {r.total}</span></div>}
       {!media && tab !== 'web' && res && (
         <div className="sr">
+          <AdSlot place="search" county={county} />
+          <Group title="Professionals" icon="briefcase" count={r.pros?.length}>
+            {r.pros?.map((x) => <button key={x.id} type="button" className="sr-row" onClick={() => go(`/pros/${x.id}`)}><Pic src={x.photo || x.image || x.cover_url} icon="user" size={42} /><span className="grow"><b>{x.name}</b><span className="small muted">{[x.title, x.county].filter(Boolean).join(' · ')}</span></span><Icon name="chevron" size={16} /></button>)}
+          </Group>
+          <Group title="Services to book" icon="calendar" count={r.services?.length}>
+            {r.services?.map((x) => <button key={x.id} type="button" className="sr-row" onClick={() => go(`/pros/${x.pro.id}`)}><Pic src={x.photo || x.image || x.cover_url} icon="calendar" size={42} /><span className="grow"><b>{x.title || x.name}</b><span className="small muted">{[x.pro.name, x.price ? kes(x.price) : 'Free'].filter(Boolean).join(' · ')}</span></span><Icon name="chevron" size={16} /></button>)}
+          </Group>
           <Group title="GetGo Travel" icon="bus" count={r.travel?.length}>
             {r.travel?.map((t) => <button key={t.from_town + t.to_town + t.kind} type="button" className="sr-row" onClick={() => go(`/getgo?from=${encodeURIComponent(t.from_town)}&to=${encodeURIComponent(t.to_town)}&kind=${t.kind === 'flight' || t.kind === 'train' ? t.kind : 'all'}`)}><span className="sr-ico"><Icon name={t.kind === 'flight' ? 'plane' : t.kind === 'train' ? 'train' : 'bus'} size={18} /></span><span className="grow"><b>{t.from_town} → {t.to_town}</b><span className="small muted">{t.trips} departures · {(t.operators || []).slice(0, 2).join(', ')}</span></span><b className="small">from {kes(t.from_price)}</b></button>)}
           </Group>
           <Group title="Businesses & schools" icon="store" count={r.places?.length}>
             {r.places?.map((b) => <button key={b.id} type="button" className="sr-row" onClick={() => go(b.org_kind === 'institution' ? `/portal/${b.slug || b.id}` : b.slug ? `/b/${b.slug}` : `/p/m/${b.till_code}`)}><span className="sr-ico"><Icon name={b.org_kind === 'institution' ? 'cap' : 'store'} size={18} /></span><span className="grow"><b>{b.name}</b><span className="small muted">{b.org_kind === 'institution' ? 'School · parent portal' : (b.category || 'Business').replace(/_/g, ' ')}</span></span><Icon name="chevron" size={16} /></button>)}
+          </Group>
+          <Group title="News" icon="doc" count={r.news?.length}>
+            {r.news?.map((x) => <button key={x.id} type="button" className="sr-row" onClick={() => go(`/news/${x.id}`)}><Pic src={x.photo || x.image || x.cover_url} icon="doc" size={42} /><span className="grow"><b>{x.title || x.name}</b><span className="small muted">{[x.house?.name || x.house, x.county].filter(Boolean).join(' · ')}</span></span><Icon name="chevron" size={16} /></button>)}
+          </Group>
+          <Group title="Podcast episodes" icon="headphones" count={r.episodes?.length}>
+            {r.episodes?.map((x) => <button key={x.id} type="button" className="sr-row" onClick={() => go(`/live/v/${x.id}`)}><Pic src={x.photo || x.image || x.cover_url} icon="headphones" size={42} /><span className="grow"><b>{x.title || x.name}</b><span className="small muted">{x.channel_name || x.host_name || x.show || ''}</span></span><Icon name="chevron" size={16} /></button>)}
           </Group>
           <Group title="TV & radio" icon="tv" count={r.channels?.length}>
             {r.channels?.map((c) => <button key={c.id} className="sr-row" onClick={() => go(`/live/c/${c.id}`)}><Mark c={c} size={42} round={c.kind !== 'tv'} /><span className="grow"><b>{c.name}</b><span className="small muted">{c.kind === 'tv' ? 'TV' : c.kind === 'radio' ? 'Radio' : 'Podcast'} · {c.country === 'KE' ? 'Kenya' : 'International'}</span></span><Icon name="chevron" size={16} /></button>)}

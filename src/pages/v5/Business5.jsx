@@ -1,5 +1,6 @@
 /** v5 business side: own Jamii Wallet (withdraw with WhatsApp code), bills to pay, branded app page,
  *  and the Jamii admin screens to register businesses / supermarkets / counties with KYC and Gmail logins. */
+import { ReportButton } from '../../components/Report.jsx';
 import MoneyList from '../../components/Money.jsx';
 import { AddBrandApp } from '../../components/AppCentre.jsx';
 import { useEffect, useState } from 'react';
@@ -41,6 +42,7 @@ export function BrandHome() {
           {b.hasStore && <Link className="btn btn-ghost" to={`/s/${slug}`}>Shop online</Link>}
           <Link className="btn btn-ghost" to={`/p/m/${b.till}`}>Pay {b.name}</Link>
           <Link className="btn btn-ghost" to={`/chat/to-business?slug=${slug}`}>Chat with {b.name} on Ji Chat</Link>
+          {!mine && <ReportButton type="business" id={slug} name={b.name} label="Report this business" />}
           <AddBrandApp kind="b" slug={slug} name={b.name} />
           <span className="muted small">Powered by Jamii · payments by Jamii Pay</span>
         </div>

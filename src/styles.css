@@ -15892,6 +15892,7 @@ html.locked-page .bottom-nav {
 }
 
 .sell-cta.esc {
+  color: #065F46;
   background: linear-gradient(135deg, #ECFDF5, #fff);
   border-color: #A7F3D0;
 }

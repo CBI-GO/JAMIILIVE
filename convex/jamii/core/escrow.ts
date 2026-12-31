@@ -20,7 +20,7 @@ export async function walletOf(ctx: QueryCtx, userId: Id<"ttUsers">) { const u =
 export const reserve = internalMutation({
   args: { kind: v.string(), payerId: v.id("ttUsers"), merchantId: v.optional(v.id("ttMerchants")), cents: v.number() },
   handler: async (ctx, a): Promise<string> => {
-    const m = a.merchantId ? await ctx.db.get("ttMerchants", a.merchantId) : null, account = a.merchantId ? (m?.status === "active" ? m.waasAccount : null) : await walletOf(ctx, a.payerId);
+    const m = a.merchantId ? await ctx.db.get("ttMerchants", a.merchantId) : null, account = a.merchantId ? (m && ["active", "pending"].includes(m.status) ? m.waasAccount : null) : await walletOf(ctx, a.payerId);
     if (!account) throw fail(400, a.merchantId ? `${m?.name ?? "This business"} has no active Jamii Wallet yet` : "Open your Jamii Wallet first (Home → Wallet)", "NEED_WALLET");
     const u = await ctx.db.get("ttUsers", a.payerId);
     if (u?.frozenAt || u?.status !== "active") throw fail(400, "Your account is frozen", "FROZEN");

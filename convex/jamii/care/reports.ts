@@ -79,10 +79,15 @@ const LOOK: Record<string, (ctx: QueryCtx, id: string) => Promise<Thing | null>>
   ride: async (ctx, id) => { const x = ctx.db.normalizeId("ttTravelJobs", id), j = x && (await ctx.db.get("ttTravelJobs", x)), d = j?.driverId ? await ctx.db.get("ttUsers", j.driverId) : null; return j && { title: `${j.type === "ride" ? "Ride" : "Delivery"} ${j.ref}${d ? `, ${S.nameOf(d)}` : ""}`, link: null, owner: j.driverId, state: "shown" }; },
   trip: async (ctx, id) => { const x = ctx.db.normalizeId("ttTravelTrips", id), t = x && (await ctx.db.get("ttTravelTrips", x)), o = t && (await ctx.db.get("ttTravelOperators", t.operatorId)), m = o && (await ctx.db.get("ttMerchants", o.merchantId)); return t && { title: `${o?.name ?? "Trip"}: ${t.from} to ${t.to}`, link: `/getgo/trip/${t._id}`, owner: m?.ownerId, state: "shown" }; },
   operator: async (ctx, id) => { const x = ctx.db.normalizeId("ttTravelOperators", id), o = x && (await ctx.db.get("ttTravelOperators", x)), m = o && (await ctx.db.get("ttMerchants", o.merchantId)); return o && { title: o.name, text: o.about ?? null, link: `/getgo/op/${o._id}`, owner: m?.ownerId, state: "shown" }; },
+  /** By its own id, its booking page, or its short name (/b/...). */
+  business: async (ctx, id) => {
+    const a = ctx.db.normalizeId("ttMerchants", id), p = ctx.db.normalizeId("ttPros", id), pro = p && (await ctx.db.get("ttPros", p)), m = a ? await ctx.db.get("ttMerchants", a) : pro ? await ctx.db.get("ttMerchants", pro.merchantId) : await ctx.db.query("ttMerchants").withIndex("by_slug", (q) => q.eq("slug", id)).first();
+    return m && { title: `Business: ${m.name}`, text: [m.location, m.county].filter(Boolean).join(", ") || null, link: m.slug ? `/b/${m.slug}` : `/p/m/${m.tillCode}`, owner: m.ownerId, state: m.status === "active" ? "shown" : "hidden" };
+  },
   chat: async (ctx, id) => { const x = ctx.db.normalizeId("ttChats", id), c = x && (await ctx.db.get("ttChats", x)); return c && { title: c.name ? `Chat: ${c.name}` : "A private chat", link: null, owner: c.ownerId, state: "shown" }; },
 };
 /** What people can send from the app. Chats, sounds and Netiplay have their own address and end here too. */
-const TYPES = ["post", "comment", "item", "shop", "user", "video", "live", "station", "sound", "event", "job", "group", "ride", "trip", "operator"] as const;
+const TYPES = ["post", "comment", "item", "shop", "user", "video", "live", "station", "sound", "event", "job", "group", "ride", "trip", "operator", "business"] as const;
 const look = async (ctx: QueryCtx, type: string, id: string): Promise<Thing | null> => (LOOK[type] ? await LOOK[type](ctx, id) : (await LOOK.post(ctx, id)) ?? (await LOOK.user(ctx, id))); // old reports: copyright, impersonation, account
 
 // ---------------- sending a report ----------------

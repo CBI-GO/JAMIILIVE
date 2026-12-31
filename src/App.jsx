@@ -27,6 +27,7 @@ import ReportHost from './components/Report.jsx';
 import Moderation from './pages/Moderation.jsx';
 import ErrorsPage from './pages/admin/Errors.jsx';
 import FloatTv from './components/FloatTv.jsx';
+import { InstallFloat } from './components/Install.jsx';
 import SignInSheet, { loginTo } from './components/SignIn.jsx';
 import { Btn, OfflineBar, Page } from './components/ui.jsx';
 import { OwnerGate } from './components/OwnerMode.jsx';
@@ -40,7 +41,7 @@ import ClientHome from './pages/client/ClientHome.jsx';
 import ClientActivity from './pages/client/ClientActivity.jsx';
 
 import MerchantOnboard from './pages/merchant/MerchantOnboard.jsx';
-import MerchantHome from './pages/merchant/MerchantHome.jsx';
+import MerchantHome, { FillWallet } from './pages/merchant/MerchantHome.jsx';
 import SessionNew from './pages/merchant/SessionNew.jsx';
 import SessionDetail from './pages/merchant/SessionDetail.jsx';
 import Collect from './pages/merchant/Collect.jsx';
@@ -108,7 +109,7 @@ import AgentGrowth, { Training } from './pages/agent/AgentGrowth.jsx';
 import AdminPlatform from './pages/admin/AdminPlatform.jsx';
 import Dashboards from './pages/admin/Dashboards.jsx';
 import OlefiAdmin, { PayRecordOne } from './pages/admin/Olefi.jsx';
-import { AccountChoice, BusinessApply, AdminApplications, AdminApplication } from './pages/Join.jsx';
+import { AccountChoice, BusinessApply, AdminApplications, AdminApplication, BusinessPapers } from './pages/Join.jsx';
 import { EventsHome, EventForm, EventPage, MyCalendar } from './pages/Events.jsx';
 import { ChatList, ChatRoom, Notifications } from './pages/Chats.jsx';
 import { MarketHome, MarketBrowse, ItemPage, ShopPage, Cart, MyShops, ShopManage, Auctions, AdminGlance } from './pages/Market.jsx';
@@ -139,6 +140,12 @@ import { Cover, Farmer, CoopDesk, Credit, CreditReport, PilotAdmin, PilotPublic,
 import SocialHome, { SocialPerson, SocialPost, SocialReels, SocialPeople, SocialGroups, SocialGroup, SocialPages, SocialSaved, SocialTag, SocialAds, SocialStudio } from './pages/SocialHome.jsx';
 import { LiveHome, LiveStation, LiveAll, LiveSwipe, StationDesk, LiveWatch, LiveVideo, LiveStudio, LivePost, LiveCreator, Following, VideosBrowse } from './pages/Live.jsx';
 import Leaders from './pages/Leaders.jsx';
+import './pages/services/services.css';
+import Pros, { ProPage, MyBookings, Practice, BookingProblems } from './pages/services/Pros.jsx';
+import MyAds, { NewAd, AllAds, StationAds, AdsAdmin, Endorse } from './pages/services/Adverts.jsx';
+import News, { StoryPage, NewsDesk, AirSheet, Podcasts, PressAdmin } from './pages/services/News.jsx';
+import Numbers, { CallMenu, LeaveMessage } from './pages/jamiichat/Numbers.jsx';
+import BizMessages from './pages/merchant/Messages.jsx';
 import Sounds, { SoundPage } from './pages/Sounds.jsx';
 import ProgrammeGuide from './pages/ProgrammeGuide.jsx';
 import {
@@ -159,7 +166,7 @@ function TrainingRoute() { const { id } = useParams(); return <Training id={id} 
 /** Quick AI: the floating AI button in every app (it replaced the old Quick button). Visitors are asked to sign in when they tap it. */
 /** Floating buttons: Ji Chat just above the bottom bar, Quick AI right above it. */
 /** Always there: uploads, chat and Quick AI buttons, the connection bar, and the Command Centre (Ctrl+K). */
-function Shortcuts() { return <><UploadBar /><ChatFab /><QuickAI /><OfflineBar /><CommandBar /></>; }
+function Shortcuts() { return <><UploadBar /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
 
 /** Only for people who are signed in. Locked: the PIN first. Not signed in: the sign-in page, and then back here. */
 function Private({ children, role }) {
@@ -505,6 +512,29 @@ export default function App() {
             <Route path="/training/:id" element={<Private><TrainingRoute /></Private>} />
 
             <Route path="/merchant/join" element={<Private><MerchantOnboard /></Private>} />
+            <Route path="/pros" element={<Pros />} />
+            <Route path="/pros/bookings" element={<Private><MyBookings /></Private>} />
+            <Route path="/pros/:id" element={<ProPage />} />
+            <Route path="/merchant/practice" element={<Private role="merchant"><Practice /></Private>} />
+            <Route path="/merchant/messages" element={<Private role="merchant"><BizMessages /></Private>} />
+            <Route path="/admin/bookings" element={<Private role="admin"><BookingProblems /></Private>} />
+            <Route path="/ads" element={<Private><MyAds /></Private>} />
+            <Route path="/ads/new" element={<Private><NewAd /></Private>} />
+            <Route path="/ads/endorse" element={<Private><Endorse /></Private>} />
+            <Route path="/market/ads" element={<AllAds />} />
+            <Route path="/live/c/:id/adverts" element={<Private><StationAds /></Private>} />
+            <Route path="/live/c/:id/air" element={<Private><AirSheet /></Private>} />
+            <Route path="/admin/adverts" element={<Private role="admin"><AdsAdmin /></Private>} />
+            <Route path="/news" element={<News />} />
+            <Route path="/news/desk" element={<Private><NewsDesk /></Private>} />
+            <Route path="/news/:id" element={<StoryPage />} />
+            <Route path="/podcasts" element={<Podcasts />} />
+            <Route path="/admin/press" element={<Private role="admin"><PressAdmin /></Private>} />
+            <Route path="/chat/numbers" element={<Private><Numbers /></Private>} />
+            <Route path="/chat/menu/:chatId" element={<Private><CallMenu /></Private>} />
+            <Route path="/chat/leave/:chatId" element={<Private><LeaveMessage /></Private>} />
+            <Route path="/merchant/papers" element={<Private role="merchant"><BusinessPapers /></Private>} />
+            <Route path="/merchant/fund" element={<Private role="merchant"><FillWallet /></Private>} />
             <Route path="/merchant" element={<Private role="merchant"><MerchantHome /></Private>} />
             <Route path="/merchant/sessions/new" element={<Private role="merchant"><SessionNew /></Private>} />
             <Route path="/merchant/sessions/:id" element={<Private role="merchant"><SessionDetail /></Private>} />

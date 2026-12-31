@@ -22,6 +22,7 @@ export const jamiiCoreTables = {
     kycStatus: v.string(), // none | signup_sent | otp_confirmed | kyc_submitted | approved | rejected
     feePercent: v.number(),
     location: v.optional(v.string()),
+    county: v.optional(v.string()), // one of the 47
     lat: v.optional(v.number()),
     lng: v.optional(v.number()),
     verified: v.boolean(),

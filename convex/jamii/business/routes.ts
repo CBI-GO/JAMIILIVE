@@ -13,9 +13,12 @@ import { startMoneyOut } from "../core/moneyOut";
 import * as olefi from "../core/olefi";
 import { appUrl } from "../wallet/routes";
 import { catalog } from "./catalog";
+import { COUNTIES, DAY, PAPER_KEYS, papersFor } from "./papers";
+import { paperHandlers } from "./data";
+import { randomCode } from "../lib";
 import { handlers as teamHandlers } from "./team";
 import { routesFrom } from "../core/area";
-import { howShape, payNow } from "../wallet/pay";
+import { checkMyPin, howShape, payNow } from "../wallet/pay";
 import { checkHolder } from "../core/holder";
 import { toolRoutes } from "./toolRoutes";
 
@@ -65,26 +68,34 @@ const csvCell = (x: string) => `"${(/^[=+\-@]/.test(x) ? "'" + x : x).replace(/"
 export const routes: Routes = {
   ...toolRoutes,
   ...routesFrom(teamHandlers, internal.jamii.business.team.get, internal.jamii.business.team.post),
-  "GET /biz/catalog": async (ctx, req) => { await requireUser(ctx, req); return { json: catalog() }; },
+  ...routesFrom(paperHandlers, B.papersGet, B.papersPost),
+  "GET /biz/catalog": async (ctx, req) => { await requireUser(ctx, req); return { json: { ...catalog(), counties: COUNTIES } }; },
+  "GET /biz/papers": async (ctx, req) => { await requireUser(ctx, req); const q = parse(z.object({ cat: z.string().max(30), sub: z.string().max(30).optional() }), queryObject(req)); return { json: { papers: papersFor(q.cat, q.sub) } }; },
+  /** Money from the person's own wallet into the business wallet (also while it waits for checks, so it can pay others). */
+  "POST /merchant/fund": async (ctx, req) => {
+    const m = await requireMerchant(ctx, req, MANAGE), b = parse(z.object({ amount: z.number().min(1).max(500_000), pin: z.string().max(8).optional() }), req.body), cents = Math.round(b.amount * 100);
+    await checkMyPin(ctx, m.userId, cents, b.pin, true);
+    return { json: JSON.parse(await ctx.runMutation(B.papersPost, { key: "POST /merchant/fund#", params: {}, query: {}, bodyJson: JSON.stringify({ cents, ref: `fund_${randomCode(14)}` }), appUrl: "", userId: m.userId, merchantId: m.merchantId, role: m.role })) };
+  },
 
   // ---------------- asking to open a business ----------------
   "GET /apply": async (ctx, req) => ({
-    json: { ...(await ctx.runQuery(B.myApplication, { userId: await requireUser(ctx, req) })), docKeys: ["id_front", "id_back", "kra_pin", "registration", "permit"] },
+    json: { ...(await ctx.runQuery(B.myApplication, { userId: await requireUser(ctx, req) })), docKeys: PAPER_KEYS, counties: COUNTIES },
   }),
   "PUT /apply": async (ctx, req) => {
     const userId = await requireUser(ctx, req);
-    const t = (n: number) => z.string().trim().max(n).optional();
+    const t = (n: number) => z.string().trim().max(n).optional(), until = z.string().regex(DAY, "Choose the date").or(z.literal("")).optional();
     const { data } = parse(z.object({
       data: z.object({
         businessName: t(100), kind: t(30), bizCategory: t(30), bizSub: t(30), setupAnswers: z.record(z.boolean()).optional(), location: t(120), kraPin: t(20), registrationNumber: t(40), email: t(120),
-        businessPhone: t(16), ownerIdNumber: t(20), description: t(400),
+        businessPhone: t(16), ownerIdNumber: t(20), description: t(400), county: z.enum(COUNTIES).optional(), permitNumber: t(60), permitUntil: until, licenceNumber: t(60), licenceUntil: until, licence2Number: t(60), licence2Until: until,
       })
     }), req.body);
     return { json: await ctx.runMutation(B.saveApplication, { userId, data: JSON.stringify(data) }) };
   },
   "PUT /apply/doc/:key": async (ctx, req) => {
     const userId = await requireUser(ctx, req);
-    const { key } = parse(z.object({ key: z.enum(["id_front", "id_back", "kra_pin", "registration", "permit"]) }), req.params);
+    const { key } = parse(z.object({ key: z.enum(PAPER_KEYS) }), req.params);
     const { dataUrl } = parse(z.object({ dataUrl: z.string().max(560_000).regex(/^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$/, "Use a photo") }), req.body);
     return { json: await ctx.runMutation(B.saveApplication, { userId, doc: { key, dataUrl } }) };
   },

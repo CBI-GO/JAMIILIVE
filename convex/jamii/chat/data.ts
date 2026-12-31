@@ -19,10 +19,12 @@ import { internalMutation, internalQuery } from "../../_generated/server";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { fail, jsonOr } from "../kit";
-import { normalizePhone, randomCode } from "../lib";
+import { normalizePhone, randomCode, realPhone } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Handlers } from "../core/area";
 import { nameOf, profileOf } from "../social/core";
+import { internal } from "../../_generated/api";
+import { showNumber } from "../phone/rules";
 import { fileReport } from "../care/reports";
 
 type Chat = Doc<"ttChats">;
@@ -151,6 +153,8 @@ export async function delivered(ctx: MutationCtx, c: Chat, from: Uid, id: Id<"tt
   }
 }
 
+/** Admins, and the moderators they chose: remove messages, quiet and remove people. */
+const isMod = (m: Member | null | undefined) => isAdmin(m) || m?.role === "moderator";
 const system = (ctx: MutationCtx, c: Chat, by: Uid, body: string, data?: unknown) => send(ctx, c, by, { kind: "system", body, data });
 
 async function newChat(ctx: MutationCtx, row: Partial<Chat> & { kind: string }, people: { userId: Uid; role: string }[]) {
@@ -160,20 +164,20 @@ async function newChat(ctx: MutationCtx, row: Partial<Chat> & { kind: string }, 
   return (await ctx.db.get("ttChats", id))!;
 }
 
-export async function directChat(ctx: MutationCtx, me: Uid, other: Uid): Promise<Chat> {
+export async function directChat(ctx: MutationCtx, me: Uid, other: Uid, line?: string): Promise<Chat> {
   if (me === other) {
     const self = await ctx.db.query("ttChats").withIndex("by_key", (q) => q.eq("key", `self:${me}`)).first();
     return self ?? newChat(ctx, { kind: "self", key: `self:${me}` }, [{ userId: me, role: "owner" }]);
   }
   const u = await ctx.db.get("ttUsers", other); if (!u || u.status !== "active") throw fail(404, "This person is not on Jamii", "NOT_FOUND");
-  const key = pairKey(me, other), old = await ctx.db.query("ttChats").withIndex("by_key", (q) => q.eq("key", key)).first();
+  const key = line ? `${pairKey(me, other)}|${line}` : pairKey(me, other), old = await ctx.db.query("ttChats").withIndex("by_key", (q) => q.eq("key", key)).first();
   if (old) {
     for (const x of await membersOf(ctx, old._id, 3)) if (x.left) await ctx.db.patch("ttChatMembers", x._id, { left: false });
     if (old.status !== "active") await ctx.db.patch("ttChats", old._id, { status: "active" });
     return (await ctx.db.get("ttChats", old._id))!;
   }
   const disappear = (await presenceOf(ctx, me))?.defaultDisappearS;
-  return newChat(ctx, { kind: "direct", key, disappearS: disappear || undefined }, [{ userId: me, role: "member" }, { userId: other, role: "member" }]);
+  return newChat(ctx, { kind: "direct", key, disappearS: disappear || undefined, ...(line ? { lineNumber: line, lineOwner: other } : {}) }, [{ userId: me, role: "member" }, { userId: other, role: "member" }]);
 }
 
 async function bizChat(ctx: MutationCtx, me: Uid, merchantId: Id<"ttMerchants">): Promise<Chat> {
@@ -246,13 +250,13 @@ async function chatHead(ctx: QueryCtx, c: Chat, me: Uid, who: People, m: Member 
   const b = t.other ? await blocked(ctx, me, t.other as Uid) : { iBlocked: false, blockedMe: false };
   return {
     id: c._id, kind: c.kind, ...t, about: c.about ?? (t.other ? (await presenceOf(ctx, t.other as Uid))?.about ?? null : null),
-    members: c.members, role: m?.role ?? null, admin: isAdmin(m), only_admins_post: c.onlyAdminsPost, only_admins_edit: c.onlyAdminsEdit, approve_joins: !!c.approveJoins,
+    members: c.members, role: m?.role ?? null, admin: isAdmin(m), mod: isMod(m), line: await lineTag(ctx, c, me), slow_s: c.slowS ?? 0, no_links: !!c.noLinks, words: isMod(m) ? c.words ?? [] : [], banned: isMod(m) ? await Promise.all((c.banned ?? []).slice(-60).map((x) => who(x))) : [], quiet_until: m?.quietUntil ?? null, only_admins_post: c.onlyAdminsPost, only_admins_edit: c.onlyAdminsEdit, approve_joins: !!c.approveJoins,
     disappear_s: c.disappearS ?? 0, muted_until: m?.muteUntil ?? null, pinned: !!m?.pinned, archived: !!m?.archived, folder: m?.folder ?? null,
     invite_code: isAdmin(m) ? c.inviteCode ?? null : null, community, announce: !!c.announce, public: !!c.public,
     can_post: c.kind === "channel" || c.announce || c.onlyAdminsPost ? isAdmin(m) : !b.blockedMe && !b.iBlocked,
     blocked: b.iBlocked, blocked_me: b.blockedMe,
     presence: t.other && !b.blockedMe ? await online(ctx, me, t.other as Uid) : null,
-    people: c.kind === "channel" ? [] : await Promise.all(inside.slice(0, 120).map(async (x) => ({ ...(await who(x.userId)), role: x.role }))),
+    people: c.kind === "channel" ? [] : await Promise.all(inside.slice(0, 120).map(async (x) => ({ ...(await who(x.userId)), role: x.role, quiet: (x.quietUntil ?? 0) > now() }))),
     asking: isAdmin(m) ? await Promise.all(members.filter((x) => x.asked).slice(0, 50).map((x) => who(x.userId))) : [],
   };
 }
@@ -280,6 +284,8 @@ async function typingIn(ctx: QueryCtx, c: Chat, me: Uid, who: People) {
   return out;
 }
 
+/** For a chat with one of several numbers: its owner sees the name they gave it, the other person sees the number. */
+async function lineTag(ctx: QueryCtx, c: Chat, me: Uid) { if (!c.lineNumber) return null; const l = c.lineOwner === me ? await ctx.db.query("ttVoiceLines").withIndex("by_key", (q) => q.eq("key", c.lineNumber!)).unique() : null; return l?.name ?? showNumber(c.lineNumber); }
 async function inboxRow(ctx: QueryCtx, c: Chat, x: Member, me: Uid, who: People) {
   const t = await title(ctx, c, me, who), typing = await typingIn(ctx, c, me, who);
   const last = c.lastBy ? (c.lastBy === me ? "You" : c.kind === "direct" ? null : (await who(c.lastBy)).name.split(" ")[0]) : null;
@@ -287,7 +293,7 @@ async function inboxRow(ctx: QueryCtx, c: Chat, x: Member, me: Uid, who: People)
   return {
     id: c._id, kind: c.kind, ...t, last_at: c.lastAt, last_text: hide ? "" : c.lastText ?? "", last_by: last, last_kind: c.lastKind ?? null,
     unread: x.unread, marked_unread: !!x.markedUnread, pinned: !!x.pinned, archived: !!x.archived, muted: (x.muteUntil ?? 0) > now(), folder: x.folder ?? null,
-    typing, members: c.members, community_id: c.communityId ?? null, announce: !!c.announce, role: x.role,
+    line: await lineTag(ctx, c, me), typing, members: c.members, community_id: c.communityId ?? null, announce: !!c.announce, role: x.role,
   };
 }
 
@@ -326,8 +332,16 @@ async function checkMessage(ctx: MutationCtx, c: Chat, me: Uid, b: z.infer<typeo
   return { replyTo, mentions };
 }
 
-async function mayPost(ctx: QueryCtx, c: Chat, me: Uid) {
-  const m = await mustMember(ctx, c, me);
+/** The rules of a group: quiet people, slow mode, blocked words, no links. Admins and moderators are free of them. */
+async function groupRules(ctx: QueryCtx, c: Chat, m: Member, text: string) {
+  if (c.kind !== "group" || isMod(m)) return;
+  if ((m.quietUntil ?? 0) > now()) throw fail(403, "A moderator paused your messages in this group for now", "QUIET");
+  const t = ` ${text.toLowerCase()} `; if (c.words?.some((w) => t.includes(w.toLowerCase()))) throw fail(400, "This message has a word this group does not allow", "BAD_WORD");
+  if (c.noLinks && /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ke|co|io|me|info|xyz)\b/i.test(text)) throw fail(400, "Links are not allowed in this group", "NO_LINKS");
+  if (c.slowS) { const last = (await ctx.db.query("ttChatMessages").withIndex("by_chatId_and_at", (q) => q.eq("chatId", c._id).gt("at", now() - c.slowS! * 1000)).order("desc").take(300)).find((x) => x.userId === m.userId && x.kind !== "system"); if (last) throw fail(429, `Slow mode: you can write again in ${Math.max(1, Math.ceil((last.at + c.slowS * 1000 - now()) / 1000))} seconds`, "SLOW"); }
+}
+async function mayPost(ctx: QueryCtx, c: Chat, me: Uid, text = "") {
+  const m = await mustMember(ctx, c, me); await groupRules(ctx, c, m, text);
   if ((c.kind === "channel" || c.announce || c.onlyAdminsPost) && !isAdmin(m)) throw fail(403, c.kind === "channel" ? "Only the channel’s admins post here" : "Only admins can send messages here", "ADMINS_ONLY");
   if (c.kind === "direct") {
     const [a, b] = (c.key ?? "").split("|") as Uid[], other = a === me ? b : a, x = await blocked(ctx, me, other);
@@ -344,6 +358,7 @@ async function addPeople(ctx: MutationCtx, c: Chat, by: Uid, ids: string[]) {
     const u = await ctx.db.get("ttUsers", id); if (!u || u.status !== "active") continue;
     const p = await presenceOf(ctx, id); if (p?.groupsFrom === "contacts" && !(await isContact(ctx, by, id))) continue; // they only let contacts add them
     if ((await blocked(ctx, by, id)).blockedMe) continue;
+    if (c.banned?.includes(id)) continue; // a moderator banned them
     const old = await memberRow(ctx, c._id, id);
     if (old && !old.left && !old.asked) continue;
     if (old) await ctx.db.patch("ttChatMembers", old._id, { left: false, asked: false, joinedAt: t, readAt: t, gotAt: t, unread: 0, role: "member" });
@@ -358,7 +373,7 @@ async function addPeople(ctx: MutationCtx, c: Chat, by: Uid, ids: string[]) {
 export const handlers: Handlers = {
   // ----- inbox -----
   "GET /chat/inbox": read("user", async (ctx, r) => {
-    const { archived, folder } = r.query(z.object({ archived: z.enum(["0", "1"]).optional(), folder: z.string().max(30).optional() })), who = peopleCache(ctx), items = [];
+    const { archived, folder, line } = r.query(z.object({ archived: z.enum(["0", "1"]).optional(), folder: z.string().max(30).optional(), line: z.string().max(24).optional() })), who = peopleCache(ctx), items = [];
     for (const x of await ctx.db.query("ttChatMembers").withIndex("by_userId_and_lastAt", (q) => q.eq("userId", r.userId)).order("desc").take(300)) {
       if (x.left || x.asked || x.role === "follower") continue;
       if (!!x.archived !== (archived === "1")) continue;
@@ -366,6 +381,7 @@ export const handlers: Handlers = {
       const c = await ctx.db.get("ttChats", x.chatId); if (!c || c.status !== "active" || c.kind === "community") continue;
       if (folder === "unread" && !x.unread && !x.markedUnread) continue;
       if (folder === "groups" && c.kind !== "group") continue;
+      if (line && (c.kind !== "direct" || (c.lineOwner === r.userId ? c.lineNumber : "main") !== line)) continue;
       items.push(await inboxRow(ctx, c, x, r.userId, who));
       if (items.length >= 150) break;
     }
@@ -427,9 +443,10 @@ export const handlers: Handlers = {
   "POST /chat/direct": write("user", async (ctx, r) => {
     const b = r.body(z.object({ userId: ID.optional(), phone: z.string().max(24).optional() }));
     let other: Uid | null = b.userId ? ctx.db.normalizeId("ttUsers", b.userId) : null;
-    if (!other && b.phone) { const phone = normalizePhone(b.phone), u = await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first(); if (!u) throw fail(404, "This number is not on Jamii yet. Invite them!", "NOT_ON_JAMII"); other = u._id; }
+    let line: string | undefined;
+    if (!other && b.phone) { const phone = normalizePhone(b.phone), linked = await ctx.db.query("ttPhoneLinks").withIndex("by_number", (q) => q.eq("number", realPhone(phone))).unique(), u = linked ? await ctx.db.get("ttUsers", linked.userId) : await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first(); if (u && linked && realPhone(u.phone) !== linked.number && u._id !== r.userId) line = linked.number; if (!u) throw fail(404, "This number is not on Jamii yet. Invite them!", "NOT_ON_JAMII"); other = u._id; }
     if (!other) throw fail(400, "Pick a person", "BAD_REQUEST");
-    return { id: (await directChat(ctx, r.userId, other))._id };
+    return { id: (await directChat(ctx, r.userId, other, line))._id };
   }),
   "POST /chat/business": write("user", async (ctx, r) => {
     const b = r.body(z.object({ merchantId: ID.optional(), slug: z.string().max(80).optional() }));
@@ -537,7 +554,7 @@ export const handlers: Handlers = {
     return OK;
   }),
   "POST /chat/:id/messages": write("user", async (ctx, r) => {
-    const b = r.body(NEW_MSG), c = await chatOf(ctx, r.params.id); await mayPost(ctx, c, r.userId);
+    const b = r.body(NEW_MSG), c = await chatOf(ctx, r.params.id); await mayPost(ctx, c, r.userId, `${b.body ?? ""} ${b.data ? JSON.stringify(b.data) : ""}`);
     if (c.kind === "business" && c.customerId !== r.userId) throw fail(403, "Answer from the business inbox", "BUSINESS");
     const x = await checkMessage(ctx, c, r.userId, b);
     const id = await send(ctx, c, r.userId, { kind: b.kind, body: b.body?.trim(), media: b.media, data: b.data, replyTo: x.replyTo, mentions: x.mentions, viewOnce: b.viewOnce && ["image", "video", "voice"].includes(b.kind), sendAt: b.sendAt });
@@ -599,6 +616,31 @@ export const handlers: Handlers = {
     if (x.asked) { if (on) { await ctx.db.patch("ttChatMembers", x._id, { asked: false, joinedAt: now() }); await ctx.db.patch("ttChats", c._id, { members: c.members + 1 }); await system(ctx, c, r.userId, `${nameOf(await ctx.db.get("ttUsers", x.userId)).split(" ")[0]} joined`); } return OK; }
     await ctx.db.patch("ttChatMembers", x._id, { role: on ? "admin" : c.kind === "channel" ? "follower" : "member" }); return OK;
   }),
+  // ----- moderators of a group -----
+  "PUT /chat/:id/rules": write("user", async (ctx, r) => {
+    const b = r.body(z.object({ slowS: z.union([0, 10, 30, 60, 300, 900].map((n) => z.literal(n)) as never).optional(), words: z.array(z.string().trim().min(2).max(40)).max(100).optional(), noLinks: z.boolean().optional() })) as { slowS?: number; words?: string[]; noLinks?: boolean }, c = await chatOf(ctx, r.params.id), m = await mustMember(ctx, c, r.userId);
+    if (c.kind !== "group") throw fail(400, "Rules are for groups", "NOT_GROUP"); if (!isMod(m)) throw fail(403, "Only admins and moderators can do this", "ADMINS_ONLY");
+    await ctx.db.patch("ttChats", c._id, { ...(b.slowS !== undefined ? { slowS: b.slowS || undefined } : {}), ...(b.words ? { words: b.words } : {}), ...(b.noLinks !== undefined ? { noLinks: b.noLinks } : {}) }); return OK;
+  }),
+  "POST /chat/:id/members/:userId/rule": write("user", async (ctx, r) => {
+    const b = r.body(z.object({ act: z.enum(["quiet", "speak", "ban", "unban", "moderator", "member"]), hours: z.number().min(1).max(24 * 30).optional() })), c = await chatOf(ctx, r.params.id), m = await mustMember(ctx, c, r.userId), id = ctx.db.normalizeId("ttUsers", r.params.userId), x = id ? await memberRow(ctx, c._id, id) : null, first = nameOf(r.user).split(" ")[0];
+    if (c.kind !== "group") throw fail(400, "This is for groups", "NOT_GROUP"); if (!isMod(m) || (["moderator", "member"].includes(b.act) && !isAdmin(m))) throw fail(403, "Only admins and moderators can do this", "ADMINS_ONLY"); if (!id) throw fail(404, "Not found", "NOT_FOUND");
+    if (b.act === "unban") { await ctx.db.patch("ttChats", c._id, { banned: (c.banned ?? []).filter((y) => y !== id) }); return OK; }
+    if (!x || x.role === "owner" || (isMod(x) && !isAdmin(m)) || (isAdmin(x) && m.role !== "owner")) throw fail(403, "You cannot do this to an admin or moderator", "ADMINS_ONLY");
+    const name = nameOf(await ctx.db.get("ttUsers", id)).split(" ")[0];
+    if (b.act === "quiet") { await ctx.db.patch("ttChatMembers", x._id, { quietUntil: now() + (b.hours ?? 24) * 3600_000 }); await system(ctx, c, r.userId, `${first} paused messages from ${name} for ${b.hours ?? 24} hours`); }
+    else if (b.act === "speak") await ctx.db.patch("ttChatMembers", x._id, { quietUntil: undefined });
+    else if (b.act === "ban") { await ctx.db.patch("ttChats", c._id, { banned: [...new Set([...(c.banned ?? []), id])].slice(-500), members: x.left ? c.members : Math.max(0, c.members - 1) }); await ctx.db.patch("ttChatMembers", x._id, { left: true, role: "member" }); if (!x.left) await system(ctx, (await ctx.db.get("ttChats", c._id))!, r.userId, `${first} removed ${name} from the group`); }
+    else { if (x.left || x.asked) throw fail(404, "Not in this group", "NOT_FOUND"); await ctx.db.patch("ttChatMembers", x._id, { role: b.act === "moderator" ? "moderator" : "member" }); if (b.act === "moderator") await system(ctx, c, r.userId, `${name} is now a moderator`); }
+    return OK;
+  }),
+  /** Tell the admins and moderators of this group about a message. */
+  "POST /chat/messages/:id/flag": write("user", async (ctx, r) => {
+    const { why } = r.body(z.object({ why: z.string().trim().min(3).max(200) })), id = ctx.db.normalizeId("ttChatMessages", r.params.id), x = id ? await ctx.db.get("ttChatMessages", id) : null; if (!x) throw fail(404, "Not found", "NOT_FOUND");
+    const c = await chatOf(ctx, x.chatId); await mustMember(ctx, c, r.userId); if (c.kind !== "group") throw fail(400, "This is for groups", "NOT_GROUP");
+    for (const y of (await membersOf(ctx, c._id, 1100)).filter((y) => !y.left && isMod(y) && y.userId !== r.userId).slice(0, 20)) await ctx.db.insert("ttNotices", { userId: y.userId, title: `Reported in ${c.name ?? "your group"}: ${why}`, body: `${nameOf(await ctx.db.get("ttUsers", x.userId))}: ${(x.body ?? "a file or photo").slice(0, 120)}`, link: `/chat/${c._id}` });
+    return OK;
+  }),
   "POST /chat/:id/leave": write("user", async (ctx, r) => {
     const c = await chatOf(ctx, r.params.id), m = await mustMember(ctx, c, r.userId);
     if (c.kind === "direct" || c.kind === "self" || c.kind === "business") { await ctx.db.patch("ttChatMembers", m._id, { archived: true, clearedAt: now() }); return OK; }
@@ -621,6 +663,7 @@ export const handlers: Handlers = {
   "POST /chat/join/:code": write("user", async (ctx, r) => {
     const c = await ctx.db.query("ttChats").withIndex("by_inviteCode", (q) => q.eq("inviteCode", r.params.code)).first(); if (!c || c.status !== "active") throw fail(404, "This invite link does not work any more", "NOT_FOUND");
     const m = await memberRow(ctx, c._id, r.userId), t = now();
+    if (c.banned?.includes(r.userId)) throw fail(403, "You cannot join this group", "BANNED");
     if (m && !m.left && !m.asked) return { id: c._id, inside: true };
     if (c.kind === "community") { const ann = (await ctx.db.query("ttChats").withIndex("by_communityId", (q) => q.eq("communityId", c._id)).take(100)).find((x) => x.announce); if (!m) await ctx.db.insert("ttChatMembers", { chatId: c._id, userId: r.userId, role: "member", joinedAt: t, lastAt: t, readAt: t, gotAt: t, unread: 0 }); if (ann) await addPeople(ctx, ann, r.userId, [r.userId]); return { id: ann?._id ?? c._id, inside: true, community: c._id }; }
     if (c.approveJoins) { if (m) await ctx.db.patch("ttChatMembers", m._id, { asked: true, left: false }); else await ctx.db.insert("ttChatMembers", { chatId: c._id, userId: r.userId, role: "member", joinedAt: t, lastAt: t, readAt: t, gotAt: t, unread: 0, asked: true }); return { id: c._id, inside: false, asked: true }; }
@@ -679,7 +722,7 @@ export const handlers: Handlers = {
   "DELETE /chat/messages/:id": write("user", async (ctx, r) => {
     const { forAll } = r.query(z.object({ forAll: z.enum(["0", "1"]).default("0") })), m = await msgOf(ctx, r.params.id), c = await chatOf(ctx, m.chatId), me = await mustMember(ctx, c, r.userId), t = now();
     if (forAll === "1") {
-      const own = m.userId === r.userId, groupAdmin = c.kind !== "direct" && isAdmin(me);
+      const own = m.userId === r.userId, groupAdmin = c.kind !== "direct" && isMod(me);
       if (!own && !groupAdmin) throw fail(403, "You can delete only your own messages for everyone", "NOT_YOURS");
       if (own && t - m.at > EVERYONE_MS && !m.scheduled) throw fail(400, "Messages can be deleted for everyone within 2 days", "TOO_LATE");
       await ctx.db.patch("ttChatMessages", m._id, { deletedAt: t, changedAt: t, body: undefined, media: undefined, data: own ? undefined : JSON.stringify({ by_admin: nameOf(r.user) }), pinnedUntil: undefined });
@@ -860,11 +903,11 @@ export const handlers: Handlers = {
   }),
   "GET /chat/biz-settings": read("staff", async (ctx, r) => {
     const s = await bizSettings(ctx, r.m._id);
-    return { greeting: s?.greeting ?? "", away: s?.away ?? "", away_on: !!s?.awayOn, hours: jsonOr(s?.hours, []), quick: s?.quickReplies ?? [], labels: s?.labels ?? ["New customer", "Order", "Paid", "Waiting", "Done"], about: s?.about ?? "", slug: r.m.slug ?? null };
+    return { greeting: s?.greeting ?? "", away: s?.away ?? "", away_on: !!s?.awayOn, hours: jsonOr(s?.hours, []), quick: s?.quickReplies ?? [], labels: s?.labels ?? ["New customer", "Order", "Paid", "Waiting", "Done"], about: s?.about ?? "", slug: r.m.slug ?? null, ai_on: !!s?.aiOn, ai_facts: s?.aiFacts ?? "" };
   }),
   "PUT /chat/biz-settings": write("manage", async (ctx, r) => {
-    const b = r.body(z.object({ greeting: z.string().max(1000).optional(), away: z.string().max(1000).optional(), awayOn: z.boolean().optional(), hours: z.array(z.object({ day: z.number().int().min(0).max(6), from: z.string().regex(/^\d\d:\d\d$/), to: z.string().regex(/^\d\d:\d\d$/) })).max(21).optional(), quick: z.array(z.object({ short: z.string().trim().min(1).max(20).regex(/^[a-z0-9_-]+$/i, "Short code: letters and numbers"), text: z.string().trim().min(1).max(1000) })).max(50).optional(), labels: z.array(z.string().trim().min(1).max(30)).max(20).optional(), about: z.string().max(500).optional() }));
-    const s = await bizSettings(ctx, r.m._id), row = { ...(b.greeting !== undefined ? { greeting: b.greeting || undefined } : {}), ...(b.away !== undefined ? { away: b.away || undefined } : {}), ...(b.awayOn !== undefined ? { awayOn: b.awayOn } : {}), ...(b.hours ? { hours: JSON.stringify(b.hours) } : {}), ...(b.quick ? { quickReplies: b.quick } : {}), ...(b.labels ? { labels: b.labels } : {}), ...(b.about !== undefined ? { about: b.about || undefined } : {}) };
+    const b = r.body(z.object({ greeting: z.string().max(1000).optional(), away: z.string().max(1000).optional(), awayOn: z.boolean().optional(), hours: z.array(z.object({ day: z.number().int().min(0).max(6), from: z.string().regex(/^\d\d:\d\d$/), to: z.string().regex(/^\d\d:\d\d$/) })).max(21).optional(), quick: z.array(z.object({ short: z.string().trim().min(1).max(20).regex(/^[a-z0-9_-]+$/i, "Short code: letters and numbers"), text: z.string().trim().min(1).max(1000) })).max(50).optional(), labels: z.array(z.string().trim().min(1).max(30)).max(20).optional(), about: z.string().max(500).optional(), aiOn: z.boolean().optional(), aiFacts: z.string().max(4000).optional() }));
+    const s = await bizSettings(ctx, r.m._id), row = { ...(b.aiOn !== undefined ? { aiOn: b.aiOn } : {}), ...(b.aiFacts !== undefined ? { aiFacts: b.aiFacts || undefined } : {}), ...(b.greeting !== undefined ? { greeting: b.greeting || undefined } : {}), ...(b.away !== undefined ? { away: b.away || undefined } : {}), ...(b.awayOn !== undefined ? { awayOn: b.awayOn } : {}), ...(b.hours ? { hours: JSON.stringify(b.hours) } : {}), ...(b.quick ? { quickReplies: b.quick } : {}), ...(b.labels ? { labels: b.labels } : {}), ...(b.about !== undefined ? { about: b.about || undefined } : {}) };
     if (s) await ctx.db.patch("ttChatBizSettings", s._id, row); else await ctx.db.insert("ttChatBizSettings", { merchantId: r.m._id, quickReplies: [], labels: ["New customer", "Order", "Paid", "Waiting", "Done"], ...row });
     return OK;
   }),
@@ -887,7 +930,8 @@ export const handlers: Handlers = {
 /** A customer wrote to a business that is away or closed: the away message, once an hour. */
 async function afterCustomer(ctx: MutationCtx, c: Chat, me: Uid) {
   if (c.kind !== "business" || !c.merchantId || c.customerId !== me) return;
-  const s = await bizSettings(ctx, c.merchantId); if (!s?.away || (!s.awayOn && openNow(s.hours))) return;
+  const s = await bizSettings(ctx, c.merchantId); if (s?.aiOn) await ctx.scheduler.runAfter(1500, internal.jamii.chat.bizai.answer, { chatId: c._id });
+  if (!s?.away || (!s.awayOn && openNow(s.hours))) return;
   const recent = await ctx.db.query("ttChatMessages").withIndex("by_chatId_and_at", (q) => q.eq("chatId", c._id).gt("at", now() - 3600_000)).take(50);
   if (recent.some((x) => x.asBusiness && x.data?.includes("\"away\":true"))) return;
   const biz = await ctx.db.get("ttMerchants", c.merchantId); if (!biz) return;
