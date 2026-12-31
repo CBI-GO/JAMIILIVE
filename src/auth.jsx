@@ -4,6 +4,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, apiUrl, appKey, tokenStore, merchantStore, setUnauthorizedHandler } from './api.js';
+import { BASE } from './appmode.jsx';
 
 const AuthCtx = createContext(null);
 const NOBODY = { loading: false, locked: false, user: null, merchants: [], agent: null }, IDLE = 5 * 60_000;
@@ -23,7 +24,8 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  /** Ends the session and stays on the page (forgot PIN, or the session ran out). */
+  const signOff = useCallback(() => {
     // the session stops on the server too, so a copied token is useless; never wait for it (logging out must work offline)
     const t = tokenStore.get();
     if (t) fetch(apiUrl('/auth/logout'), { method: 'POST', headers: { Authorization: `Bearer ${t}` }, keepalive: true }).catch(() => { });
@@ -33,6 +35,9 @@ export function AuthProvider({ children }) {
     setState(NOBODY);
   }, []);
 
+  /** "Log out": to the guest page, freshly loaded, so nothing of this person stays on the screen or behind the Back button. */
+  const logout = useCallback(() => { signOff(); location.replace(`${BASE}/`); }, [signOff]);
+
   const login = useCallback(async (token) => {
     tokenStore.set(token);
     await refresh();
@@ -40,7 +45,7 @@ export function AuthProvider({ children }) {
 
   const unlock = useCallback(async (pin) => { await api('/auth/unlock', { method: 'POST', body: { pin } }); await refresh(); }, [refresh]);
 
-  useEffect(() => { setUnauthorizedHandler(logout); refresh(); }, [refresh, logout]);
+  useEffect(() => { setUnauthorizedHandler(signOff); refresh(); }, [refresh, signOff]);
   // Each app has its own sign-in: only another window of THIS app (same storage name) changes this one
   useEffect(() => { const k = appKey('tt_token'), f = (e) => { if (e.key === k) refresh(); }; addEventListener('storage', f); return () => removeEventListener('storage', f); }, [refresh]);
   // the server says the session is locked (api.js sends this)
@@ -63,7 +68,7 @@ export function AuthProvider({ children }) {
   const activeMerchant = (viewAs && viewAs.id === merchantStore.get() ? viewAs : null) || state.merchants.find((m) => m.id === merchantStore.get()) || state.merchants[0] || null;
 
   return (
-    <AuthCtx.Provider value={{ ...state, viewAs, has, refresh, login, logout, unlock, activeMerchant }}>
+    <AuthCtx.Provider value={{ ...state, viewAs, has, refresh, login, logout, signOff, unlock, activeMerchant }}>
       {children}
     </AuthCtx.Provider>
   );

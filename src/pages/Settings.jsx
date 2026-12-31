@@ -14,7 +14,7 @@ import { useT, setLang } from '../i18n.jsx';
 
 /** v9: username (shown when paying), secondary email, change PIN. */
 function ProfileCard() {
-  const { user, refresh, logout } = useAuth(), nav = useNavigate();
+  const { user, refresh, signOff } = useAuth(), nav = useNavigate();
   const [p, setP] = useState({ username: user.username || '', email: user.email || '' });
   const [pin, setPin] = useState({ oldPin: '', newPin: '' });
   const [msg, setMsg] = useState({}); const [busy, setBusy] = useState('');
@@ -30,7 +30,7 @@ function ProfileCard() {
         <Field label="New PIN"><input type="password" inputMode="numeric" maxLength={6} value={pin.newPin} onChange={(e) => setPin({ ...pin, newPin: e.target.value.replace(/\D/g, '') })} /></Field>
       </div>
       <Btn variant="ghost" loading={busy === 'pin'} disabled={pin.newPin.length < 4} onClick={() => run('pin', async () => { await api('/auth/pin/change', { method: 'POST', body: pin }); setPin({ oldPin: '', newPin: '' }); return 'PIN changed'; })}>Change PIN</Btn>
-      <span className="small muted">Forgot your PIN? <button type="button" className="link small" onClick={() => { logout(); nav('/login?forgot=1'); }}>Make a new one</button> with Google and a WhatsApp code.</span>
+      <span className="small muted">Forgot your PIN? <button type="button" className="link small" onClick={() => { signOff(); nav('/login?forgot=1'); }}>Make a new one</button> with Google and a WhatsApp code.</span>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
     </section>
   );
