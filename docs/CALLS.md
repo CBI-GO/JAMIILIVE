@@ -39,6 +39,18 @@ A number costs money every month, so not everybody can have one for free.
 3. **Business number:** a welcome menu, several staff ringing at once, opening hours, recordings with a warning, missed calls as chats.
 4. **Keep the SIM number:** the person turns on call divert at their network to their Jamii number. The network charges them for the divert.
 
+## One number for each person
+
+![How calls work](screenshots/calls-flow.png)
+![How Jamii gets numbers](screenshots/calls-numbers.png)
+
+The Communications Authority gives numbers only to licensed operators. Everybody else gets them from such an operator ("secondary assignment").
+
+- **Road A, start here:** a licensed supplier gives Jamii a batch, and allows in writing that we give each number to one user.
+- **Road B, later:** an Application Service Provider licence, then an own VoIP block. The Authority's 2020 table: KES 2,500 to apply, then 4,100 a year for 1,000 numbers or 41,000 a year for 10,000 (the search text did not show the currency; confirm it). The numbers must be in use within six months. An operator must connect the block to the other networks. Calls from or to other countries may need a further licence (IGSS).
+- **Each number has one owner:** one list, given in one database step, only to verified people (the rules ask for registration of who has a number), and 90 days of rest before it is given again.
+- **Divert:** on the SIM, `**21*number#` for all calls, `**61*number#` for no answer, `**62*number#` when it is off, `##002#` to stop. With all calls diverted, a missed call must go to voicemail, never back to the SIM.
+
 ## Ringing when the app is closed
 
 This is the hard part. Jamii is a website that can be installed. A website cannot ring like a phone on a locked iPhone, and not reliably on Android. For real ringing we need small Android and iPhone apps around Jamii. Until then: a notification, then voicemail, or pass the call on to the person's SIM (that costs one more call).
