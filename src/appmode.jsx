@@ -33,11 +33,15 @@ export function inApp(path) {
   return /^\/(api|pwa|auth|_server|assets|icons|fonts|x)(\/|$)/.test(path) ? path : BASE + path;
 }
 
-/** An app opened the old way (scope "/" and "?app=…") moves into its own part of the address once, so it updates. */
+/**
+ * An installed app that is at an ordinary address (an old install, or a link that led outside) moves into its own part of
+ * the address. Outside it the phone shows the browser's bar with the address on top.
+ */
 export function moveOldInstall() {
   if (typeof location === 'undefined' || BASE || !isStandalone()) return;
-  const asked = new URLSearchParams(location.search).get('app')?.toLowerCase();
-  if (asked && valid(asked)) location.replace(`${appBase(asked)}${location.pathname === '/' ? '/' : location.pathname}${location.search}${location.hash}`);
+  if (/^\/(api|pwa|auth|_server)(\/|$)/.test(location.pathname)) return;
+  const asked = [new URLSearchParams(location.search).get('app')?.toLowerCase(), read(), 'jamii'].find(valid);
+  location.replace(`${appBase(asked)}${location.pathname === '/' ? '/' : location.pathname}${location.search}${location.hash}`);
 }
 
 /** The app this window is: its part of the address wins; then "?app=" (kept for the window); then what was kept; then Jamii. */

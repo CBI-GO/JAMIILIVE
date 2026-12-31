@@ -13,6 +13,8 @@ import './v20.css';
 
 applyPrefs();
 moveOldInstall();
+// "/x/jamii" is outside the installed app and "/x/jamii/" is inside it: without the last slash the phone shows the browser's bar.
+if (BASE && location.pathname === BASE) history.replaceState(history.state, '', `${BASE}/${location.search}${location.hash}`);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('/sw.js').catch(() => { });
@@ -44,7 +46,7 @@ function KeepLinksInApp() {
 
 export default function LegacyRoot() {
   return (
-    <BrowserRouter basename={BASE || undefined}>
+    <BrowserRouter basename={BASE ? `${BASE}/` : undefined}>
       <KeepLinksInApp />
       <AuthProvider>
         <AppLock><App /></AppLock>

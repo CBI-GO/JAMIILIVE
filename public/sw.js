@@ -30,12 +30,16 @@ self.addEventListener('push', (e) => {
   const link = typeof d.link === 'string' && d.link.startsWith('/') ? d.link : '/notifications';
   e.waitUntil(self.registration.showNotification(d.title || 'Jamii', { body: d.body || '', icon: iconFor(link), badge: '/icons/icon-192.png', tag: d.tag, renotify: !!d.tag, requireInteraction: /^call:/.test(d.tag || ''), vibrate: /^call:/.test(d.tag || '') ? [400, 200, 400, 200, 400] : [120], data: { link } }));
 });
+// An installed app lives under /x/<app>/. A page outside it gets the browser's bar with the address on top, so a notice
+// opens inside the app of the open window, or inside Jamii when none is open (that address works in a browser too).
+const BASE = (url) => (/^\/x\/[a-z0-9-]{1,90}(?=\/|$)/i.exec(new URL(url).pathname) || [''])[0];
+const inside = (base, link) => (!base || /^\/(x|api|pwa|auth)(\/|$)/.test(link) ? link : base + link);
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const link = e.notification.data?.link || '/notifications';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => {
-    const w = all.find((c) => 'focus' in c);
-    if (w) return w.focus().then((c) => (c && 'navigate' in c ? c.navigate(link) : null)).catch(() => self.clients.openWindow(link));
-    return self.clients.openWindow(link);
+    const open = all.filter((c) => 'focus' in c), w = open.find((c) => BASE(c.url)) || open[0], fresh = inside('/x/jamii', link);
+    if (w) return w.focus().then((c) => (c && 'navigate' in c ? c.navigate(inside(BASE(w.url), link)) : null)).catch(() => self.clients.openWindow(fresh));
+    return self.clients.openWindow(fresh);
   }));
 });
