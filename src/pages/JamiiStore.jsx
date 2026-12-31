@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { copyText, api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Icon from '../components/Icon.jsx';
 import { Page, useAsync } from '../components/ui.jsx';
@@ -106,7 +106,7 @@ export function JamiiStoreApp() {
   const { id } = useParams(), { has } = useAuth(), a = FAMILY.find((x) => x.id === id && (!x.role || has(x.role)));
   if (!a) return <Page title="Jamii Store" back="/jamiistore"><p className="small muted">That app is not in JamiiStore.</p></Page>;
   const info = INFO[a.id] || { tag: a.about, features: [] };
-  const share = () => { const u = `${location.origin}/jamiistore/${a.id}`; if (navigator.share) navigator.share({ title: a.name, text: info.tag, url: u }).catch(() => { }); else navigator.clipboard?.writeText(u); };
+  const share = () => { const u = `${location.origin}/jamiistore/${a.id}`; if (navigator.share) navigator.share({ title: a.name, text: info.tag, url: u }).catch(() => { }); else copyText(u); };
   return (
     <Page title={a.name} subtitle="Jamii Store" back="/jamiistore">
       <div className="tsx">

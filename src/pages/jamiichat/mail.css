@@ -1,4 +1,4 @@
-/* Ji Mail */
+/* Chat Mail */
 .jm { display: flex; gap: 18px; align-items: flex-start; }
 .jm-main { flex: 1; min-width: 0; }
 .jm-side { position: fixed; inset: 0 auto 0 0; z-index: 90; width: min(300px, 84vw); overflow-y: auto; padding: 18px 12px calc(20px + var(--safe-b)); background: var(--card); transform: translateX(-105%); visibility: hidden; transition: transform .22s, visibility .22s; }

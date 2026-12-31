@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { api, kes, fmtTime, fmtDate } from '../../api.js';
+import { copyText, api, kes, fmtTime, fmtDate } from '../../api.js';
 import TapReader from '../../components/TapReader.jsx';
 import { Alert, Btn, Field, Page, QrImage, Stat, StatusPill, feedback, useAsync } from '../../components/ui.jsx';
 
@@ -205,7 +205,7 @@ function Validators({ id }) {
         <div key={v.id} className="card stack small">
           <div className="row-between"><b>{v.name}</b><span>{v.minutes} min · {v.used_this_month}{v.monthly_limit ? `/${v.monthly_limit}` : ''} this month</span></div>
           <code className="code-block">{v.url}</code>
-          <div className="row gap"><button className="link" onClick={() => navigator.clipboard?.writeText(v.url)}>Copy link</button><button className="link" onClick={() => toggle(v.id)}>{v.active ? 'Disable' : 'Enable'}</button></div>
+          <div className="row gap"><button className="link" onClick={() => copyText(v.url)}>Copy link</button><button className="link" onClick={() => toggle(v.id)}>{v.active ? 'Disable' : 'Enable'}</button></div>
         </div>
       ))}
       <form className="card stack" onSubmit={add}>

@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { api, kes, fmtDate, fmtDay } from '../../api.js';
+import { copyText, api, kes, fmtDate, fmtDay } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { PinPad, Waiting, paymentEnd } from '../../components/Money.jsx';
@@ -83,7 +83,7 @@ export function InstHome() {
       {share && <Sheet title="Parent portal" onClose={() => setShare(false)}>
         <div className="center stack"><div className="qr-sm big"><QrImage value={portal} size={200} /></div><b className="small">{portal}</b>
           <p className="small muted">Parents sign in with the phone number you saved for them, then see attendance, fees, results, homework and updates. They can save it under “My apps”.</p>
-          <Btn variant="ghost" onClick={() => navigator.clipboard?.writeText(portal)}>Copy link</Btn></div>
+          <Btn variant="ghost" onClick={() => copyText(portal)}>Copy link</Btn></div>
       </Sheet>}
     </Page>
   );

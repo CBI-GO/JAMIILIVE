@@ -2,7 +2,7 @@
  *  counties, schools/hospitals/churches, transport/events, admin tools and public pages. */
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, kes, fmtDate, downloadFile, tokenStore } from '../../api.js';
+import { copyText, api, kes, fmtDate, downloadFile, tokenStore } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { setLang, getLang } from '../../i18n.jsx';
 import PayStatus from '../../components/PayStatus.jsx';
@@ -726,7 +726,7 @@ function VehicleTools() {
       <div className="row gap"><Field label="Speed limit (km/h)"><input inputMode="numeric" {...x.bind('limit')} /></Field>
         <Btn variant="ghost" disabled={!x.f.vehicleId} onClick={() => x.run(async () => { await api(`${E}/vehicles/${x.f.vehicleId}/speed-limit`, { method: 'PUT', body: { limit: Number(x.f.limit) } }); return 'Saved — the owner gets a notice if it goes faster'; })}>Save</Btn></div>
       <Btn variant="ghost" disabled={!x.f.vehicleId} onClick={() => x.run(async () => { const r = await api(`${E}/vehicles/${x.f.vehicleId}/bus-link`); setLink(r.url); return 'Link ready'; })}>Get school-bus link for parents</Btn>
-      {link && <div className="row gap"><code className="small mono" style={{ wordBreak: 'break-all' }}>{link}</code><button className="link" onClick={() => navigator.clipboard?.writeText(link)}>Copy</button></div>}
+      {link && <div className="row gap"><code className="small mono" style={{ wordBreak: 'break-all' }}>{link}</code><button className="link" onClick={() => copyText(link)}>Copy</button></div>}
       <Msg msg={x.msg} />
     </Section>
   );

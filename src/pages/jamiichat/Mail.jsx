@@ -1,5 +1,5 @@
 /**
- * Ji Mail: real email inside Ji Chat, name@jiichat.com.
+ * Chat Mail: real email inside Ji Chat, name@jiichat.com.
  *   /chat/mail            choose an address · the inbox, folders, labels, search, several at once
  *   /chat/mail/m/:id      a conversation: files, pictures, answer, team notes
  *   /chat/mail/write      a new email: saves itself, files, templates, Quick AI, send later, take back
@@ -59,9 +59,9 @@ function useBoxes() {
   return { me, all, box, pick, biz };
 }
 
-export default function JiMail() {
+export default function ChatMail() {
   const { me, all, box, pick, biz } = useBoxes(), [sp] = useSearchParams(), nav = useNavigate(), making = sp.get('new') || biz;
-  if (!me.data) return <Page title="Ji Mail" subtitle="Ji Chat" back="/chat" icons={false}>{me.error ? <Alert>{me.error}</Alert> : <div className="tc-skel-list">{[1, 2, 3, 4].map((i) => <div key={i} />)}</div>}</Page>;
+  if (!me.data) return <Page title="Chat Mail" subtitle="Ji Chat" back="/chat" icons={false}>{me.error ? <Alert>{me.error}</Alert> : <div className="tc-skel-list">{[1, 2, 3, 4].map((i) => <div key={i} />)}</div>}</Page>;
   if (!box || sp.get('new')) return <Start me={me.data} onDone={(id) => { me.reload(); pick(id); }} back={biz ? '/merchant' : box ? '/chat/mail' : '/chat'} forBiz={making} />;
   return <Inbox key={box.id} box={box} all={all} me={me.data} pick={pick} nav={nav} />;
 }
@@ -75,7 +75,7 @@ function Start({ me, onDone, back, forBiz }) {
   useEffect(() => { setName(base); setSay(null); setErr(''); setShow(''); }, [who, base]);
   useEffect(() => { const n = name.trim().toLowerCase(); if (n.length < 3 || n === base) { setSay(null); return undefined; } const t = setTimeout(() => api(`/mail/free?name=${encodeURIComponent(n)}`).then(setSay).catch(() => setSay(null)), 350); return () => clearTimeout(t); }, [name, base]);
   const make = async () => { setBusy(true); setErr(''); try { const r = await api('/mail/boxes', { method: 'POST', body: { name: name.trim(), ...(biz ? { merchantId: biz.id } : {}), ...(show.trim() ? { show: show.trim() } : {}) } }); onDone(r.id); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
-  return <Page title="Ji Mail" subtitle="Your own email address" back={back} icons={false}>
+  return <Page title="Chat Mail" subtitle="Your own email address" back={back} icons={false}>
     <section className="jm-hero"><span className="jm-hero-ic"><Icon name="mail" size={30} /></span><h2>A real email address, inside Ji Chat</h2><p>Write to any email in the world. Nobody else can ever take your name.</p></section>
     {can.length > 1 && <div className="jm-who">{can.map(([k, l, ic]) => <button key={k} type="button" className={who === k ? 'on' : ''} onClick={() => setWho(k)}><Icon name={ic} size={18} /><span>{l}</span></button>)}</div>}
     {!okay ? <section className="card stack"><b>{biz ? `${biz.name} is not checked yet` : 'Verify your name first'}</b><span className="small muted">{biz ? 'Jamii checks a business, or its owner’s ID, before it gets an address.' : 'Only verified people get an address, so that everybody knows who writes. It needs your ID and a selfie.'}</span><Link className="btn btn-primary" to={biz ? '/merchant/setup' : '/wallet'}>{biz ? 'Finish the checks' : 'Verify my name with my ID'}</Link></section>
@@ -183,7 +183,7 @@ export function MailRead() {
   const { id } = useParams(), nav = useNavigate(), d = useAsync(() => api(`/mail/msg/${id}`), [id]), [open, setOpen] = useState({}), [pics, setPics] = useState({}), [menu, setMenu] = useState(false), [snooze, setSnooze] = useState(false), [note, setNote] = useState(''), [err, setErr] = useState(''), team = useAsync(() => (d.data?.box.kind === 'business' ? api(`/mail/box/${d.data.box.id}/team`) : Promise.resolve(null)), [d.data?.box.id]);
   const x = d.data, last = x?.items.at(-1), read = useRef('');
   useEffect(() => { if (x && read.current !== x.id && x.items.some((m) => m.unread)) { read.current = x.id; act([x.id], 'read').catch(() => null); } }, [x]);
-  if (!x) return <Page title="Email" subtitle="Ji Mail" back="/chat/mail" icons={false}>{d.error ? <Alert>{d.error}</Alert> : <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div>}</Page>;
+  if (!x) return <Page title="Email" subtitle="Chat Mail" back="/chat/mail" icons={false}>{d.error ? <Alert>{d.error}</Alert> : <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div>}</Page>;
   const box = x.box, home = `/chat/mail?box=${box.id}`, bin = ['trash', 'spam'].includes(last.folder), out = last.folder === 'outbox', other = [...x.items].reverse().find((m) => m.from.address !== box.address) || last, first = x.items[0];
   const go = async (what, value, stay) => { setMenu(false); setErr(''); try { await act([x.id], what, value); if (stay) d.reload(); else nav(home); } catch (e) { setErr(e.message); } };
   const write = (kind, m = last) => nav(`/chat/mail/write?box=${box.id}&${kind}=${m.id}`);
@@ -269,7 +269,7 @@ export function MailCompose() {
   };
   const template = (t) => { ed.current.innerHTML = clean(lines(t.text)) + ed.current.innerHTML; if (t.subject && !subject) setSubject(t.subject); setPanel(''); touch(); };
   if (!me.data) return <Page title="New email" back="/chat/mail" icons={false}><div className="tc-skel-list"><div /></div></Page>;
-  if (!box) return <JiMail />;
+  if (!box) return <ChatMail />;
   return <Page title={reply ? 'Answer' : 'New email'} subtitle={note || box.address} back={`/chat/mail?box=${box.id}`} icons={false} action={<div className="tc-top-acts"><button type="button" className="icon-btn" onClick={() => file.current?.click()} aria-label="Add a file"><Icon name="clip" size={20} /></button><button type="button" className="icon-btn" onClick={() => send()} disabled={!!busy} aria-label="Send"><Icon name="send" size={20} /></button></div>}>
     <div className="jm-comp" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); attach([...e.dataTransfer.files]); } }}>
       {all.length > 1 && <label className="jm-to"><span>From</span><select value={box.id} disabled={!!draft.current} onChange={(e) => pick(e.target.value)}>{all.map((b) => <option key={b.id} value={b.id}>{b.name} · {b.address}</option>)}</select></label>}
@@ -295,7 +295,7 @@ export function MailSettings() {
   const team = useAsync(() => (box?.kind === 'business' ? api(`/mail/box/${box.id}/team`) : Promise.resolve(null)), [box?.id]);
   useEffect(() => { if (box) setF({ name: box.name, labels: box.labels, ...box.settings }); }, [box?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me.data || (box && !f)) return <Page title="Mail settings" back="/chat/mail" icons={false}><div className="tc-skel-list"><div /></div></Page>;
-  if (!box) return <JiMail />;
+  if (!box) return <ChatMail />;
   const set = (k, v) => setF({ ...f, [k]: v }), biz = box.kind === 'business', boss = box.role !== 'team', kept = me.data.businesses.find((b) => b.id === box.merchantId);
   const save = async (keys) => { setBusy(true); setSay({}); try { await api(`/mail/boxes/${box.id}`, { method: 'PATCH', body: Object.fromEntries(keys.map((k) => [k, f[k]])) }); setSay({ ok: 'Saved' }); me.reload(); } catch (e) { setSay({ err: e.message }); } finally { setBusy(false); } };
   const Check = ({ k, children }) => <label className="check"><input type="checkbox" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} /> <span>{children}</span></label>;
@@ -319,10 +319,10 @@ export function MailSettings() {
 // ---------------- the owner: connect the mail host ----------------
 export function MailAdmin() {
   const d = useAsync(() => api('/mail/admin'), []), [t, setT] = useState(null), [busy, setBusy] = useState(false), x = d.data;
-  if (!x) return <Page title="Ji Mail" subtitle="Owner" back="/owner">{d.error ? <Alert>{d.error}</Alert> : <div className="tc-skel-list"><div /></div>}</Page>;
+  if (!x) return <Page title="Chat Mail" subtitle="Owner" back="/owner">{d.error ? <Alert>{d.error}</Alert> : <div className="tc-skel-list"><div /></div>}</Page>;
   const Ok = ({ on, children }) => <li className={on ? 'ok' : ''}><Icon name={on ? 'check' : 'clock'} size={17} /><span>{children}</span></li>;
-  return <Page title="Ji Mail" subtitle={`@${x.domain}`} back="/owner"><div className="stack jm-set">
-    <section className="card stack"><h3>{x.connected ? (x.error ? 'The mail host has a problem' : 'Connected') : 'Not connected yet'}</h3>{x.error && <Alert>{x.error}</Alert>}<ul className="jm-steps"><Ok on={x.keys.MAIL_HOST}>MAIL_HOST: mail.{x.domain}</Ok><Ok on={x.keys.MAIL_USER}>MAIL_USER: the one mailbox that receives everything</Ok><Ok on={x.keys.MAIL_PASSWORD}>MAIL_PASSWORD: its password</Ok></ul><span className="small muted">These are saved in Convex, never here. The steps are in docs/JIMAIL.md.{x.read_at ? ` Last look for new mail: ${long(x.read_at)}.` : ''}</span>
+  return <Page title="Chat Mail" subtitle={`@${x.domain}`} back="/owner"><div className="stack jm-set">
+    <section className="card stack"><h3>{x.connected ? (x.error ? 'The mail host has a problem' : 'Connected') : 'Not connected yet'}</h3>{x.error && <Alert>{x.error}</Alert>}<ul className="jm-steps"><Ok on={x.keys.MAIL_HOST}>MAIL_HOST: mail.{x.domain}</Ok><Ok on={x.keys.MAIL_USER}>MAIL_USER: the one mailbox that receives everything</Ok><Ok on={x.keys.MAIL_PASSWORD}>MAIL_PASSWORD: its password</Ok></ul><span className="small muted">These are saved in Convex, never here. The steps are in docs/CHATMAIL.md.{x.read_at ? ` Last look for new mail: ${long(x.read_at)}.` : ''}</span>
       <Btn loading={busy} disabled={!x.connected} onClick={async () => { setBusy(true); setT(null); try { setT(await api('/mail/admin/test', { method: 'POST' })); } catch (e) { setT({ out: e.message, in: '' }); } finally { setBusy(false); d.reload(); } }}>Test the connection</Btn>{t && <><Alert kind={t.out === 'ok' ? 'ok' : 'error'}>Sending: {t.out === 'ok' ? 'works' : t.out}</Alert>{t.in && <Alert kind={t.in === 'ok' ? 'ok' : 'error'}>Receiving: {t.in === 'ok' ? 'works' : t.in}</Alert>}</>}</section>
     <section className="card stack"><h3>This hour</h3><p>{x.sent_hour} of {x.hour_limit} emails went out. The rest waits for the next hour.</p><span className="small muted">Your mail host has its own limit. Ask HostAfrica for the number, and save it as MAIL_HOUR_LIMIT.</span></section>
     <section className="card stack"><h3>Addresses ({x.boxes.length})</h3>{x.boxes.map((b) => <div key={b.id} className="row jm-adm"><span className="grow"><b>{b.address}</b><small className="muted">{b.name} · {b.kind === 'business' ? 'Business' : 'Person'} · {b.sent_today} today · {size(b.bytes) || '0 kB'}</small></span><Btn variant="ghost" className="btn-small" onClick={async () => { if (b.status === 'on' && !confirm(`Switch ${b.address} off? It cannot send or receive.`)) return; try { await api(`/mail/admin/box/${b.id}`, { method: 'POST', body: { status: b.status === 'on' ? 'off' : 'on' } }); d.reload(); } catch (e) { alert(e.message); } }}>{b.status === 'on' ? 'Switch off' : 'Switch on'}</Btn></div>)}{!x.boxes.length && <span className="small muted">Nobody has an address yet.</span>}</section>

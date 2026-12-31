@@ -56,7 +56,7 @@ Olefi sends its answers to `https://<deployment>.convex.site/olefi/callback`.
 |---|---|
 | `VAPID_*` | Notifications on phones. Make the pair with `npx web-push generate-vapid-keys`; the subject is `mailto:…` |
 | `NVIDIA_API_KEY` or `ANTHROPIC_API_KEY` | Quick AI. The other AI keys have good defaults |
-| `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Ji Mail to and from other email addresses. Steps in [JIMAIL.md](JIMAIL.md) |
+| `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD` | Chat Mail to and from other email addresses. Steps in [CHATMAIL.md](CHATMAIL.md) |
 | `CF_STREAM_*` | Going live (Cloudflare Stream) |
 | `CF_TURN_*` or `TURN_*` | Calls on strict networks |
 | `BRAVE_SEARCH_KEY` or `GOOGLE_CSE_*` | Web results in search |

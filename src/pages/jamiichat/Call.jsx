@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api } from '../../api.js';
+import { copyText, api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { Avatar, dur, nice, ring, startPulse, usePulse } from './lib.jsx';
@@ -132,7 +132,7 @@ export default function CallScreen() {
       t.onended = async () => { for (const p of peers.current.values()) { const snd = p.pc.getSenders().find((x) => x.track === t); await snd?.replaceTrack(cam0 || null); } setScreen(false); screenTrack.current = null; };
     } catch { /* cancelled */ }
   };
-  const invite = () => { if (!call?.link_code) return; const url = `${location.origin}/chat/meet/${call.link_code}`; if (navigator.share) navigator.share({ url, text: `Join my Ji Chat call` }).catch(() => { }); else { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
+  const invite = () => { if (!call?.link_code) return; const url = `${location.origin}/chat/meet/${call.link_code}`; if (navigator.share) navigator.share({ url, text: `Join my Ji Chat call` }).catch(() => { }); else { copyText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
 
   if (err) return <div className="tc-call"><div className="tc-call-msg"><Icon name="alert" size={36} /><b>{err}</b><Link to="/chat" className="btn btn-primary">Back to Ji Chat</Link></div></div>;
   const others = (call?.people || []).filter((p) => !p.me), alone = !others.length, n = others.length + 1;

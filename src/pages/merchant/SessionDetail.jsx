@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import EventTools from './EventTools.jsx';
 import EventsPlus from './EventsPlus.jsx';
-import { api, kes, fmtTime } from '../../api.js';
+import { copyText, api, kes, fmtTime } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Alert, Btn, Empty, LinkBtn, Page, Stat, StatusPill, useAsync } from '../../components/ui.jsx';
 
@@ -133,7 +133,7 @@ function PresaleLink({ id }) {
       <b>Online ticket sale is ON</b>
       <span className="muted small">Share this link on WhatsApp, Facebook or posters. Buyers pay with M-Pesa and their tickets go to their Jamii QR; scan them at the gate with Gate check.</span>
       <code className="code-block">{url}</code>
-      <button className="btn btn-ghost" onClick={() => navigator.clipboard?.writeText(url).then(() => setDone(true)).catch(() => {})}>{done ? 'Copied' : 'Copy link'}</button>
+      <button className="btn btn-ghost" onClick={() => copyText(url).then(() => setDone(true)).catch(() => {})}>{done ? 'Copied' : 'Copy link'}</button>
     </div>
   );
 }

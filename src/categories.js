@@ -28,7 +28,7 @@ export const TOOLS = {
   integrations: { to: '/merchant/integrations', icon: 'settings', tone: 'slate', label: 'Integrations', sub: 'API & webhooks to your system', owner: true },
   reviews: { to: '/merchant/reviews', icon: 'eye', tone: 'amber', label: 'Reviews', sub: 'Ratings & complaints' },
   staff: { to: '/merchant/team', icon: 'users', tone: 'blue', label: 'Staff & roles', sub: 'Add by Gmail, roles, pause', manage: true },
-  mail: { to: '/chat/mail?biz=1', icon: 'mail', tone: 'orange', label: 'Ji Mail', sub: 'Email for the whole team' },
+  mail: { to: '/chat/mail?biz=1', icon: 'mail', tone: 'orange', label: 'Chat Mail', sub: 'Email for the whole team' },
   // v14
   team: { to: '/merchant/team', icon: 'users', tone: 'blue', label: 'Staff & roles', sub: 'Add by Gmail, roles, pause', manage: true },
   enforce: { to: '/county/enforce', icon: 'shield', tone: 'orange', label: 'Check a vehicle', sub: 'Paid or not, in seconds' },

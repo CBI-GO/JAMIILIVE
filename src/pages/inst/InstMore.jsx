@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, fmtDate, fmtDay } from '../../api.js';
+import { copyText, api, fmtDate, fmtDay } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
 import { Alert, Btn, Page, feedback, useAsync } from '../../components/ui.jsx';
 import QrScanner from '../../components/QrScanner.jsx';
@@ -106,7 +106,7 @@ export function Admissions() {
   return (
     <Page title="Admissions" subtitle="Online applications from parents" back="/inst">
       {link && <section className="inst-sec"><h3><Icon name="link" size={18} /> Your application link</h3><span className="small mono">{link}</span>
-        <button type="button" className="btn btn-small" onClick={() => { navigator.clipboard?.writeText(link); feedback(true); }}>Copy link</button></section>}
+        <button type="button" className="btn btn-small" onClick={() => { copyText(link); feedback(true); }}>Copy link</button></section>}
       {(d.data?.items || []).map((a) => (
         <section key={a.id} className={`inst-sec adm ${a.status}`}>
           <div className="row-between"><b>{a.data.name}</b><span className={`pill ${a.status === 'admitted' ? 'ok' : a.status === 'declined' ? 'bad' : 'warn'}`}>{a.status}</span></div>

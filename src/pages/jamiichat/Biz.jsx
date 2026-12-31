@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../api.js';
+import { copyText, api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { Page } from '../../components/ui.jsx';
@@ -43,7 +43,7 @@ export function BizChatSettings() {
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return (
     <Page title="Chat settings" subtitle="Ji Chat Business" back="/merchant/chat">
-      {link && <section className="card stack"><b>Your chat link</b><span className="small muted">Put it on your poster, receipts and social pages. Customers tap it and chat with you in Ji Chat.</span><div className="tc-invite"><Icon name="link" /><span className="grow small">{link}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => { if (navigator.share) navigator.share({ url: link }).catch(() => { }); else navigator.clipboard?.writeText(link); }}>Share</button></div></section>}
+      {link && <section className="card stack"><b>Your chat link</b><span className="small muted">Put it on your poster, receipts and social pages. Customers tap it and chat with you in Ji Chat.</span><div className="tc-invite"><Icon name="link" /><span className="grow small">{link}</span><button type="button" className="btn btn-small btn-ghost" onClick={() => { if (navigator.share) navigator.share({ url: link }).catch(() => { }); else copyText(link); }}>Share</button></div></section>}
       <section className="card stack"><b>About the business</b><textarea rows={2} value={d.about} onChange={set('about')} maxLength={500} placeholder="What you sell, where you are" /></section>
       <section className="card stack"><b>Greeting</b><span className="small muted">Sent by itself when a customer chats with you for the first time.</span><textarea rows={2} value={d.greeting} onChange={set('greeting')} maxLength={1000} placeholder="Karibu! How can we help you today?" /></section>
       <section className="card stack"><b>Away message</b><textarea rows={2} value={d.away} onChange={set('away')} maxLength={1000} placeholder="We are closed now. We open at 8 am and will answer you then." />

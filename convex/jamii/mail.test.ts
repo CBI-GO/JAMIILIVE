@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** Ji Mail: who gets an address, writing inside Jamii, taking back, rules, teams, limits. The mail host itself is not used here. */
+/** Chat Mail: who gets an address, writing inside Jamii, taking back, rules, teams, limits. The mail host itself is not used here. */
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../_generated/api";
@@ -24,7 +24,7 @@ async function business(t: T, owner: string, approved = true) {
   return t.run(async (ctx) => { const m = await ctx.db.insert("ttMerchants", { ownerId: owner, name: "Mama Mboga", kind: "shop", verified: approved, status: "active", country: "KE", currency: "KES", settlementMode: "WAAS", kycStatus: approved ? "approved" : "none", feePercent: 1 } as never); await ctx.db.insert("ttMerchantMembers", { merchantId: m, userId: owner as never, role: "owner", status: "active" }); return m; });
 }
 
-describe("Ji Mail", () => {
+describe("Chat Mail", () => {
   test("only a verified person gets one address; kept names and taken names are refused", async () => {
     const t = convexTest(schema, modules), mary = await person(t, 1, "MARY WANJIKU"), john = await person(t, 2, "JOHN OTIENO", false), ann = await person(t, 3, "ANN AKINYI");
     expect((await ask(t, "GET /mail/me", mary)).ideas[0]).toBe("mary.wanjiku");

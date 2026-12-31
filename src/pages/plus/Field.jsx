@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { api, randomKey } from '../../api.js';
+import { copyText, api, randomKey } from '../../api.js';
 import { Alert, Btn, Field, Page, downloadCsv, useAsync, useDraft, DraftBar } from '../../components/ui.jsx';
 import { Sheet } from '../../components/Engage.jsx';
 import { Chip, State, Tabs, confirmDo, day, useSave, when, words } from './kit.jsx';
@@ -232,7 +232,7 @@ export function EventInvites() {
         {links.length > 0 && <section className="card stack"><b>Send each guest their own link (shown only now)</b>{links.map((l) => <div key={l.id} className="row wrap" style={{ alignItems: 'center' }}><span className="grow small"><b>{l.name}</b> · {l.url}</span>
           <a className="btn btn-small btn-primary" href={`https://wa.me/?text=${encodeURIComponent(shareText(l))}`} target="_blank" rel="noreferrer noopener">WhatsApp</a>
           <a className="btn btn-small btn-ghost" href={`sms:?&body=${encodeURIComponent(shareText(l))}`}>SMS</a>
-          <button type="button" className="btn btn-small btn-ghost" onClick={() => navigator.clipboard?.writeText(shareText(l))}>Copy</button></div>)}</section>}
+          <button type="button" className="btn btn-small btn-ghost" onClick={() => copyText(shareText(l))}>Copy</button></div>)}</section>}
         <div className="row wrap">
           <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Show"><option value="">Everyone</option>{['yes', 'maybe', 'no', 'pending'].map((k) => <option key={k} value={k}>{words(k)}</option>)}{Object.keys(d.data.categories).map((c) => <option key={c} value={c}>{c}</option>)}</select>
           <button type="button" className="btn btn-ghost btn-small" disabled={!shown.length} onClick={() => downloadCsv('guest-list', [['Name', (x) => x.name], ['Phone', (x) => x.phone ?? ''], ['Category', (x) => x.category], ['Seat', (x) => x.seat ?? ''], ['Answer', (x) => x.rsvp], ['Extra guests', (x) => x.guests], ['Note', (x) => x.note ?? '']], shown)}>Export (Excel)</button>

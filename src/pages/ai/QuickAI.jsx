@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api } from '../../api.js';
+import { copyText, api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { askSignIn } from '../../components/SignIn.jsx';
@@ -139,7 +139,7 @@ function Bubble({ m, onAsk, onGo }) {
       {m.attachments?.map((a, i) => <Made key={i} a={a} onGo={onGo} />)}
       {m.actions?.map((a, i) => <Action key={i} a={a} onGo={onGo} />)}
       {m.sources?.length > 0 && <div className="qa-sources">{m.sources.slice(0, 6).map((s, i) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer"><b>{i + 1}</b>{s.title}</a>)}</div>}
-      <div className="qa-msg-acts"><button type="button" onClick={() => navigator.clipboard?.writeText(m.content)}><Icon name="copy" size={14} /> Copy</button><button type="button" onClick={() => onAsk('Say that more simply, in fewer words.')}><Icon name="reply" size={14} /> Simpler</button></div>
+      <div className="qa-msg-acts"><button type="button" onClick={() => copyText(m.content)}><Icon name="copy" size={14} /> Copy</button><button type="button" onClick={() => onAsk('Say that more simply, in fewer words.')}><Icon name="reply" size={14} /> Simpler</button></div>
     </div>
   );
 }

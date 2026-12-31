@@ -1,7 +1,7 @@
 /** One film or show: play, resume, download, My List, trailer, seasons and episodes, who holds the rights, report. */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../../api.js';
+import { copyText, api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { askSignIn } from '../../components/SignIn.jsx';
@@ -83,7 +83,7 @@ export default function NetiplayTitle() {
           <div className="np-icons">
             <button type="button" onClick={toggleList}><Icon name={t.listed ? 'check' : 'plus'} size={22} /><small>My List</small></button>
             {t.trailer && <button type="button" onClick={() => setTrailer((x) => !x)}><Icon name="video" size={22} /><small>{trailer ? 'Hide trailer' : 'Trailer'}</small></button>}
-            <button type="button" onClick={() => { const u = `${location.origin}/netiplay/t/${t.id}`; if (navigator.share) navigator.share({ title: t.title, url: u }).catch(() => {}); else navigator.clipboard?.writeText(u).then(() => say('Link copied')); }}><Icon name="share" size={22} /><small>Share</small></button>
+            <button type="button" onClick={() => { const u = `${location.origin}/netiplay/t/${t.id}`; if (navigator.share) navigator.share({ title: t.title, url: u }).catch(() => {}); else copyText(u).then(() => say('Link copied')); }}><Icon name="share" size={22} /><small>Share</small></button>
             <button type="button" onClick={() => setReport(true)}><Icon name="flag" size={22} /><small>Report</small></button>
           </div>
           <p className="np-syn">{t.synopsis}</p>

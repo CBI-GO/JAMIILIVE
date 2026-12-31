@@ -1,8 +1,8 @@
 "use node";
 /**
- * The post office: Ji Mail's one mailbox at the mail host (HostAfrica).
+ * The post office: Chat Mail's one mailbox at the mail host (HostAfrica).
  *   out: SMTP, each mail from the person's own address   ·   in: IMAP. Everything for the domain lands in that one mailbox;
- *   we put it in the right Ji Mail box, and then remove it from the host. Mail for a name that does not exist stays at the host.
+ *   we put it in the right Chat Mail box, and then remove it from the host. Mail for a name that does not exist stays at the host.
  */
 import * as nodemailer from "nodemailer";
 import { ImapFlow } from "imapflow";
@@ -34,13 +34,13 @@ export const send = internalAction({
       const attachments = []; for (const f of m.files) { const b = await ctx.storage.get(f.storageId); if (!b) throw Object.assign(new Error("file"), { responseCode: 550, response: `the file ${f.name} is gone` }); attachments.push({ filename: f.name, contentType: f.mime, content: Buffer.from(await b.arrayBuffer()) }); }
       const r = await post().sendMail({ from: full(m.from), to: m.to.map(full), cc: m.cc.map(full), envelope: { from: m.from.address, to: m.out }, subject: m.subject, text: m.text, html: m.html ? `<div dir="auto" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">${m.html}</div>` : undefined, messageId: m.messageId, inReplyTo: m.inReplyTo, references: m.refs, attachments });
       refused = (r.rejected ?? []).map((x: string | { address: string }) => (typeof x === "string" ? x : x.address));
-    } catch (e) { console.warn("ji mail send", (e as { code?: string }).code); await ctx.runMutation(D.sent, { id, ...plain(e) }); return null; }
+    } catch (e) { console.warn("chat mail send", (e as { code?: string }).code); await ctx.runMutation(D.sent, { id, ...plain(e) }); return null; }
     await ctx.runMutation(D.sent, { id, refused }); return null;
   },
 });
 export const auto = internalAction({
   args: { from: v.object({ name: v.optional(v.string()), address: v.string() }), to: v.string(), subject: v.string(), text: v.string(), inReplyTo: v.optional(v.string()) }, returns: v.null(),
-  handler: async (_ctx, a) => { try { await post().sendMail({ from: full(a.from), to: a.to, envelope: { from: a.from.address, to: [a.to] }, subject: a.subject, text: a.text, inReplyTo: a.inReplyTo, references: a.inReplyTo, headers: { "Auto-Submitted": "auto-replied", Precedence: "bulk" } }); } catch (e) { console.warn("ji mail auto", (e as { code?: string }).code); } return null; },
+  handler: async (_ctx, a) => { try { await post().sendMail({ from: full(a.from), to: a.to, envelope: { from: a.from.address, to: [a.to] }, subject: a.subject, text: a.text, inReplyTo: a.inReplyTo, references: a.inReplyTo, headers: { "Auto-Submitted": "auto-replied", Precedence: "bulk" } }); } catch (e) { console.warn("chat mail auto", (e as { code?: string }).code); } return null; },
 });
 
 const flat = (l?: Address[] | Address): Who[] => (Array.isArray(l) ? l : l ? [l] : []).flatMap((a) => (a.group ? a.group : a.address ? [a] : [])).filter((a) => a.address).map((a) => ({ address: a.address!.toLowerCase().slice(0, 250), ...(a.name ? { name: a.name.replace(/[\r\n]/g, " ").slice(0, 120) } : {}) })).slice(0, 200);
@@ -58,7 +58,7 @@ async function takeIn(ctx: ActionCtx, raw: Uint8Array): Promise<boolean> {
   const spam = liar || dmarc || head("x-spam-flag").some((x) => /yes/i.test(x)) || head("x-spam-status").some((x) => /^yes/i.test(x)) || /^\s*\*{3,}spam\*{3,}/i.test(p.subject ?? ""), link = head("list-unsubscribe").join(" ").match(/https:\/\/[^\s<>]+/)?.[0];
   const sentAt = Date.parse(p.date ?? ""), at2 = Number.isFinite(sentAt) && sentAt < Date.now() + 60_000 && sentAt > Date.now() - 30 * 86_400_000 ? sentAt : Date.now();
   await ctx.runMutation(D.incoming, { boxes, from, to, cc, replyTo: flat(p.replyTo)[0]?.address, subject: (p.subject ?? "").replace(/[\r\n]+/g, " ").slice(0, 500), text: (p.text?.trim() || toText(html ?? "")).slice(0, 200_000), html: big ? undefined : html, htmlFile, at: at2, size: raw.byteLength, messageId: p.messageId?.slice(0, 500), inReplyTo: p.inReplyTo?.trim().split(/\s+/)[0]?.slice(0, 500), refs: p.references?.replace(/\s+/g, " ").slice(-3000), spam, auto: head("auto-submitted").some((x) => !/^no\b/i.test(x)) || head("precedence").some((x) => /bulk|junk|list|auto/i.test(x)),
-    doubt: liar ? `It says it is from @${domain()}, but it did not come from Ji Mail` : dmarc || spf ? "The sender could not be checked. It may be somebody else." : undefined, unsubscribe: link, files });
+    doubt: liar ? `It says it is from @${domain()}, but it did not come from Chat Mail` : dmarc || spf ? "The sender could not be checked. It may be somebody else." : undefined, unsubscribe: link, files });
   return true;
 }
 
@@ -76,7 +76,7 @@ export const fetchNew = internalAction({
           if (Date.now() > until) { more = true; break; }
           const m = await c.fetchOne(String(id), { source: true }, { uid: true });
           let kept = false; if (m && m.source) try { kept = await takeIn(ctx, new Uint8Array(m.source)); } catch (e) {
-            console.error("ji mail: a mail could not be saved", id, e instanceof Error ? e.message : "");
+            console.error("chat mail: a mail could not be saved", id, e instanceof Error ? e.message : "");
             if (s.stuck !== id || s.stuckTries < 5) { stuck = id; break; } // try it again next minute; after five times go on, and it stays at the host
           }
           if (kept) await c.messageDelete(String(id), { uid: true }); uid = id;

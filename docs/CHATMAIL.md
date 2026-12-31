@@ -1,12 +1,14 @@
-# Ji Mail: how to connect it
+# Chat Mail: how to connect it
 
-Ji Mail gives every verified person one address (`name@jiichat.com`) and every checked business up to ten.
-Everything is built. Until the steps below are done, mail between Ji Mail addresses works, and mail to and from Gmail and others waits.
+Chat Mail gives every verified person one address (`name@jiichat.com`) and every checked business up to ten.
+Everything is built. Until the steps below are done, mail between Chat Mail addresses works, and mail to and from Gmail and others waits.
+
+![Chat Mail](screenshots/chat-mail.png)
 
 ## How it works
 
 - **One mailbox at HostAfrica receives everything.** You do not make a mailbox for each person there.
-- Every minute Jamii reads that mailbox, puts each mail in the right person's Ji Mail in Convex, and then removes it from the host. So the host never fills up.
+- Every minute Jamii reads that mailbox, puts each mail in the right person's Chat Mail in Convex, and then removes it from the host. So the host never fills up.
 - Mail for a name that nobody has stays at the host. Look there sometimes and delete it.
 - Sending goes through the same mailbox, from the person's own address.
 
@@ -34,7 +36,7 @@ Production deployment → Settings → Environment Variables. Never put these in
 | `MAIL_DOMAIN` | only if the domain is not `jiichat.com` |
 | `MAIL_SMTP_PORT`, `MAIL_IMAP_PORT` | only if they are not 465 and 993 |
 
-Then open **Owner → Ji Mail → Test the connection**, and send one mail to a Gmail address and answer it.
+Then open **Owner → Chat Mail → Test the connection**, and send one mail to a Gmail address and answer it.
 
 ## "Unlimited"
 

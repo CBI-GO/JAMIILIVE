@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, kes } from '../api.js';
+import { copyText, api, kes } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import { Alert, Btn, Page, feedback, useAsync } from '../components/ui.jsx';
 import { PlacePicker, MiniMap } from '../components/PlacePicker.jsx';
@@ -76,7 +76,7 @@ function ShareTrip({ ride }) {
       const r = await api(`/rides/${ride.id}/share`, { method: 'POST', body: { sms } }); setUrl(r.url);
       if (sms) setMsg(r.sent ? `Sent to ${r.sent} trusted ${r.sent > 1 ? 'people' : 'person'}.` : 'Add trusted people in Parcels → Trusted people first.');
       else if (navigator.share) await navigator.share({ title: 'Follow my Jamii trip', text: `I'm on a Jamii ${ride.kindLabel} to ${ride.to.label}. Follow my trip:`, url: r.url }).catch(() => {});
-      else { await navigator.clipboard?.writeText(r.url).catch(() => {}); setMsg('Link copied — paste it in a message.'); }
+      else { await copyText(r.url).catch(() => {}); setMsg('Link copied — paste it in a message.'); }
     } catch (e) { setMsg(e.message); } finally { setBusy(false); }
   };
   return <section className="share-trip"><Icon name="navigation" size={18} /><div className="grow"><b>Share my trip</b><small>{url ? url.replace(/^https?:\/\//, '') : 'Family can follow your driver, plate and route — no app needed'}</small>{msg && <small className="ok-text">{msg}</small>}</div>

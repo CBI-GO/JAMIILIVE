@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { api } from '../../api.js';
+import { copyText, api } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
 import { Alert, Btn, Field, Page, useAsync } from '../../components/ui.jsx';
 import { Sheet } from '../../components/Engage.jsx';
@@ -109,7 +109,7 @@ function FileSheet({ id, folders, onClose, onChanged, onNewVersion }) {
           <b>Sharing</b>
           <form className="row wrap" onSubmit={share}><input className="input grow" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Share with a phone number" aria-label="Phone number" /><label className="row small"><input type="checkbox" checked={edit} onChange={(e) => setEdit(e.target.checked)} /> Can add versions</label><Btn type="submit" className="btn-small" loading={s.busy === 'sh'} disabled={phone.replace(/\D/g, '').length < 9}>Share</Btn></form>
           <Btn variant="ghost" className="btn-small" loading={s.busy === 'ln'} onClick={makeLink}>Make a download link (30 days)</Btn>
-          {link && <div className="row"><input className="input grow" readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Download link" /><button type="button" className="btn btn-small btn-primary" onClick={() => navigator.clipboard?.writeText(link)}>Copy</button></div>}
+          {link && <div className="row"><input className="input grow" readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Download link" /><button type="button" className="btn btn-small btn-primary" onClick={() => copyText(link)}>Copy</button></div>}
           {d.data.shares.map((sh) => <div key={sh.id} className="row small" style={{ alignItems: 'center' }}><span className="grow">{sh.link ? 'Link' : sh.to}{sh.can_edit ? ' · can edit' : ''}{sh.expires_at ? ` · until ${when(sh.expires_at)}` : ''}</span>{sh.revoked ? <span className="muted">Turned off</span> : <Btn variant="ghost" className="btn-small" loading={s.busy === sh.id} onClick={() => act(sh.id, () => api(`/cloud/shares/${sh.id}`, { method: 'DELETE' }), 'Access removed')}>Turn off</Btn>}</div>)}
         </>}
         {owner && <div className="row wrap" style={{ marginTop: 6 }}>

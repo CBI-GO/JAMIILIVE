@@ -263,6 +263,17 @@ async function sendMedia(file, onProgress) {
   return { url: j.url, type: j.type || kind, mime: j.mime || type, size: j.size || file.size, name: file.name };
 }
 
+/** Copy words. Also works on old phones and where the browser refuses the clipboard. Says so on the screen. */
+export async function copyText(text) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch { /* told below */ } t.remove();
+  }
+  const n = document.createElement('div'); n.className = 'copy-say'; n.setAttribute('role', 'status'); n.textContent = ok ? 'Copied' : `Copy this: ${text}`; document.body.append(n); setTimeout(() => n.remove(), ok ? 1800 : 9000);
+  return ok;
+}
+
 /** Any file, straight to storage: { storageId, name, mime, size }. Used for the files of an email. */
 export async function uploadRaw(file, onProgress) {
   const { url } = await api('/media/upload-url', { method: 'POST' }), type = file.type || 'application/octet-stream';

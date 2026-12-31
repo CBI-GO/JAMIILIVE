@@ -6,7 +6,7 @@ import GoogleSignIn from '../../components/GoogleSignIn.jsx';
 import { googlePass } from '../../googleAuth.js';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, tokenStore } from '../../api.js';
+import { copyText, api, tokenStore } from '../../api.js';
 import { Alert, Btn, Field, Page, useAsync } from '../../components/ui.jsx';
 import { Tabs, useSave, when } from './kit.jsx';
 import { inApp } from '../../appmode.jsx';
@@ -17,7 +17,7 @@ export function RecoveryCard() {
   useEffect(() => { if (!st.loading && location.hash === '#recovery') document.getElementById('recovery')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [st.loading]);
   const [pin, setPin] = useState(''), [codes, setCodes] = useState(null), [ask, setAsk] = useState(false), s = useSave();
   const make = (e) => { e.preventDefault(); s.run('make', async () => { const r = await api('/auth/recovery/codes', { method: 'POST', body: { pin } }); setCodes(r.codes); setPin(''); setAsk(false); st.reload(); }); };
-  const copy = () => navigator.clipboard?.writeText(codes.join('\n')).catch(() => { });
+  const copy = () => copyText(codes.join('\n')).catch(() => { });
   const printCodes = () => {
     const w = window.open('', '_blank', 'width=480,height=640'); if (!w) return;
     w.document.write(`<title>Jamii recovery codes</title><body style="font-family:monospace;padding:24px"><h2>Jamii recovery codes</h2><p>Each code works once. Keep this paper away from your phone.</p><ol>${codes.map((c) => `<li style="font-size:20px;margin:6px 0">${c}</li>`).join('')}</ol><p>Made ${new Date().toLocaleString('en-KE')}</p></body>`);

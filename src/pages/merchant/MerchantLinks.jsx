@@ -1,6 +1,6 @@
 import { WaButton } from '../../components/Engage.jsx';
 import { useState } from 'react';
-import { api, kes, fmtDate } from '../../api.js';
+import { copyText, api, kes, fmtDate } from '../../api.js';
 import { Alert, Btn, Field, Page, useAsync } from '../../components/ui.jsx';
 
 /** Payment links: send a "pay here" link for deliveries, deposits, bookings. */
@@ -18,7 +18,7 @@ export default function MerchantLinks() {
     } catch (e2) { setMsg({ err: e2.message }); } finally { setBusy(false); }
   };
   const cancel = async (id) => { await api(`/merchant/tools/links/${id}/cancel`, { method: 'POST' }); d.reload(); };
-  const copy = (u) => navigator.clipboard?.writeText(u).catch(() => {});
+  const copy = (u) => copyText(u).catch(() => {});
   return (
     <Page title="Payment links" back="/merchant">
       <form className="card stack" onSubmit={create}>

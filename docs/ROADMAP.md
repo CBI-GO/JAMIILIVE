@@ -15,7 +15,7 @@ How this was checked: every fixed page was opened on a phone screen as a member 
 6. **Database backups.** No backup is set up in the code; switch on Convex backups.
 7. ~~Error alerts~~ **Done.** When a screen breaks or the server fails, the owner gets a notice and it is listed in Owner, Error alerts. Jobs that run on a timer are not covered yet.
 8. **Kiswahili.** The common words are on every screen; long texts are still English. A native speaker has not checked it.
-9. **Ji Mail** needs the domain and the mail host: [JIMAIL.md](JIMAIL.md).
+9. **Chat Mail** needs the domain and the mail host: [CHATMAIL.md](CHATMAIL.md).
 10. **Android and iPhone apps.** Jamii is a website that can be installed. Calls cannot ring properly on a locked phone without real apps.
 
 ## 2. People (roles)
@@ -84,7 +84,7 @@ Rules for all of them, old and new:
 ## 5. Order of work
 
 1. **Safe to open**: section 1. The report button everywhere, the moderator role and error alerts are done.
-2. ~~Easy to find and share~~ **Done**: pictures on shared links, pages for Google, Kiswahili. Ji Mail is built and waits for its host.
+2. ~~Easy to find and share~~ **Done**: pictures on shared links, pages for Google, Kiswahili. Chat Mail is built and waits for its host.
 3. **Daily money**: airtime, bank withdrawal, chama and SACCO member page, rent.
 4. **New earners**: creator tips, fundi booking, loads for trucks.
 5. **Health and learning**: patient page, online lessons.

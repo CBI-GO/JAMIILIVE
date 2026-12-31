@@ -62,7 +62,7 @@ export const decideName = internalMutation({
   handler: async (ctx, a) => {
     const id = ctx.db.normalizeId("ttUsers", a.id), u = id ? await ctx.db.get("ttUsers", id) : null; if (!u || u.nameStatus !== "typed") throw fail(404, "Not found", "NOT_FOUND");
     if (a.ok) { const name = realName(a.name); if (!name) throw fail(400, "Type the full name as on the ID", "VALIDATION"); await ctx.db.patch("ttUsers", u._id, { nameStatus: "approved", verifiedName: name, verifiedAt: nowIso(), name: u.username ?? name }); } else await ctx.db.patch("ttUsers", u._id, { nameStatus: "rejected" });
-    if (a.ok) await ctx.db.insert("ttNotices", { userId: u._id, title: "Choose your own email address", body: "You are verified, so you can have one free Ji Mail address. Choose it before somebody else takes it.", link: "/chat/mail" });
+    if (a.ok) await ctx.db.insert("ttNotices", { userId: u._id, title: "Choose your own email address", body: "You are verified, so you can have one free Chat Mail address. Choose it before somebody else takes it.", link: "/chat/mail" });
     await ctx.db.insert("ttNotices", { userId: u._id, title: a.ok ? "Your name is verified" : "We could not verify your name", body: a.ok ? undefined : "Call Jamii support with your ID.", link: "/settings" });
     await ctx.db.insert("ttAudit", { userId: a.adminId, action: a.ok ? "name.approve" : "name.reject", entity: "user", entityId: u._id });
     return { ok: true };

@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, kes } from '../api.js';
+import { copyText, api, kes } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import { Alert, Btn, Page, feedback, useAsync } from '../components/ui.jsx';
 import { MiniMap, PlacePicker } from '../components/PlacePicker.jsx';
@@ -104,7 +104,7 @@ function InviteDrivers() {
   const share = async () => {
     const text = `Drive with Jamii and get paid straight to your Jamii Wallet. Use my invite code ${r.code} when you register: ${r.link}`;
     if (navigator.share) await navigator.share({ title: 'Drive with Jamii', text }).catch(() => {});
-    else { await navigator.clipboard?.writeText(text).catch(() => {}); setMsg('Copied — send it on WhatsApp.'); }
+    else { await copyText(text).catch(() => {}); setMsg('Copied — send it on WhatsApp.'); }
   };
   return <section className="invite-card"><div className="grow"><b>Invite drivers, earn KES 300</b><small>Paid when they finish 10 trips. Riders you invite earn you KES {r.reward} after their first trip or payment.</small>
     <span className="invite-code">{r.code}</span><small className="muted">{r.invited} invited · {r.joined} qualified · KES {Number(r.due) + Number(r.paid)} earned</small>{msg && <small className="ok-text">{msg}</small>}</div>

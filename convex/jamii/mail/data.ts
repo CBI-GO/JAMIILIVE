@@ -1,4 +1,4 @@
-/** Ji Mail: everything the screens call, and the timed jobs. Sending and fetching over the internet is in host.ts. */
+/** Chat Mail: everything the screens call, and the timed jobs. Sending and fetching over the internet is in host.ts. */
 import { v } from "convex/values";
 import { z } from "zod";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -101,14 +101,14 @@ export const handlers: Handlers = {
       kind = "business"; merchantId = m._id; main = !first; name = m.name;
     } else {
       if (!r.user.verifiedAt) throw fail(403, "Verify your name with your ID first. Then you can choose your address.", "NOT_VERIFIED");
-      if ((await ctx.db.query("ttMailBoxes").withIndex("by_ownerId", (q) => q.eq("ownerId", r.userId)).take(60)).some((x) => x.kind === "person")) throw fail(400, "You already have a Ji Mail address", "HAVE");
+      if ((await ctx.db.query("ttMailBoxes").withIndex("by_ownerId", (q) => q.eq("ownerId", r.userId)).take(60)).some((x) => x.kind === "person")) throw fail(400, "You already have a Chat Mail address", "HAVE");
     }
     // the first part is checked for kept names; what comes after a business's own name is free (mamamboga.sales)
     const why = await B.nameProblem(ctx, b.name); if (why) throw fail(400, why, "NAME");
     const id = await ctx.db.insert("ttMailBoxes", { address: `${b.name}@${B.domain()}`, name: (b.show || name).replace(/[\r\n<>"]/g, ""), kind, ownerId: r.userId, merchantId, main, status: "on", labels: kind === "business" ? ["Orders", "Invoices", "Complaints"] : ["Family", "Work", "Bills"], blocked: [], rules: [], templates: kind === "business" ? [{ name: "Thank you for your order", text: "Hello,\n\nThank you for your order. We are preparing it and will tell you when it leaves.\n\nKind regards," }, { name: "Quotation", subject: "Your quotation", text: "Hello,\n\nHere is the quotation you asked for. It is valid for 14 days.\n\nKind regards," }] : [], bytes: 0 });
     const box = (await ctx.db.get("ttMailBoxes", id))!;
-    await B.put(ctx, box, { folder: "inbox", from: { name: "Ji Mail", address: `hello@${B.domain()}` }, to: [{ name: box.name, address: box.address }], subject: "Your Ji Mail address is ready", at: Date.now(), size: 0, read: false, inside: true, verified: true,
-      text: `Hello ${box.name},\n\n${box.address} is yours. Nobody else can take it.\n\nWhat you can do here:\n• Write to any email address, and get answers here in Ji Chat\n• Take an email back for a few seconds after you press Send, or send it later\n• Put labels on emails, and let rules sort them for you\n• Set a signature and an away answer\n${kind === "business" ? "• Add more addresses (sales, orders, accounts) and share them with your team\n• Give an email to a team member and leave notes that the customer never sees\n• Keep ready answers as templates\n" : ""}\nJamii never asks for your PIN by email. If somebody does, report it.\n\nJi Mail` });
+    await B.put(ctx, box, { folder: "inbox", from: { name: "Chat Mail", address: `hello@${B.domain()}` }, to: [{ name: box.name, address: box.address }], subject: "Your Chat Mail address is ready", at: Date.now(), size: 0, read: false, inside: true, verified: true,
+      text: `Hello ${box.name},\n\n${box.address} is yours. Nobody else can take it.\n\nWhat you can do here:\n• Write to any email address, and get answers here in Ji Chat\n• Take an email back for a few seconds after you press Send, or send it later\n• Put labels on emails, and let rules sort them for you\n• Set a signature and an away answer\n${kind === "business" ? "• Add more addresses (sales, orders, accounts) and share them with your team\n• Give an email to a team member and leave notes that the customer never sees\n• Keep ready answers as templates\n" : ""}\nJamii never asks for your PIN by email. If somebody does, report it.\n\nChat Mail` });
     return created({ id, address: box.address });
   }),
   "PATCH /mail/boxes/:id": write("user", async (ctx, r) => {
@@ -202,7 +202,7 @@ export const handlers: Handlers = {
   "POST /mail/send": write("user", async (ctx, r) => {
     const b = r.body(COMPOSE); await mayPublish(ctx, r.userId);
     const to = everyone(b); if (!to.length) throw fail(400, "Who is it for? Add an email address.", "NO_TO"); if (!b.subject.trim() && !B.toText(b.html) && !b.files.length) throw fail(400, "The email is empty", "EMPTY");
-    const out = to.filter((x) => !B.isOurs(x.address)); if (out.length && !B.hostReady()) throw fail(503, `Ji Mail can write to @${B.domain()} addresses now. Other addresses (${out[0].address}) work as soon as Jamii connects its mail host. Your email is kept in Drafts.`, "NOT_CONNECTED");
+    const out = to.filter((x) => !B.isOurs(x.address)); if (out.length && !B.hostReady()) throw fail(503, `Chat Mail can write to @${B.domain()} addresses now. Other addresses (${out[0].address}) work as soon as Jamii connects its mail host. Your email is kept in Drafts.`, "NOT_CONNECTED");
     for (const x of to) if (B.isOurs(x.address)) { const their = await ctx.db.query("ttMailBoxes").withIndex("by_address", (q) => q.eq("address", x.address)).first(); if (their?.status !== "on") throw fail(400, `There is no ${x.address}. Check how it is written.`, "NO_ADDRESS"); }
     const { box } = await B.boxOf(ctx, b.boxId, r.userId), max = B.DAY[box.kind as "person"] ?? 100, used = box.day === today() ? box.sentToday ?? 0 : 0; if (used + to.length > max) throw fail(429, `This address can send to ${max} people a day. ${Math.max(0, max - used)} left today.`, "DAY_LIMIT");
     if (b.sendAt && (b.sendAt < Date.now() + 60_000 || b.sendAt > Date.now() + 366 * 86_400_000)) throw fail(400, "Choose a time that is still to come", "VALIDATION");
@@ -256,7 +256,7 @@ export const claim = internalMutation({
     return { out, from: m.from, to: m.to, cc: m.cc ?? [], subject: m.subject, text: body?.text ?? "", html: body?.html ?? "", messageId, inReplyTo: m.inReplyTo, refs: m.refs, files: files.map((f) => ({ storageId: f.storageId, name: f.name, mime: f.mime })) };
   },
 });
-/** It went (or not). Ji Mail addresses get their copy here, without the internet. */
+/** It went (or not). Chat Mail addresses get their copy here, without the internet. */
 export const sent = internalMutation({
   args: { id: v.id("ttMailMessages"), error: v.optional(v.string()), again: v.optional(v.boolean()), refused: v.optional(v.array(v.string())) },
   returns: v.null(),

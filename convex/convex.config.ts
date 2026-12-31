@@ -14,7 +14,7 @@ const app = defineApp({
     OWNER_PHONE: v.optional(v.string()),
     OWNER_EMAILS: v.optional(v.string()), // Google emails that are Jamii admins, comma separated
     ADMIN_PHONES: v.optional(v.string()), // phones that get the admin role, after a WhatsApp code
-    // Ji Mail: name@jiichat.com. One mailbox at the mail host (HostAfrica) that receives everything for the domain.
+    // Chat Mail: name@jiichat.com. One mailbox at the mail host (HostAfrica) that receives everything for the domain.
     MAIL_DOMAIN: v.optional(v.string()), // jiichat.com unless you say otherwise
     MAIL_HOST: v.optional(v.string()), // mail.jiichat.com
     MAIL_USER: v.optional(v.string()), // the full address of that one mailbox

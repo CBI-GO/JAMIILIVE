@@ -1,4 +1,4 @@
-/** Ji Mail's addresses under /api/mail. */
+/** Chat Mail's addresses under /api/mail. */
 import { internal } from "../../_generated/api";
 import { routesFrom } from "../core/area";
 import { requireAdmin, type Routes } from "../kit";

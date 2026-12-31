@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, uploadMedia } from '../../api.js';
+import { copyText, api, uploadMedia } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { Sheet } from '../../components/Engage.jsx';
@@ -211,7 +211,7 @@ function AddGroup({ community, onClose }) {
   </Sheet>;
 }
 
-const share = (url, text) => { if (navigator.share) navigator.share({ url, text }).catch(() => { }); else { navigator.clipboard?.writeText(url); alert('Link copied'); } };
+const share = (url, text) => { if (navigator.share) navigator.share({ url, text }).catch(() => { }); else { copyText(url); alert('Link copied'); } };
 
 /** /chat/:id/info */
 export function ChatInfo() {
@@ -360,6 +360,6 @@ export function JoinChat() {
 /** /chat/with/:userId opens (or starts) a chat with a person from anywhere in Jamii; /chat/to-business?slug=… or ?id=… with a business. */
 export function ChatWith({ business = false }) {
   const { userId } = useParams(), [sp] = useSearchParams(), nav = useNavigate(), [err, setErr] = useState('');
-  useEffect(() => { api(business ? '/chat/business' : '/chat/direct', { method: 'POST', body: business ? (sp.get('slug') ? { slug: sp.get('slug') } : { merchantId: sp.get('id') }) : { userId } }).then((r) => nav(`/chat/${r.id}${sp.get('money') ? '?money=1' : ''}`, { replace: true })).catch((e) => setErr(e.message)); }, [userId, business]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (business && !sp.get('slug') && !sp.get('id')) { nav('/chat', { replace: true }); return; } api(business ? '/chat/business' : '/chat/direct', { method: 'POST', body: business ? (sp.get('slug') ? { slug: sp.get('slug') } : { merchantId: sp.get('id') }) : { userId } }).then((r) => nav(`/chat/${r.id}${sp.get('money') ? '?money=1' : ''}`, { replace: true })).catch((e) => setErr(e.message)); }, [userId, business]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Page title="Ji Chat" back={-1} icons={false}>{err ? <p className="bad-text">{err}</p> : <div className="tc-skel-list"><div /></div>}</Page>;
 }

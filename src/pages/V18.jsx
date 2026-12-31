@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, kes } from '../api.js';
+import { copyText, api, kes } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import { Alert, Btn, Empty, Page, feedback, useAsync } from '../components/ui.jsx';
 
@@ -17,7 +17,7 @@ const per = { daily: 'day', weekly: 'week', monthly: 'month' };
 const Skel = () => <div className="lv-skel"><div /><div /></div>;
 const share = async (title, text, url, setMsg) => {
   if (navigator.share) { await navigator.share({ title, text, url }).catch(() => {}); return; }
-  await navigator.clipboard?.writeText(url).catch(() => {}); setMsg?.('Link copied');
+  await copyText(url).catch(() => {}); setMsg?.('Link copied');
 };
 
 // ============================================================ INSURANCE & PENSION

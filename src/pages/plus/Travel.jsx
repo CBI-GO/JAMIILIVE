@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../../api.js';
+import { copyText, api } from '../../api.js';
 import { Alert, Btn, Field, Page, useAsync, useDraft, DraftBar } from '../../components/ui.jsx';
 import { Sheet } from '../../components/Engage.jsx';
 import { State, Tabs, confirmDo, day, newId, useSave, when } from './kit.jsx';
@@ -78,7 +78,7 @@ export function TripPlan() {
           <b>Share this plan</b>
           <span className="small muted">People with the link can see the steps (not your documents' details) without signing in. Turn a link off at any time.</span>
           <Btn variant="ghost" className="btn-small" loading={s.busy === 'share'} onClick={share}>Make a share link</Btn>
-          {link && <div className="row wrap"><input className="input grow" readOnly value={link} aria-label="Share link" onFocus={(e) => e.target.select()} /><button type="button" className="btn btn-small btn-primary" onClick={() => navigator.share ? navigator.share({ title: plan.title, url: link }).catch(() => { }) : navigator.clipboard?.writeText(link)}>Share</button></div>}
+          {link && <div className="row wrap"><input className="input grow" readOnly value={link} aria-label="Share link" onFocus={(e) => e.target.select()} /><button type="button" className="btn btn-small btn-primary" onClick={() => navigator.share ? navigator.share({ title: plan.title, url: link }).catch(() => { }) : copyText(link)}>Share</button></div>}
           {d.data.shares.map((sh) => <div key={sh.id} className="row small" style={{ alignItems: 'center' }}><span className="grow">{sh.label || 'Link'} · made {when(sh.created_at)} · opened {sh.opened} time{sh.opened === 1 ? '' : 's'}</span>{sh.revoked ? <span className="muted">Off</span> : <button type="button" className="btn btn-ghost btn-small" onClick={() => revoke(sh)}>Turn off</button>}</div>)}
         </section>
         <button type="button" className="btn btn-danger-soft btn-small" onClick={remove}>Delete this plan</button>

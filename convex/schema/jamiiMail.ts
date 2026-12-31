@@ -1,5 +1,5 @@
 /**
- * Ji Mail: real email inside Ji Chat, name@<MAIL_DOMAIN>. Mail is kept here for ever; the mail host only carries it.
+ * Chat Mail: real email inside Ji Chat, name@<MAIL_DOMAIN>. Mail is kept here for ever; the mail host only carries it.
  * Lists read ttMailMessages (small rows); the words of a mail are in ttMailBodies and its files in ttMailFiles.
  */
 import { defineTable } from "convex/server";
@@ -33,8 +33,8 @@ export const jamiiMailTables = {
     read: B, star: O(B), labels: O(v.array(S)), files: O(N), was: O(S), // the folder it was in before spam or trash
     sendAt: O(N), state: O(S), error: O(S), tries: O(N), // outbox: waiting | sending | failed
     snoozeUntil: O(N), trashedAt: O(N),
-    inside: O(B), // came from another Ji Mail address, so the sender is certain
-    verified: O(B), doubt: O(S), // why Ji Mail does not trust it
+    inside: O(B), // came from another Chat Mail address, so the sender is certain
+    verified: O(B), doubt: O(S), // why Chat Mail does not trust it
     unsubscribe: O(S), byUserId: O(U), assigneeId: O(U), replyOf: O(M),
   }).index("by_boxId_and_folder_and_at", ["boxId", "folder", "at"]).index("by_boxId_and_thread_and_at", ["boxId", "thread", "at"]).index("by_boxId_and_star_and_at", ["boxId", "star", "at"])
     .index("by_boxId_and_messageId", ["boxId", "messageId"]).index("by_boxId_and_folder_and_read", ["boxId", "folder", "read"]).index("by_state_and_sendAt", ["state", "sendAt"])

@@ -18567,3 +18567,4 @@ html.dark .invite-card {
   height: 1px;
   background: var(--line);
 }
+.copy-say { position: fixed; left: 50%; bottom: calc(96px + var(--safe-b)); z-index: 400; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 14px; background: #15213B; color: #fff; font: 600 14px var(--body); overflow-wrap: anywhere; user-select: all; transform: translateX(-50%); }

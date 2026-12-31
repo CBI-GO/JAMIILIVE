@@ -1,4 +1,4 @@
-/** Ji Mail: addresses, who may use them, and how a mail is put in a box. Used by data.ts and by the mail host (host.ts). */
+/** Chat Mail: addresses, who may use them, and how a mail is put in a box. Used by data.ts and by the mail host (host.ts). */
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { env } from "../../_generated/server";
@@ -16,7 +16,7 @@ export const DAY = { person: 100, business: 500 } as const, MAX_BOXES = 10, MAX_
 
 // ---------------- names ----------------
 const KEPT = new Set("hello welcome system service customer care admin administrator root postmaster hostmaster webmaster abuse security noreply no-reply no.reply mailer-daemon daemon mail email support help helpdesk info contact billing payments payment pay sales team staff office owner ceo legal privacy press careers jobs news api www ftp smtp imap pop test spam alert alerts notice notices verify verification account accounts login signin password bank".split(" "));
-const BRANDS = /jamii|jiichat|jichat|jimail|jipay|jitap|olefi|mpesa|m-pesa|safaricom|airtel|equity|kcb|cooperative|co-op|absa|stanbic|ncba|familybank|kra(?![a-z])|ntsa|ecitizen|huduma|police|google|gmail|whatsapp|facebook|paypal|visa|mastercard/;
+const BRANDS = /jamii|jiichat|jichat|jimail|chatmail|chat\.mail|jipay|jitap|olefi|mpesa|m-pesa|safaricom|airtel|equity|kcb|cooperative|co-op|absa|stanbic|ncba|familybank|kra(?![a-z])|ntsa|ecitizen|huduma|police|google|gmail|whatsapp|facebook|paypal|visa|mastercard/;
 export const tidyName = (v: string) => v.trim().toLowerCase().normalize("NFKD").replace(/[^a-z0-9._-]+/g, ".").replace(/[._-]{2,}/g, ".").replace(/^[._-]+|[._-]+$/g, "").slice(0, 30);
 /** Why this name cannot be taken, or null. */
 export async function nameProblem(ctx: QueryCtx, name: string): Promise<string | null> {
@@ -110,6 +110,6 @@ export async function arrive(ctx: MutationCtx, box: Box, a: Arriving) {
     await ctx.db.patch("ttMailContacts", c._id, { awaySentAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.jamii.mail.data.robot, { boxId: box._id, to: from, subject: box.awaySubject || `Re: ${plainSubject(m.subject)}`, text: box.awayText, inReplyTo: m.messageId });
   }
-  if (box.copyToGoogle && hostReady() && !robot) { const u = await ctx.db.get("ttUsers", box.ownerId); const g = u?.googleEmail ?? u?.email; if (g && !isOurs(g)) await ctx.scheduler.runAfter(0, internal.jamii.mail.data.robot, { boxId: box._id, to: g, subject: `Fwd: ${m.subject}`, text: `From: ${m.from.name ?? ""} <${from}>\n\n${m.text.slice(0, 20_000)}\n\nOpen it in Ji Mail to answer or to see its files.` }); }
+  if (box.copyToGoogle && hostReady() && !robot) { const u = await ctx.db.get("ttUsers", box.ownerId); const g = u?.googleEmail ?? u?.email; if (g && !isOurs(g)) await ctx.scheduler.runAfter(0, internal.jamii.mail.data.robot, { boxId: box._id, to: g, subject: `Fwd: ${m.subject}`, text: `From: ${m.from.name ?? ""} <${from}>\n\n${m.text.slice(0, 20_000)}\n\nOpen it in Chat Mail to answer or to see its files.` }); }
   return id;
 }

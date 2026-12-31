@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, kes, uploadMedia } from '../../api.js';
+import { copyText, api, kes, uploadMedia } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Icon from '../../components/Icon.jsx';
 import { goBack } from '../../components/ui.jsx';
@@ -264,7 +264,7 @@ function MsgMenu({ m, head, biz, onClose, onReply, onEdit, onChanged, onGone }) 
           {!info.read.length && !info.got.length && !info.waiting.length && <p className="small muted">Nobody else is in this chat yet.</p>}
         </div> : <div className="tc-acts">
           {head.can_post && <button type="button" onClick={onReply}><Icon name="reply" size={20} />Reply</button>}
-          {m.body && <button type="button" onClick={() => { navigator.clipboard?.writeText(m.body); onClose(); }}><Icon name="copy" size={20} />Copy</button>}
+          {m.body && <button type="button" onClick={() => { copyText(m.body); onClose(); }}><Icon name="copy" size={20} />Copy</button>}
           {!biz && !['money', 'call'].includes(m.kind) && !m.view_once && <button type="button" onClick={() => setMode('forward')}><Icon name="forward" size={20} />Forward</button>}
           {!biz && <button type="button" onClick={() => act(async () => { await api(`/chat/messages/${m.id}/star`, { method: 'POST', body: { on: !m.starred } }); onChanged({ ...m, starred: !m.starred }); onClose(); })}><Icon name="star" size={20} />{m.starred ? 'Unstar' : 'Star'}</button>}
           {!biz && <button type="button" onClick={() => setPick('pin')}><Icon name="pinOn" size={20} />{m.pinned ? 'Unpin' : 'Pin'}</button>}
