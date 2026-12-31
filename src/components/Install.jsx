@@ -79,7 +79,7 @@ const SMALL = 'tt_install_small';
 export function InstallFloat() {
   const i = useInstall(), { pathname } = useLocation(), [small, setSmall] = useState(() => { try { return localStorage.getItem(SMALL) === '1'; } catch { return false; } });
   const fold = (on) => { setSmall(on); try { localStorage.setItem(SMALL, on ? '1' : '0'); } catch { /* private mode */ } };
-  if (i.installed || /^\/(chat(\/.*)?$|netiplay\/watch|live\/(s|c|v|swipe)|embed|p\/|pay\/|admin|owner|scan|ai\/studio|login|my-home|accounts|cbi)/.test(pathname)) return i.help || null;
+  if (i.installed || /^\/(chat(\/.*)?$|netiplay\/watch|live\/(s|c|v|swipe)|embed|p\/|pay\/|admin|owner|scan|ai\/studio|login|my-home|accounts|sim|cbi)/.test(pathname)) return i.help || null;
   return <>{small ? <button type="button" className="inst-float small" onClick={() => { fold(false); i.install(); }} aria-label={`Install ${i.name}`}><Icon name="download" size={20} /></button>
     : <div className="inst-float" role="region" aria-label={`Install ${i.name}`}><button type="button" className="inst-go" onClick={i.install}><LogoMark size={28} /><span><b>Get the {i.name} app</b><small>Free, opens full screen</small></span><Icon name="download" size={18} /></button><button type="button" className="inst-min" onClick={() => fold(true)} aria-label="Make smaller"><Icon name="close" size={14} /></button></div>}{i.help}</>;
 }

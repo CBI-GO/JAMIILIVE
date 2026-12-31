@@ -159,7 +159,7 @@ export function Privacy() {
         <p>Jamii is the data controller for your Jamii account and the apps in the family. Businesses and schools you deal with are responsible for how they use the information they receive from you. This notice follows the Data Protection Act, 2019.</p>
       </S>
       <S t="What we collect">
-        <p>Your name, phone number, the email of your Google account, your ID number and ID photos if you ask for the verified tick, photo if you add one, your payments and receipts, orders, tickets, rides and deliveries, and — while you use rides, parcels or Drive — your location. Drivers also give licence, vehicle and plate details.</p>
+        <p>Your name, phone number, the email of your Google account, your ID number and ID photos if you ask for the verified tick (the photos are deleted when we answer; we keep your name and a hidden number like 1*****78; papers of a business are kept), photo if you add one, your payments and receipts, orders, tickets, rides and deliveries, and — while you use rides, parcels or Drive — your location. Drivers also give licence, vehicle and plate details.</p>
         <p><b>Ji Chat:</b> your messages and the files you send, the chats and groups you are in, reactions and votes, whether messages were delivered and read, when you were last online (you choose who sees it), your “about” line, the contacts you choose to check (only to find who is on Jamii; we do not keep your phone book), and call records (who, when, how long — not the sound or video).</p>
         <p><b>Devices:</b> the kind of browser and phone you use, and a push address if you switch notifications on.</p>
       </S>

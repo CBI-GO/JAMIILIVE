@@ -1,4 +1,5 @@
 /** Answers for the wallet area: bill prompts, money sent out, top-ups and wallet checks. */
+import { scrub } from "../core/papers";
 import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import type { MutationCtx } from "../../_generated/server";
@@ -110,6 +111,7 @@ export const onOnboarding = internalMutation({
     const id = ctx.db.normalizeId("ttUsers", a.refId);
     const u = id ? await ctx.db.get("ttUsers", id) : null;
     if (!u || u.waasRequestId !== a.requestId) return null;
+    await scrub(ctx, a.requestId);   // also when test mode answered by itself
     await ctx.db.patch("ttUsers", u._id, {
       walletKycStatus: a.approved ? "verified" : "rejected",
       ...(a.approved ? { verifiedAt: u.verifiedAt ?? nowIso(), verifiedName: u.verifiedName ?? u.name.toUpperCase(), waasStatus: "active", waasAccount: u.waasAccount ?? (a.accountNumber || undefined) } : {}),

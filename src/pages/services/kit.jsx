@@ -26,6 +26,6 @@ export function useDo(after) {
   };
   run.busy = busy; run.err = err; run.clear = () => setErr(null);
   run.ui = <>{err && <div className="alert alert-error" role="alert">{err.message}{['NEED_WALLET', 'LOW_BALANCE'].includes(err.code) && <> {/wallet of/.test(err.message) ? <Link to="/merchant/fund">Add money to it</Link> : <Link to="/wallet">Open my wallet</Link>}</>}{err.code === 'NO_PIN' && <> <Link to="/wallet?tab=settings">Set my PIN</Link></>}</div>}
-    {ask && <Sheet title="Pay" onClose={() => setAsk(null)}><PinPad sub={ask.o.pay} err={wrong} busy={busy} onPin={(p) => run(ask.fn, ask.o, p)} onCancel={() => setAsk(null)} /></Sheet>}</>;
+    {ask && <Sheet title={ask.o.title || 'Pay'} onClose={() => setAsk(null)}><PinPad sub={ask.o.pay} err={wrong} busy={busy} onPin={(p) => run(ask.fn, ask.o, p)} onCancel={() => setAsk(null)} /></Sheet>}</>;
   return run;
 }

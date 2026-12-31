@@ -2,6 +2,8 @@
  * Jamii Home quick buttons, payment choices and Safety (freeze, trusted contact, export, delete).
  * Same rules as server/src/routes/me.js, foryou.js and v5.js (v18). Wallet parts answer zero until Wallet and payments moves.
  */
+import { scrub } from "./core/papers";
+import { dropSim } from "./phone/sim";
 import { creditBack } from "./phone/shop";
 import { forget } from "./chat/contacts";
 import { ConvexError, v } from "convex/values";
@@ -203,7 +205,7 @@ export const deleteAccount = internalMutation({
     for (const b of await ctx.db.query("ttMailBoxes").withIndex("by_ownerId", (q) => q.eq("ownerId", u._id)).take(60)) if (b.kind === "person") { await ctx.db.patch("ttMailBoxes", b._id, { status: "off", name: "Deleted user", signature: undefined, awayText: undefined, awayOn: false }); await ctx.scheduler.runAfter(0, internal.jamii.mail.data.wipe, { boxId: b._id }); }
     for (const l of await ctx.db.query("ttPhoneLinks").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(20)) await ctx.db.delete("ttPhoneLinks", l._id);
     await forget(ctx, u._id);
-    await creditBack(ctx, u);
+    await creditBack(ctx, u); await dropSim(ctx, u._id); await scrub(ctx, u.waasRequestId, true);
     for (const n of await ctx.db.query("ttPhoneNumbers").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.patch("ttPhoneNumbers", n._id, { userId: undefined, sim: undefined, restUntil: Date.now() + 90 * 86400_000 });
     for (const p of await ctx.db.query("ttCbiAds").withIndex("by_userId_and_ad", (q) => q.eq("userId", u._id)).take(1000)) await ctx.db.delete("ttCbiAds", p._id);
     for (const p of await ctx.db.query("ttCbiPeople").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.delete("ttCbiPeople", p._id);

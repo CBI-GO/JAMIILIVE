@@ -27,4 +27,15 @@ export const jamiiPhoneTables = {
     fromCredit: O(B), bundleId: O(v.id("ttPhoneBundles")), freeSecs: O(N), freeRate: O(N),
     startedAt: N, answeredAt: O(N), endedAt: O(N), seconds: N, cents: N, lastPing: N,
   }).index("by_userId_and_startedAt", ["userId", "startedAt"]).index("by_status_and_startedAt", ["status", "startedAt"]).index("by_startedAt", ["startedAt"]),
+  /** One row. testers: who may practise joining with a SIM. odpc: the data protection registration number; without it nobody can send ID photos. */
+  ttSimShop: defineTable({ testers: v.array(U), odpc: O(S) }),
+  /** Practice SIMs. No ID photo and no whole ID number is ever here. */
+  ttSims: defineTable({
+    userId: U, kind: S, tries: N, tryDay: O(S), at: N, // kind: esim | card
+    tail: O(S), card: O(S), first: O(S), last: O(S), idMask: O(S), second: O(S), puk: O(S), lpa: O(S), liveAt: O(N), blockedAt: O(N),
+  }).index("by_userId", ["userId"]).index("by_tail", ["tail"]).index("by_card", ["card"]).index("by_second", ["second"]),
+  /** One call to customer care: opened with a code from the person's second number, for a quarter of an hour. */
+  ttSimVisits: defineTable({ simId: v.id("ttSims"), staffId: U, why: S, until: O(N) }).index("by_simId", ["simId"]),
+  /** Everything that happened to a SIM. The person sees it too. */
+  ttSimLog: defineTable({ userId: U, what: S, by: O(U), why: O(S), at: N }).index("by_userId", ["userId"]),
 };

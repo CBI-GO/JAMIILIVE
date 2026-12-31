@@ -120,6 +120,7 @@ import type * as jamii_phone_data from "../jamii/phone/data.js";
 import type * as jamii_phone_routes from "../jamii/phone/routes.js";
 import type * as jamii_phone_rules from "../jamii/phone/rules.js";
 import type * as jamii_phone_shop from "../jamii/phone/shop.js";
+import type * as jamii_phone_sim from "../jamii/phone/sim.js";
 import type * as jamii_plus_account from "../jamii/plus/account.js";
 import type * as jamii_plus_admin from "../jamii/plus/admin.js";
 import type * as jamii_plus_ai from "../jamii/plus/ai.js";
@@ -327,6 +328,7 @@ declare const fullApi: ApiFromModules<{
   "jamii/phone/routes": typeof jamii_phone_routes;
   "jamii/phone/rules": typeof jamii_phone_rules;
   "jamii/phone/shop": typeof jamii_phone_shop;
+  "jamii/phone/sim": typeof jamii_phone_sim;
   "jamii/plus/account": typeof jamii_plus_account;
   "jamii/plus/admin": typeof jamii_plus_admin;
   "jamii/plus/ai": typeof jamii_plus_ai;

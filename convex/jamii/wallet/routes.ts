@@ -62,6 +62,7 @@ export const routes: Routes = {
   // ---- own Jamii Wallet ----
   "POST /w/wallet/start": async (ctx, req) => ({ json: { ok: true, account: await ctx.runMutation(D.openWallet, { userId: await requireUser(ctx, req) }) } }),
   "POST /w/wallet/kyc": async (ctx, req) => {
+    if (!(JSON.parse(await ctx.runQuery(internal.jamii.phone.sim.get, { key: "GET /id/open", params: {}, query: {}, bodyJson: "", appUrl: "" })) as { open: boolean }).open) throw bad("ID checks are not open yet. Everything else in your account works.", "ID_CLOSED");
     const img = z.string().max(600000).regex(/^data:image\/(jpeg|png|webp);base64,/, "Add a photo");
     const b = parse(z.object({ idNumber: z.string().trim().regex(/^\d{6,10}$/, "Enter your ID number"), photo: img, front: img, back: img }), req.body);
     const me = await wallet(ctx, req);

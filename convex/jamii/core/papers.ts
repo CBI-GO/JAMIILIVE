@@ -1,12 +1,21 @@
 /** ID papers of a person or a business: kept in Convex storage until a Jamii admin approves or refuses them (Admin → ID papers). */
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../../_generated/server";
-import type { ActionCtx } from "../../_generated/server";
+import type { ActionCtx, MutationCtx } from "../../_generated/server";
 import type { Id } from "../../_generated/dataModel";
 import { internal } from "../../_generated/api";
 import { fail } from "../kit";
 import { bad, nowIso } from "../lib";
 
+/** "12345678" → "1*****78": all that stays of a person's ID number. */
+export const maskId = (n: string) => (n.length < 4 ? "*".repeat(n.length) : n[0] + "*".repeat(n.length - 3) + n.slice(-2));
+/** The answer is given, or the account is gone: a PERSON's photos are deleted and the ID number is hidden. Business papers are kept. */
+export async function scrub(ctx: MutationCtx, requestId: string | undefined, gone = false) {
+  const k = requestId ? await ctx.db.query("ttKycPapers").withIndex("by_requestId", (q) => q.eq("requestId", requestId)).first() : null;
+  if (!k || k.area !== "wallet") return;
+  for (const f of k.files) await ctx.storage.delete(f.storageId);
+  if (gone) await ctx.db.delete("ttKycPapers", k._id); else await ctx.db.patch("ttKycPapers", k._id, { files: [], ...(k.idNumber ? { idNumber: k.idNumber.includes("*") ? k.idNumber : maskId(k.idNumber) } : {}), ...(k.status === "waiting" ? { status: "approved", decidedAt: nowIso() } : {}) });
+}
 export async function savePapers(ctx: ActionCtx, p: { requestId: string; area: "wallet" | "business"; refId: string; name: string; phone?: string; idNumber?: string; files: Array<{ label: string; data: string }> }) {
   const files: Array<{ label: string; type: string; storageId: Id<"_storage"> }> = [];
   for (const f of p.files) {
@@ -37,6 +46,7 @@ export const decide = internalMutation({
     if (!k || k.status !== "waiting") throw fail(404, "Not found, or already answered", "NOT_FOUND");
     if (k.area === "wallet" && k.refId === a.adminId) throw fail(400, "Someone else must check your own ID", "OWN");
     await ctx.db.patch("ttKycPapers", k._id, { status: a.ok ? "approved" : "rejected", by: a.adminId, why: a.why, decidedAt: nowIso() });
+    await scrub(ctx, k.requestId);
     await ctx.db.insert("ttAudit", { userId: a.adminId, action: a.ok ? "kyc.approve" : "kyc.reject", entity: k.area, entityId: k.refId });
     await ctx.scheduler.runAfter(0, internal.jamii.core.moneyOut.complete, { ref: k.requestId, kind: "onboarding", success: a.ok, resultDesc: a.why ?? (a.ok ? "Approved" : "Please send clearer papers"), providerRef: "" });
     return { ok: true };

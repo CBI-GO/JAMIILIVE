@@ -35,7 +35,8 @@ export function OpenWallet({ onDone, onLater }) {
 }
 /** ID number and photos: a Jamii admin checks them, then the name gets its tick. */
 function SendId({ onDone }) {
-  const [id, setId] = useState('');
+  const [id, setId] = useState(''), o = useAsync(() => api('/id/open'), []);
+  if (!o.data?.open) return <p>{o.data ? 'ID checks are not open yet. We will open them soon. Everything else in your account works.' : '…'}</p>;
   return <div className="stack"><Field label="ID number"><input inputMode="numeric" value={id} onChange={(e) => setId(e.target.value.replace(/\D/g, ''))} minLength={6} maxLength={10} /></Field><KycPhotos onSubmit={async (docs) => { if (id.length < 6) throw new Error('Enter your ID number'); await api('/w/wallet/kyc', { method: 'POST', body: { ...docs, idNumber: id } }); onDone(); }} /></div>;
 }
 

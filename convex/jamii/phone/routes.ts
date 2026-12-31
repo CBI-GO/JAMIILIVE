@@ -9,9 +9,13 @@ import { parse, requireUser } from "../kit";
 import type { Routes } from "../kit";
 import { normalizePhone, realPhone } from "../lib";
 import { checkMyPin } from "../wallet/pay";
+import { requireModerator } from "../kit";
 import * as data from "./data";
+import { handlers as simHandlers } from "./sim";
 
-const P = internal.jamii.phone.data;
+const P = internal.jamii.phone.data, M = internal.jamii.phone.sim;
+const sim = async (ctx: ActionCtx, key: string, userId: Id<"ttUsers">, body: unknown): Promise<Record<string, unknown>> => JSON.parse(await ctx.runMutation(M.post, { key, params: {}, query: {}, bodyJson: JSON.stringify(body), appUrl: "", userId }));
+const CODE = z.string().trim().regex(/^\d{6}$/, "Enter the 6 digits");
 const step = async (ctx: ActionCtx, key: string, userId: Id<"ttUsers">, body: unknown): Promise<Record<string, unknown>> => JSON.parse(await ctx.runMutation(P.post, { key, params: {}, query: {}, bodyJson: JSON.stringify(body), appUrl: "", userId }));
 const purpose = (userId: string) => `link_phone:${userId}`;
 
@@ -24,6 +28,30 @@ const paid = (key: string): Routes[string] => async (ctx, req) => {
 
 export const phoneRoutes: Routes = {
   ...routesFrom(data.handlers, P.get, P.post),
+  ...routesFrom(simHandlers, M.get, M.post),
+  // ---- Jamii SIM, practice: the second number is proved with a WhatsApp code; one this person proved before needs none ----
+  "POST /sim/second/start": async (ctx, req) => {
+    const userId = await requireUser(ctx, req), { number, known } = (await sim(ctx, "POST /sim/second/ask#", userId, req.body)) as { number: string; known: boolean };
+    if (known) { await sim(ctx, "POST /sim/second/save#", userId, { number }); return { json: { done: true } }; }
+    return { json: { done: false, ...(await sendCode(ctx, number, `sim_second:${userId}`, (code) => `${code} is your Jamii code to make this your second number. Never share it.`)) } };
+  },
+  "POST /sim/second/confirm": async (ctx, req) => {
+    const userId = await requireUser(ctx, req), b = parse(z.object({ number: z.string().max(24), code: CODE }), req.body), { number } = (await sim(ctx, "POST /sim/second/ask#", userId, { number: b.number })) as { number: string };
+    await checkCode(ctx, number, `sim_second:${userId}`, b.code); return { json: await sim(ctx, "POST /sim/second/save#", userId, { number }) };
+  },
+  "POST /sim/secret": async (ctx, req) => {
+    const userId = await requireUser(ctx, req), { pin } = parse(z.object({ pin: z.string().max(8).optional() }), req.body);
+    await checkMyPin(ctx, userId, 0, pin, true); return { json: await sim(ctx, "POST /sim/secret#", userId, {}) };
+  },
+  // ---- customer care: the code goes to the person's second number; they read it to the staff ----
+  "POST /sim/care/ask": async (ctx, req) => {
+    const staff = await requireModerator(ctx, req), { id, second, show } = (await sim(ctx, "POST /sim/care/ask#", staff, req.body)) as { id: string; second: string; show: string };
+    return { json: { id, show, ...(await sendCode(ctx, second, `sim_care:${id}`, (code) => `${code} is your code for Jamii customer care. Read it only if you called us now. If not, ignore this and tell nobody.`)) } };
+  },
+  "POST /sim/care/open": async (ctx, req) => {
+    const staff = await requireModerator(ctx, req), b = parse(z.object({ id: z.string().max(64), code: CODE }), req.body), { second } = (await sim(ctx, "POST /sim/care/look#", staff, { id: b.id })) as { second: string };
+    await checkCode(ctx, second, `sim_care:${b.id}`, b.code); return { json: await sim(ctx, "POST /sim/care/open#", staff, { id: b.id }) };
+  },
   "POST /phone/link/start": async (ctx, req) => {
     const userId = await requireUser(ctx, req), { number } = (await step(ctx, "POST /phone/link/ask#", userId, req.body)) as { number: string };
     const sent = await sendCode(ctx, number, purpose(userId), (code) => `${code} is your Jamii code to link this number to Ji Chat calls. Never share it.`);

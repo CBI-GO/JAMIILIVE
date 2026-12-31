@@ -195,7 +195,7 @@ export function KycPhotos({ onSubmit, onSkip, submitLabel = 'Send' }) {
           </div>
         ))}
       </div>
-      <p className="small muted">Only Jamii staff who check IDs can see these photos.</p>
+      <p className="small muted">Only Jamii staff who check IDs see these photos. We delete them when we answer, and keep only your name and your ID like 1*****78.</p>
       {err && <Alert>{err}</Alert>}
       <Btn className="btn-lg" loading={busy} disabled={!ready} onClick={async () => { setBusy(true); setErr(''); try { await onSubmit(docs); } catch (e) { setErr(e.message); } finally { setBusy(false); } }}>{submitLabel}</Btn>
       {onSkip && <button type="button" className="link" onClick={onSkip}>Skip for now — verify later in Wallet</button>}

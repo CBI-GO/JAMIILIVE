@@ -15,7 +15,7 @@ const ID = '[0-9a-z-]{20,40}';
 const ALLOWED = [
   /^\/(owner|admin|moderation|dashboards|account-security|notifications|messages|login|auth|welcome|explore|discover|terms|privacy|legal|status|security|developers|pilot|map|compare)(\/|$)/,
   /^\/(p|n|t|v|o|b|s|qd|table|bill|trip|credit-report|portal|watch|price|supplier|revenue|bus|sticker)(\/|$)/,          // public links anyone can open
-  /^\/chat(\/|$)/,
+  /^\/(chat|sim)(\/|$)/,
   /^\/(news|podcasts|pros|bookings|market\/ads)(\/|$)/,                                                                                           // their own chats and calls
   new RegExp(`^/(market(/(browse|auctions|(item|shop)/${ID}))?|events(/${ID})?|jobs(/${ID})?|profiles(/${ID})?|(social|onea)(/(reels|groups|pages|people|[upg]/${ID}|t/[^/]+))?|sounds(/${ID})?|netiplay(/t/${ID})?|live(/(all|swipe|videos|[cvsu]/${ID}))?|(travel|getgo)(/(trip|op)/${ID})?|search)/?$`),  // checking what users see
 ];
@@ -30,7 +30,7 @@ export function OwnerGate({ children }) {
 export const OWNER_TOOLS = [
   ['Watch', [['/admin/glance', 'trend', 'At a glance', 'Live numbers and new shops'], ['/dashboards', 'grid', 'All dashboards', 'Every dashboard in one place'], ['/admin/pilot', 'chart', 'Pilot dashboard', 'Share with partners and investors'], ['/admin/platform', 'shield', 'Fraud and audit', 'Risk, records, team access'], ['/moderation', 'flag', 'Reports', 'What people reported, and your moderators'], ['/admin/errors', 'alert', 'Error alerts', 'Screens that broke'], ['/admin/mail', 'mail', 'Chat Mail', 'Connect the mail host, addresses'], ['/admin/calls', 'call', 'Calls to phones', 'Prices and phone companies']]],
   ['Approve', [['/admin/accounts', 'users', 'Accounts', 'Each type, and where people stop'], ['/admin/applications', 'doc', 'Business applications', 'Check KYC and approve'], ['/admin/drivers', 'car', 'Drivers and couriers', 'Check and approve'], ['/admin/partners', 'handshake', 'Insurers and lenders', 'Add and manage partners'], ['/admin/adverts', 'megaphone', 'Adverts', 'Approve, prices, problems'], ['/admin/bookings', 'calendar', 'Bookings', 'Rules, fees, terms, problems'], ['/admin/press', 'doc', 'Press cards', 'Check reporters']]],
-  ['Run', [['/admin', 'settings', 'Admin desk', 'Payments, agents, cards, complaints'], ['/admin/businesses', 'store', 'Businesses', 'Register and look inside'], ['/admin/v6', 'help', 'Support', 'Tickets, terms, approvals'], ['/admin/feed', 'list', 'Feed manager', 'Order of the home feed, and adverts'], ['/admin/olefi', 'wallet', 'Jamii Pay', 'Is it working, and who paid what']]],
+  ['Run', [['/admin/sim', 'phone', 'Jamii SIM', 'Practise joining, customer care, ID photos'], ['/admin', 'settings', 'Admin desk', 'Payments, agents, cards, complaints'], ['/admin/businesses', 'store', 'Businesses', 'Register and look inside'], ['/admin/v6', 'help', 'Support', 'Tickets, terms, approvals'], ['/admin/feed', 'list', 'Feed manager', 'Order of the home feed, and adverts'], ['/admin/olefi', 'wallet', 'Jamii Pay', 'Is it working, and who paid what']]],
   ['See what users see', [['/market', 'bag', 'Jamii Market'], ['/bookings', 'calendar', 'Bookings'], ['/events', 'ticket', 'Events'], ['/live', 'live', 'Live'], ['/onea', 'users', 'Onea'], ['/getgo', 'bus', 'GetGo'], ['/jobs', 'briefcase', 'Jobs']]],
 ];
 

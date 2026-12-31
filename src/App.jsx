@@ -154,6 +154,7 @@ import { ItemPage as BookItem, BusinessPage as BookBusiness } from './pages/book
 import BookMine from './pages/bookings/Mine.jsx';
 import BookDesk, { BookAdmin } from './pages/bookings/Desk.jsx';
 import News, { StoryPage, NewsDesk, AirSheet, Podcasts, PressAdmin } from './pages/services/News.jsx';
+import Sim, { SimAdmin, SimCare } from './pages/Sim.jsx';
 import GetNumber from './pages/jamiichat/GetNumber.jsx';
 import Numbers, { CallMenu, LeaveMessage } from './pages/jamiichat/Numbers.jsx';
 import BizMessages from './pages/merchant/Messages.jsx';
@@ -567,6 +568,9 @@ export default function App() {
             <Route path="/cbi" element={<Private><CbiPage /></Private>} />
             <Route path="/podcasts" element={<Podcasts />} />
             <Route path="/admin/press" element={<Private role="admin"><PressAdmin /></Private>} />
+            <Route path="/sim" element={<Private><Sim /></Private>} />
+            <Route path="/sim/care" element={<Private><SimCare /></Private>} />
+            <Route path="/admin/sim" element={<Private role="admin"><SimAdmin /></Private>} />
             <Route path="/chat/number" element={<Private><GetNumber /></Private>} />
             <Route path="/chat/numbers" element={<Private><Numbers /></Private>} />
             <Route path="/chat/menu/:chatId" element={<Private><CallMenu /></Private>} />
