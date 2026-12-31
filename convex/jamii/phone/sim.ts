@@ -71,7 +71,7 @@ async function visit(ctx: QueryCtx, id: string, staff: Uid) {
   if (!x || !s || x.staffId !== staff) throw fail(404, "Visit not found", "NOT_FOUND");
   return { x, s };
 }
-async function openVisit(ctx: QueryCtx, id: string, staff: Uid) { const v = await visit(ctx, id, staff); if (!v.x.until || v.x.until < Date.now()) throw fail(400, "This visit has ended. Ask for a new code.", "ENDED"); return v; }
+async function openVisit(ctx: QueryCtx, id: string, staff: Uid) { const v = await visit(ctx, id, staff); if (!v.x.until || v.x.until <= Date.now()) throw fail(400, "This visit has ended. Ask for a new code.", "ENDED"); return v; }
 /** Whose number is this: a Jamii practice number, or the second number of one. */
 async function find(ctx: QueryCtx, input: string): Promise<Sim> {
   const { series } = await shopOf(ctx), tail = tailOf(series, input);
