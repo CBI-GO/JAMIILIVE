@@ -99,7 +99,7 @@ export default function Login() {
   const same = () => { if (pin !== pin2) throw new Error(L.mismatch); };
   const submit = (fn) => (e) => { e.preventDefault(); run(fn); };
   const ownerSetup = submit(async () => { same(); await done(await post('/auth/owner-setup', { pin }), false); });
-  const start = submit(async () => { const r = await post('/auth/start', { phone }); setPhone(r.phone); if (r.hasPin) { setName(r.name || ''); setStep('pin'); } else await requestCode('signup', r.phone); });
+  const start = submit(async () => { const r = await post('/auth/start', { phone }); setPhone(r.phone); if (r.hasPin) { setName(r.name || ''); setStep('pin'); } else await requestCode(r.purpose || 'signup', r.phone); });
   const verify = submit(async () => { const r = await post('/auth/phone-code/verify', { phone, code, purpose }); setCheck({ checkId: r.checkId, token: r.token }); setStep(purpose === 'pin_reset' ? 'newpin' : 'names'); });
   const create = submit(async () => { same(); await done(await post('/auth/setup', { ...check, pin, lang, ref, campaign: campaign(), firstName: nm.first.trim(), lastName: nm.last.trim() }), true); });
   const newPin = submit(async () => { same(); await done(await post('/auth/setup', { ...check, pin }), false); });

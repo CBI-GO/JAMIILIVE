@@ -39,7 +39,8 @@ describe("the owner account", () => {
     await pass(t, "own", OWNER_EMAIL); const r = await setup(t, "own"); expect(r.user.id).toBe(id); expect(r.user.roles).toEqual(["admin"]);
     expect(await t.query(A.sessionUser, { tokenHash: "old" })).toBeNull();
   });
-  test("the number alone, or another Google account, never opens it", async () => {
+  test("with real money, the number alone, or another Google account, never opens it", async () => {
+    for (const [k, v] of Object.entries({ OLEFI_URL: "https://pay.example.com", OLEFI_CLIENT_ID: "c", OLEFI_AUTH_KEY: "k", OLEFI_ACCOUNT_CODE: "JAMII" })) vi.stubEnv(k, v);
     const t = convexTest(schema, modules); await owner(t); await pass(t, "thief", "thief@example.com"); await pass(t, "liar", OWNER_EMAIL, false);
     for (const hxHash of [undefined, "h_thief", "h_liar"]) {
       await expect(t.query(A.pinLoginLookup, { phone: OWNER_PHONE, hxHash })).rejects.toThrow(); await expect(t.query(A.start, { phone: OWNER_PHONE, hxHash })).rejects.toThrow();
@@ -47,6 +48,24 @@ describe("the owner account", () => {
     }
     await expect(setup(t, "thief")).rejects.toThrow(); await expect(setup(t, "liar")).rejects.toThrow();
     await pass(t, "other", OWNER_EMAIL); await expect(setup(t, "other", 2)).rejects.toThrow(); // same email, another sign-in: refused after the first time
+  });
+  test("while testing, the owner's number opens from any Google account, only with a WhatsApp code", async () => {
+    const t = convexTest(schema, modules), own = await owner(t), P = OWNER_PHONE;
+    const code = (sub: string, purpose = "pin_reset", proof = "whatsapp") => t.mutation(A.issueCode, { phone: P, purpose, hxHash: `h_${sub}`, codeHash: "right", proof });
+    const verify = (sub: string, codeHash = "right") => t.mutation(A.verifyCode, { phone: P, purpose: "pin_reset", hxHash: `h_${sub}`, codeHash, checkTokenHash: "tok" });
+    const finish = (sub: string, checkId: string) => t.mutation(A.setup, { checkId, checkTokenHash: "tok", pinHash: "new", hxHash: `h_${sub}`, sessionHash: `g_${sub}` });
+    await pass(t, "guest", "guest@example.com");
+    expect(await t.query(A.start, { phone: P, hxHash: "h_guest" })).toMatchObject({ hasPin: false, purpose: "pin_reset", name: null });
+    await expect(code("guest", "pin_reset", "screen")).rejects.toThrow(/OWNER_ONLY/); await expect(code("guest", "signup")).rejects.toThrow(/OWNER_ONLY/);
+    await expect(t.query(A.pinLoginLookup, { phone: P, hxHash: "h_guest" })).rejects.toThrow(/OWNER_ONLY/); // the PIN alone is not enough
+    await code("guest"); expect(await verify("guest", "wrong")).toMatchObject({ code: "OTP_INVALID" });
+    const c = await verify("guest"), r = await finish("guest", c.checkId!); expect(r.user).toMatchObject({ id: own, roles: ["admin"] });
+    await expect(finish("guest", c.checkId!)).rejects.toThrow(/VERIFY_USED/);
+    const u = await t.run((ctx) => ctx.db.get("ttUsers", own)); expect(u).toMatchObject({ googleSub: "own", pinHash: "new" }); // the owner's Google stays linked
+    // real money: it ends, also for a check that was already made
+    const held = await t.run((ctx) => ctx.db.insert("ttPhoneChecks", { phone: P, purpose: "pin_reset", method: "whatsapp", tokenHash: "tok", expiresAt: "2099-01-01T00:00:00Z" }));
+    for (const [k, v] of Object.entries({ OLEFI_URL: "https://pay.example.com", OLEFI_CLIENT_ID: "c", OLEFI_AUTH_KEY: "k", OLEFI_ACCOUNT_CODE: "JAMII" })) vi.stubEnv(k, v);
+    await expect(t.query(A.start, { phone: P, hxHash: "h_guest" })).rejects.toThrow(/OWNER_ONLY/); await expect(code("guest")).rejects.toThrow(/OWNER_ONLY/); await expect(finish("guest", held)).rejects.toThrow(/OWNER_ONLY/);
   });
   test("the owner's email cannot open a customer account, and an old link is taken off", async () => {
     const t = convexTest(schema, modules), id = await customer(t, "254799000001", { googleSub: "own", roles: ["client", "admin"] }); await owner(t);

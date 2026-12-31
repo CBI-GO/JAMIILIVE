@@ -22,7 +22,7 @@ export const REFERRAL_REWARD = 50;
 
 /**
  * The Jamii owner (OWNER_PHONE and OWNER_EMAIL in Convex): this number opens the owner account and nothing else, and only together
- * with this Google email. The number alone is never enough, because anybody can type a number. Without both settings there is no owner account.
+ * with this Google email (while testing, see ownerByCode). The number alone is never enough, because anybody can type a number. Without both settings there is no owner account.
  */
 const ownerPhone = () => { try { return env.OWNER_PHONE && env.OWNER_EMAIL ? normalizePhone(env.OWNER_PHONE) : null; } catch { return null; } };
 const ownerEmail = () => env.OWNER_EMAIL?.trim().toLowerCase() || null;
@@ -43,6 +43,16 @@ async function getPass(ctx: QueryCtx, hxHash: string | undefined): Promise<Pass>
 function ownerOnly(phone: string, hx: Pass) {
   if (isOwnerPhone(phone) && !isOwnerPass(hx)) throw badReq("This number cannot be used with this Google account.", "OWNER_ONLY");
   if (!isOwnerPhone(phone) && isOwnerPass(hx)) throw badReq("This Google account opens the owner account. Use another account for another number.", "OWNER_ONLY");
+}
+/**
+ * While all money is test money, the owner's number opens the owner account from any Google account, but only with a code sent to
+ * that phone by WhatsApp and a new PIN. The owner's Google account stays linked. This ends by itself when real money starts.
+ */
+const ownerByCode = (phone: string, hx: Pass) => isOwnerPhone(phone) && !isOwnerPass(hx) && noRealMoney();
+async function ownerForCode(ctx: QueryCtx, phone: string) {
+  const u = await byPhone(ctx, phone); notSuspended(u);
+  if (!u || !isOwner(u) || !u.googleSub) throw badReq("Open the owner account with the owner's Google account first.", "OWNER_ONLY");
+  return u;
 }
 /** How a number was proven. "sms" and "kes1" are from before WhatsApp codes. A code shown on the screen while testing proves nothing. */
 const PROVEN = ["whatsapp", "sms", "kes1"];
@@ -107,6 +117,11 @@ async function guardUnclaimedBusiness(ctx: QueryCtx, user: Doc<"ttUsers"> | null
     throw badReq("This number belongs to a business account. Sign in with the email the business gave Jamii, or call Jamii support.", "BUSINESS_EMAIL_REQUIRED");
 }
 
+/** With an authenticator app switched on, the session opens nothing until that code is right. */
+async function openSession(ctx: MutationCtx, user: Doc<"ttUsers">, sessionHash: string): Promise<{ user: ReturnType<typeof userOut>; totpRequired?: boolean }> {
+  await ctx.db.insert("ttSessions", user.totpOn ? { tokenHash: sessionHash, userId: user._id, expiresAt: inMs(10 * 60_000), pre: true } : { tokenHash: sessionHash, userId: user._id, expiresAt: inMs(SESSION_MS) });
+  return user.totpOn ? { user: { id: user._id, name: user.name } as ReturnType<typeof userOut>, totpRequired: true } : { user: userOut(user) };
+}
 /** Last step of every sign-in: admin role, link the Google account, open a session. */
 async function finishLogin(ctx: MutationCtx, given: Doc<"ttUsers">, hx: Pass, sessionHash: string): Promise<{ user: ReturnType<typeof userOut>; totpRequired?: boolean }> {
   const user = (await ctx.db.get("ttUsers", given._id)) ?? given; // callers may have just changed it
@@ -127,8 +142,8 @@ async function finishLogin(ctx: MutationCtx, given: Doc<"ttUsers">, hx: Pass, se
   await ctx.db.patch("ttUsers", user._id, {
     roles, googleSub: hx.sub, googleEmail: hx.email, lastLoginAt: nowIso(), pinFails: 0, pinLockedUntil: undefined,
   });
-  await ctx.db.insert("ttSessions", user.totpOn ? { tokenHash: sessionHash, userId: user._id, expiresAt: inMs(10 * 60_000), pre: true } : { tokenHash: sessionHash, userId: user._id, expiresAt: inMs(SESSION_MS) });
-  if (user.totpOn) return { user: { id: user._id, name: user.name } as ReturnType<typeof userOut>, totpRequired: true }; // nothing else until the code is right
+  const opened = await openSession(ctx, user, sessionHash);
+  if (opened.totpRequired) return opened; // nothing else until the code is right
   if (hx.emailVerified && hx.email) await acceptInvites(ctx, user._id, user.phone, hx.email);
   const fresh = await ctx.db.get("ttUsers", user._id);
   if (!fresh) throw fail(500, "Account not found", "NOT_FOUND");
@@ -175,6 +190,7 @@ export const start = internalQuery({
   args: { phone: v.string(), hxHash: v.optional(v.string()) },
   handler: async (ctx, a) => {
     const hx = await getPass(ctx, a.hxHash), u = await byPhone(ctx, a.phone);
+    if (ownerByCode(a.phone, hx)) { await ownerForCode(ctx, a.phone); return { phone: a.phone, exists: true, hasPin: false, name: null, locked: false, purpose: "pin_reset" }; }
     ownerOnly(a.phone, hx); notSuspended(u); sameGoogle(u, hx);
     return { phone: a.phone, exists: !!u, hasPin: settled(u, hx), name: settled(u, hx) ? u?.name ?? null : null, locked: !!(u?.pinLockedUntil && u.pinLockedUntil > nowIso()) };
   },
@@ -186,9 +202,10 @@ export const issueCode = internalMutation({
   handler: async (ctx, a) => {
     const hx = await getPass(ctx, a.hxHash);
     const u = await byPhone(ctx, a.phone);
-    ownerOnly(a.phone, hx);
-    notSuspended(u);
-    sameGoogle(u, hx);
+    if (ownerByCode(a.phone, hx)) {
+      await ownerForCode(ctx, a.phone);
+      if (a.purpose !== "pin_reset" || a.proof !== "whatsapp") throw badReq("This number needs a code on WhatsApp.", "OWNER_ONLY");
+    } else { ownerOnly(a.phone, hx); notSuspended(u); sameGoogle(u, hx); }
     if (a.purpose === "pin_reset" && !u) throw badReq("No Jamii account with this number yet. Create one instead.", "NO_ACCOUNT");
     if (a.purpose === "signup" && settled(u, hx)) throw badReq('This number already has a Jamii account. Enter your PIN, or tap "Forgot PIN".', "HAS_ACCOUNT");
     if (a.proof === "screen" && u && proven(u)) throw badReq("WhatsApp is not connected yet, so this account cannot be opened with a code. Try again later.", "WHATSAPP_NOT_READY");
@@ -206,7 +223,7 @@ export const verifyCode = internalMutation({
   args: { phone: v.string(), purpose: v.string(), hxHash: v.optional(v.string()), codeHash: v.string(), checkTokenHash: v.string() },
   handler: async (ctx, a) => {
     const hx = await getPass(ctx, a.hxHash);
-    sameGoogle(await byPhone(ctx, a.phone), hx);
+    if (!ownerByCode(a.phone, hx)) sameGoogle(await byPhone(ctx, a.phone), hx);
     const row = await ctx.db.query("ttOtps").withIndex("by_phone_and_purpose", (q) => q.eq("phone", a.phone).eq("purpose", "login")).order("desc").first();
     if (!row || row.consumedAt) return { error: "No code found. Request a new one.", code: "OTP_INVALID" };
     if (row.expiresAt < nowIso()) return { error: "Code expired. Request a new one.", code: "OTP_EXPIRED" };
@@ -241,6 +258,14 @@ export const setup = internalMutation({
     if (check.expiresAt < nowIso()) throw badReq("This check expired. Start again.", "VERIFY_EXPIRED");
     if (check.method !== "whatsapp" && !noRealMoney()) throw badReq("This check was only a test. Start again.", "VERIFY_EXPIRED");
     const phone = check.phone;
+    if (ownerByCode(phone, hx) && check.purpose === "pin_reset" && check.method === "whatsapp") {
+      const o = await ownerForCode(ctx, phone);
+      await ctx.db.patch("ttPhoneChecks", check._id, { consumedAt: nowIso() });
+      await ctx.db.patch("ttUsers", o._id, { pinHash: a.pinHash, pinFails: 0, pinLockedUntil: undefined, lastLoginAt: nowIso() });
+      for (const s of await ctx.db.query("ttSessions").withIndex("by_userId", (q) => q.eq("userId", o._id)).take(200)) await ctx.db.delete("ttSessions", s._id);
+      await audit(ctx, o._id, "owner.code_login", { email: hx.email });
+      return openSession(ctx, o, a.sessionHash);
+    }
     if (isOwnerPhone(phone)) throw badReq("Use Continue with Google to open the owner account.", "OWNER_ONLY");
     const linked = await ctx.db.query("ttUsers").withIndex("by_googleSub", (q) => q.eq("googleSub", hx.sub)).first();
     if (linked && linked.phone !== phone) throw badReq("This sign-in is already linked to another phone number.", "GOOGLE_LINKED");
