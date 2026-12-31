@@ -48,8 +48,8 @@ export function goBack(navigate, back, start = '/') {
 
 export function Page({ title, subtitle, back, action, children, nav = true, icons, bar }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const app = useApp(), { pathname } = useLocation();
+  const { user, activeMerchant } = useAuth();
+  const app = useApp(), { pathname } = useLocation(), work = /^\/(merchant|erp|inst|serve|county|coop)(\/|$)/.test(pathname) ? activeMerchant : null;   // the round button shows whose pages these are
   if (app.inApp && pathname === app.start) back = undefined;   // the first page of an app has nowhere to go back to
   const showIcons = icons ?? (nav && !!user);   // v11: messages + bell on every signed-in page
   useEffect(() => { hookScroll(); document.documentElement.classList.remove('bars-hidden'); }, []);
@@ -64,7 +64,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
           {back ? (
             <button className="icon-btn" onClick={() => goBack(navigate, back, app.start)} aria-label="Back"><Icon name="back" size={20} /></button>
           ) : user ? (
-            <Link to="/settings" className="topbar-me" aria-label="My account">{initials(user.name)}</Link>
+            <button type="button" className={`topbar-me ${work ? 'biz' : ''}`} aria-label="Switch account" onClick={() => (user.owner ? navigate('/owner/account') : dispatchEvent(new CustomEvent('tt:accounts')))}>{initials(work ? work.business_name : user.name)}</button>
           ) : app.inApp && !app.brand ? <span className="topbar-logo"><img src={`/pwa/img/${app.id}/icon-192.png`} alt="" width={30} height={30} style={{ borderRadius: 9 }} /></span> : <span className="topbar-logo"><LogoMark size={30} /></span>}
           <div className="topbar-title">
             <span className="topbar-eyebrow">{subtitle || (app.inApp ? app.short : 'jamii')}</span>

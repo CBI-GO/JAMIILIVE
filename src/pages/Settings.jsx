@@ -168,7 +168,7 @@ export default function Settings() {
         <Link to="/safety" className="link">Safety, privacy & easier-to-use settings →</Link>
         <span className="small muted"><Link to="/terms" className="link">Terms and Conditions</Link> · <Link to="/privacy" className="link">Privacy notice</Link></span>
         <Link to="/events" className="link">Find events →</Link>
-        {!has('merchant') && <Link to="/merchant/join" className="link">Register a business to collect payments →</Link>}
+        {!has('merchant') && <Link to="/accounts" className="link">Register a business to collect payments →</Link>}
         {!has('agent') && <Link to="/agent/apply" className="link">Become a Jamii agent →</Link>}
         <Btn variant="danger" onClick={logout}>Log out</Btn>
       </section>

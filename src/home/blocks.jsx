@@ -66,7 +66,7 @@ const BANNERS = {
   pay: ['#15213B', 'qr', 'Pay with your phone', 'The cashier scans your QR. You approve. Done.', 'Open my wallet', '/wallet'],
   chat: ['#6B3FC4', 'message', 'Chat and call free', 'Messages, video calls, groups and voicemail in Ji Chat.', 'Open Ji Chat', '/chat'],
   go: ['#0B7285', 'bus', 'Where to?', 'Buses, SGR, flights, cabs and boda. Choose your seat here.', 'Plan a trip', '/getgo'],
-  sell: ['#C2410C', 'store', 'Sell to all of Kenya', 'Open your shop with photos and prices. Get paid to your Jamii Wallet.', 'Start a business', '/business/apply'],
+  sell: ['#C2410C', 'store', 'Sell to all of Kenya', 'Open your shop with photos and prices. Get paid to your Jamii Wallet.', 'Start a business', '/accounts'],
   safe: ['#17713F', 'shieldCheck', 'Pay only when it arrives', 'Your money is held safely until you say the item is with you.', 'Shop safely', '/market'],
   bills: ['#9A6200', 'bolt', 'All your bills, one place', 'Power, water, TV and school fees, with a reminder before they are due.', 'Pay a bill', '/bills'],
   parcel: ['#1D5FBF', 'package', 'Send a parcel today', 'A rider picks it up. You follow it on the map.', 'Send a parcel', '/getgo/parcel'],

@@ -14,9 +14,8 @@ import { Alert, Btn, Field, Page, VerifiedTick, useAsync } from '../components/u
 
 // ---------------- /start — Personal or Business ----------------
 export function AccountChoice() {
-  const { user, refresh } = useAuth(), nav = useNavigate(), want = new URLSearchParams(useLocation().search).get('next') || '/', next = want.startsWith('/') && !want.startsWith('//') ? want : '/', [busy, setBusy] = useState(false), w = useAsync(() => api('/w/home'), []);
+  const { user } = useAuth(), nav = useNavigate(), want = new URLSearchParams(useLocation().search).get('next') || '/', next = want.startsWith('/') && !want.startsWith('//') ? want : '/', w = useAsync(() => api('/w/home'), []);
   const c = w.data?.client, on = c?.waas_status === 'active', go = (to) => nav(to, { replace: true });
-  const business = async () => { setBusy(true); try { await api('/auth/profile', { method: 'PATCH', body: { accountType: 'business' } }); await refresh(); } catch { /* still go on */ } go('/business/apply'); };
   return (
     <Page title="You are in" nav={false}>
       <div className="welcome-card">
@@ -26,7 +25,7 @@ export function AccountChoice() {
       </div>
       {on ? <section className="card stack"><h3>Your wallet is open</h3><p>Add money now, or pay with M-Pesa prompts.</p><Link className="btn btn-primary btn-lg" to="/wallet?add=1">Add money</Link><button type="button" className="link" onClick={() => go(next)}>Continue</button></section>
         : c && <OpenWallet onDone={w.reload} onLater={() => go(next)} />}
-      <button type="button" className="more-row as-btn" disabled={busy} onClick={business}><span className="more-ico"><Icon name="store" /></span><span><b>I have a business</b><span className="small muted">Get paid by QR. Takes a few minutes.</span></span><Icon name="chevron" size={18} /></button>
+      <button type="button" className="more-row as-btn" onClick={() => go('/accounts')}><span className="more-ico"><Icon name="store" /></span><span><b>Add an account for your work</b><span className="small muted">Shop, creator, school, transport and more</span></span><Icon name="chevron" size={18} /></button>
     </Page>
   );
 }
@@ -47,13 +46,13 @@ export function shrinkDoc(file, max = 1100) {
     img.src = url;
   });
 }
-function DocPhoto({ k, label, has, onSaved, locked, required }) {
+function DocPhoto({ k, appId, label, has, onSaved, locked, required }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const pick = async (e) => {
     const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
     setBusy(true); setErr('');
-    try { const dataUrl = await shrinkDoc(file); const r = await api(`/apply/doc/${k}`, { method: 'PUT', body: { dataUrl } }); onSaved(r.application); }
+    try { const dataUrl = await shrinkDoc(file); const r = await api(`/apply/doc/${k}`, { method: 'PUT', body: { id: appId, dataUrl } }); onSaved(r.application); }
     catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
   return (
@@ -67,115 +66,13 @@ function DocPhoto({ k, label, has, onSaved, locked, required }) {
 }
 /** Where each county sells its permit. Counties not listed here: ask at the sub-county trade office or Huduma Centre. */
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
-function PaperRow({ p, has, f, set, locked, onSaved }) {
+export function PaperRow({ p, appId, has, f, set, locked, onSaved }) {
   const n = { permit: 'permitNumber', licence: 'licenceNumber', licence2: 'licence2Number' }[p.key], u = { permit: 'permitUntil', licence: 'licenceUntil', licence2: 'licence2Until' }[p.key];
-  return <div className="stack paper-row"><DocPhoto k={p.key} label={p.label} required={p.must} has={has} locked={locked} onSaved={onSaved} />
+  return <div className="stack paper-row"><DocPhoto k={p.key} appId={appId} label={p.label} required={p.must} has={has} locked={locked} onSaved={onSaved} />
     {n && has && <div className="grid-2"><Field label="Number"><input value={f[n] || ''} onChange={set(n)} maxLength={60} /></Field><Field label="Ends on"><input type="date" min={today()} value={f[u] || ''} onChange={set(u)} /></Field></div>}
     {p.by && !has && <span className="small muted">Given by: {p.by}</span>}
     {p.key === 'permit' && !has && <details className="small"><summary>I don’t have a permit yet</summary><p>Your county sells it, on its own website or at its trade office or a Huduma Centre. You usually need your registration certificate, KRA PIN and where the business is. {f.county === 'Nairobi' && <a className="link" href="https://epayments.nairobi.go.ke" target="_blank" rel="noopener noreferrer">Open the Nairobi site</a>} Send this form now and add the permit later: the business opens today, and starts selling when Jamii has checked it.</p></details>}
   </div>;
-}
-
-// ---------------- /business/apply — business KYC ----------------
-export function BusinessApply() {
-  const { user, merchants, refresh } = useAuth();
-  const nav = useNavigate();
-  const d = useAsync(() => api('/apply'), []);
-  const [app, setApp] = useState(null);
-  const cat = useAsync(() => api('/biz/catalog').catch(() => null), []);
-  const [f, setF] = useState({ businessName: '', kind: '', bizCategory: '', bizSub: '', location: '', kraPin: '', registrationNumber: '', email: '', businessPhone: '', ownerIdNumber: '', description: '', county: '' });
-  const papers = useAsync(() => (f.bizCategory ? api(`/biz/papers?cat=${f.bizCategory}${f.bizSub ? `&sub=${f.bizSub}` : ''}`) : Promise.resolve({ papers: [{ key: 'id_front', label: 'Your ID, front', must: true }] })), [f.bizCategory, f.bizSub]);
-  const [msg, setMsg] = useState({}); const [busy, setBusy] = useState(''), [agreed, setAgreed] = useState(false);
-  useEffect(() => { const a = d.data?.application; if (a) { setApp(a); if (a.status !== 'approved' && a.status !== 'rejected') setF((x) => ({ ...x, ...a.data })); } else if (d.data) setF((x) => ({ ...x, email: user?.email || '' })); }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const clean = () => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null));
-  const save = async (leave) => {
-    setBusy(leave ? 'skip' : 'save'); setMsg({});
-    try { const r = await api('/apply', { method: 'PUT', body: { data: clean() } }); setApp(r.application);
-      if (leave) nav('/', { replace: true }); else setMsg({ ok: 'Saved. You can finish later from More → Open a business.' }); }
-    catch (e) { setMsg({ err: e.message }); } finally { setBusy(''); }
-  };
-  const submit = async () => {
-    setBusy('submit'); setMsg({});
-    try { await api('/apply', { method: 'PUT', body: { data: clean() } }); const r = await api('/apply/submit', { method: 'POST' }); setApp(r.application); window.scrollTo?.(0, 0); }
-    catch (e) { setMsg({ err: e.message }); } finally { setBusy(''); }
-  };
-  if (d.loading) return <Page title="Open a business" back="/more"><p className="muted">Loading…</p></Page>;
-  const status = app?.status;
-  const locked = status === 'submitted';
-  const done = (app?.docs) || {};
-
-  if (status === 'submitted') return (
-    <Page title="Open a business" back="/">
-      <div className="status-card wait">
-        <span className="status-ico"><Icon name="clock" size={26} /></span>
-        <b>{app.data.businessName} is open. Jamii is checking it</b>
-        <span>Sent {fmtDate(app.submittedAt)}. You will get a notice when it is verified.</span>
-      </div>
-      <dl className="kv can-do"><div><dt>Now</dt><dd>Add products, prices and staff. Fill its wallet and pay bills, suppliers and adverts.</dd></div><div><dt>After the check</dt><dd>Sell online and receive money.</dd></div></dl>
-      <button type="button" className="btn btn-primary btn-lg" onClick={async () => { merchantStore.set(app.merchantId); await refresh(); nav('/merchant'); }}>Open my business</button>
-      <Link className="btn btn-ghost" to="/merchant/papers">Add missing papers</Link>
-    </Page>
-  );
-  if (status === 'approved') return (
-    <Page title="Open a business" back="/">
-      <div className="status-card ok">
-        <span className="status-ico"><VerifiedTick size={28} /></span>
-        <b>{app.data.businessName} is verified</b>
-        <span>It can sell online and receive money.</span>
-      </div>
-      {merchants?.length > 0 && <Link className="btn btn-primary btn-lg" to="/merchant">Open my business</Link>}
-      <button className="link" onClick={() => setApp(null)}>Apply for another business</button>
-    </Page>
-  );
-  return (
-    <Page title="Open a business" back="/more">
-      {!user?.verified && <Alert kind="info">Your name has no tick yet. Send your ID photos in <Link className="link" to="/wallet">Jamii Wallet</Link>.</Alert>}
-      {app?.reviewNote && <Alert>{status === 'rejected' ? 'Not approved: ' : 'Jamii asked you to change: '}{app.reviewNote}</Alert>}
-      <p className="lead">Your business opens today with its own Jamii Wallet. It starts selling when Jamii has checked the papers.</p>
-      <section className="card stack">
-        <b>Business</b>
-        <Field label="Business name *"><input value={f.businessName} onChange={set('businessName')} maxLength={100} /></Field>
-        {cat.data?.categories ? <>
-          <Field label="Type of business *" hint="Picks your screens and ready-made staff roles">
-            <select value={f.bizCategory || ''} onChange={(e) => setF({ ...f, bizCategory: e.target.value, bizSub: '', kind: '' })}><option value="">Choose…</option>{cat.data.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
-          </Field>
-          {f.bizCategory && <Field label="Which kind? *">
-            <div className="chips pick">{cat.data.categories.find((c) => c.key === f.bizCategory)?.subs.map((s2) => <button key={s2.key} type="button" className={`chip ${f.bizSub === s2.key ? 'on' : ''}`} onClick={() => setF({ ...f, bizSub: s2.key })}>{s2.label}</button>)}</div>
-          </Field>}
-        </> : <Field label="Type of business *">
-          <select value={f.kind} onChange={set('kind')}><option value="">Choose…</option>{CATEGORY_LIST.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-        </Field>}
-        <Field label="County *"><select value={f.county || ''} onChange={set('county')}><option value="">Choose…</option>{(d.data?.counties || []).map((c) => <option key={c}>{c}</option>)}</select></Field>
-        <Field label="Town, street, building *"><input value={f.location} onChange={set('location')} maxLength={120} /></Field>
-        <div className="grid-2">
-          <Field label="KRA PIN"><input value={f.kraPin} onChange={set('kraPin')} maxLength={20} placeholder="A001234567Z" /></Field>
-          <Field label="Registration no. (if any)"><input value={f.registrationNumber} onChange={set('registrationNumber')} maxLength={40} placeholder="BN-…" /></Field>
-        </div>
-        <Field label="Business email (Gmail) *" hint="When verified, this Google account becomes your second sign-in step as the owner."><input type="email" value={f.email} onChange={set('email')} maxLength={120} placeholder="mybusiness@gmail.com" /></Field>
-        <Field label="Business phone (if different)"><input inputMode="tel" value={f.businessPhone} onChange={set('businessPhone')} maxLength={16} /></Field>
-        <Field label="What do you sell? (optional)"><textarea rows={2} value={f.description} onChange={set('description')} maxLength={400} /></Field>
-      </section>
-      <section className="card stack">
-        <b>Owner</b>
-        <div className="row gap small"><span>{user?.verifiedName || user?.name}</span>{user?.verified && <VerifiedTick />}<span className="muted">{user?.phone}</span></div>
-        <Field label="Your ID number *"><input inputMode="numeric" value={f.ownerIdNumber} onChange={set('ownerIdNumber')} maxLength={20} /></Field>
-      </section>
-      <section className="card stack">
-        <b>Papers</b>
-        <p className="small muted">{f.bizCategory ? 'These are the papers for your type of business.' : 'Choose the type of business to see its papers.'} Those with * must be in before Jamii can say yes. You can send the form without them and add them later.</p>
-        {(papers.data?.papers || []).map((p) => <PaperRow key={p.key} p={p} has={!!done[p.key]} f={f} set={set} locked={locked} onSaved={setApp} />)}
-      </section>
-      <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
-      <Agree ok={agreed} set={setAgreed} to="/terms#business">I may act for this business, what I wrote is true, and I agree to the</Agree>
-      <Btn className="btn-lg" loading={busy === 'submit'} disabled={!agreed} onClick={submit}>Open my business</Btn>
-      <div className="row gap wrap-row">
-        <Btn variant="ghost" loading={busy === 'save'} onClick={() => save(false)}>Save</Btn>
-        <Btn variant="ghost" loading={busy === 'skip'} onClick={() => save(true)}>Skip for now</Btn>
-      </div>
-      <p className="small muted">To send the form you need your ID photo and the lines with *. Save keeps what you typed.</p>
-    </Page>
-  );
 }
 
 // ---------------- /admin/applications — Jamii verifies ----------------

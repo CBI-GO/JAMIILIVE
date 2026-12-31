@@ -66,7 +66,7 @@ type Slide = { key: string; type: string; title: string; sub: string; image: str
 /** Jamii's own invitations. Only what this person does not have yet. */
 export const INVITES: Array<Omit<Slide, "key" | "type" | "image" | "mark" | "badge" | "why"> & { id: string; unless?: "shop" | "business" | "driver" }> = [
   { id: "shop", unless: "shop", title: "Open a shop", sub: "Sell on Jamii Market. Buyers pay safely and you deliver.", color: "#C2410C", to: "/market/my", cta: "Open my shop" },
-  { id: "business", unless: "business", title: "Get paid by QR", sub: "Till, stock, staff and reports for your business.", color: "#15213B", to: "/business/apply", cta: "Start a business" },
+  { id: "business", unless: "business", title: "Get paid by QR", sub: "Till, stock, staff and reports for your business.", color: "#15213B", to: "/accounts", cta: "Start a business" },
   { id: "ride", title: "Boda, tuk tuk or cab", sub: "See the fare first. Watch the driver come.", color: "#0E7490", to: "/getgo/rides", cta: "Get a ride" },
   { id: "golive", title: "Go live", sub: "Show your match, church, kitchen or shop to everyone.", color: "#BE123C", to: "/live/studio", cta: "Go live" },
   { id: "drive", unless: "driver", title: "Earn with your boda or car", sub: "Take rides and parcels when you want.", color: "#0F766E", to: "/getgo/drive", cta: "Drive and earn" },

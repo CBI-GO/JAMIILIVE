@@ -34,7 +34,7 @@ const TILES = {
   social: ['/onea', 'users', 'blue', 'Onea', 'Friends, posts, reels and groups'], events: ['/events', 'ticket', 'violet', 'Jamii Events', 'Tickets and experiences'],
   bookings: ['/bookings', 'calendar', 'orange', 'Bookings', 'Hotels, tables, doctors, tours, classes'],
   travel: ['/getgo', 'bus', 'teal', 'GetGo', 'Buses, SGR, flights, cabs and boda'], parcel: ['/getgo/parcel', 'package', 'amber', 'GetGo Parcel', 'Send parcels, or someone on an errand'],
-  bills: ['/bills', 'bolt', 'amber', 'Pay bills', 'Power, water, TV, school fees'], business: ['/business/apply', 'store', 'green', 'Start a business', 'Get paid by QR'],
+  bills: ['/bills', 'bolt', 'amber', 'Pay bills', 'Power, water, TV, school fees'], business: ['/accounts', 'store', 'green', 'Start a business', 'Get paid by QR'],
   auctions: ['/market/auctions', 'gavel', 'violet', 'Jamii Market Auctions', 'Bid on live auctions'], wallet: ['/wallet', 'wallet', 'teal', 'Jamii Wallet', 'Add money, pay and see receipts'],
   collect: ['/collect', 'collect', 'pink', 'Collect money', 'Group, event, harambee'], family: ['/family', 'family', 'orange', 'Pay-for-me', 'Family and kids. You approve'],
   jobs: ['/jobs', 'briefcase', 'slate', 'Jobs', 'Work near you'], profiles: ['/profiles', 'user', 'blue', 'Professional profiles', 'CVs, connections and jobs'],

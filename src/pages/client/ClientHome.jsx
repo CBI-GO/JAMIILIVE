@@ -76,7 +76,7 @@ export default function ClientHome() {
             <Link className="tile tile-light" to="/safety"><b>Safety</b><span>Freeze, trusted contact, statement</span></Link>
             <Link className="tile tile-light" to="/family"><b>{t('family')}</b><span>{t('familySub')}</span></Link>
             <Link className="tile tile-light" to="/settings#refer"><b>{t('refer')}</b><span>{t('referSub', 'KES')}</span></Link>
-            {!has('merchant') && <Link className="tile" to="/merchant/join"><b>Collect payments</b><span>Register as a merchant</span></Link>}
+            {!has('merchant') && <Link className="tile" to="/accounts"><b>Collect payments</b><span>Register as a merchant</span></Link>}
             {has('merchant') && <Link className="tile" to="/merchant"><b>Merchant</b><span>Open collections</span></Link>}
             {!has('agent') && <Link className="tile" to="/agent/apply"><b>Become an agent</b><span>Register customers, earn</span></Link>}
             {has('agent') && <Link className="tile" to="/agent"><b>Agent</b><span>Register a customer</span></Link>}

@@ -6,6 +6,7 @@ import { api, kes, merchantStore } from '../../api.js';
 import { Alert, Btn, Empty, Field, Page, Stat, useAsync } from '../../components/ui.jsx';
 import { categoryOf, TOOLS } from '../../categories.js';
 import { StaffHome, useTeamMe } from './Team.jsx';
+import { OpenLocked } from '../Accounts.jsx';
 import { GetPaidBar } from '../../components/GetPaid.jsx';
 
 /** v8: each business sees a dashboard for its own category (supermarket, restaurant, hospital, school, county …). */
@@ -16,6 +17,13 @@ export default function MerchantHome() {
   return <OwnerHome me={me.data} />;
 }
 
+const SELL = ['till', 'pos', 'links', 'repeat', 'collections', 'market', 'fees', 'canteen', 'enforce', 'vehicles'];   // these take money: they open after the check
+/** What works now and what waits, while Jamii checks the papers. */
+function Waiting({ id }) {
+  const d = useAsync(() => api('/accounts'), []), b = d.data?.businesses.find((x) => x.id === id);
+  return <section className="card stack wait-card"><b><Icon name="clock" size={18} /> {b?.back ? 'Jamii asked you to change something' : 'Jamii is checking this business'}</b>{b?.back?.note && <Alert>{b.back.note}</Alert>}{b && <OpenLocked type={b.type} missing={b.missing} />}
+    <div className="row gap wrap-row"><Link className="btn btn-primary btn-small" to={b?.back ? `/accounts/setup/${b.back.id}` : '/merchant/papers'}>{b?.back ? 'Change it' : 'Papers'}</Link><Link className="btn btn-ghost btn-small" to="/merchant/fund">Fill the wallet</Link></div></section>;
+}
 function OwnerHome({ me }) {
   const dash = useAsync(() => api('/merchant/dashboard'), []);
   const sessions = useAsync(() => api('/merchant/sessions'), []);
@@ -50,7 +58,7 @@ function OwnerHome({ me }) {
         <Link to="/biz/gallery"><i><Icon name="grid" size={18} /></i><span>All dashboards</span></Link>
       </nav>}
       {me && !me.business.setupDone && canManage && !m?.viewOnly && <Link to="/merchant/setup" className="setup-nudge"><Icon name="sparkle" size={20} /><div className="grow"><b>Pick your type of business</b><span className="small">Get screens and staff roles made for your trade — hotel, clinic, school, matatu…</span></div><Icon name="chevron" size={18} /></Link>}
-      {m?.status === 'pending' && <section className="card stack wait-card"><b><Icon name="clock" size={18} /> Jamii is checking this business</b><span className="small">You can set everything up, and pay others from its wallet. Selling opens after the check.</span><div className="row gap wrap-row"><Link className="btn btn-primary btn-small" to="/merchant/papers">Business papers</Link><Link className="btn btn-ghost btn-small" to="/merchant/fund">Fill its wallet</Link></div></section>}
+      {m?.status === 'pending' && <Waiting id={m.id} />}
       {m?.status === 'suspended' && <Alert>Your business is suspended. Contact Jamii support.</Alert>}
       {s && (
         <div className="stats-row">
@@ -66,7 +74,7 @@ function OwnerHome({ me }) {
       </div>
       <div className="tools-grid">
         {tools.map((t) => (
-          <Link key={t.key} to={t.to} className="tool"><i className={`tool-ico tone-${t.tone}`}><Icon name={t.icon} size={20} /></i>
+          <Link key={t.key} to={t.to} className="tool">{m?.status === 'pending' && SELL.includes(t.key) && <em className="tool-lock"><Icon name="lock" size={13} /> After the check</em>}<i className={`tool-ico tone-${t.tone}`}><Icon name={t.icon} size={20} /></i>
             <b>{t.key === 'reviews' && s?.rating ? `${t.label} ${s.rating}★` : t.label}</b><span>{t.key === 'reviews' && Number(s?.openComplaints) ? `${s.openComplaints} open complaint(s)` : t.sub}</span></Link>
         ))}
       </div>

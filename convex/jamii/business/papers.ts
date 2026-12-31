@@ -21,6 +21,7 @@ const EXTRA: Record<string, Paper[]> = {
   "health/pharmacy": [lic("Pharmacist or technologist licence", "Pharmacy and Poisons Board"), place("Premises licence", "Pharmacy and Poisons Board")],
   "health/lab": [lic("Laboratory licence", "Kenya Medical Laboratory Technicians and Technologists Board")], "health/vet": [lic("Practising licence", "Kenya Veterinary Board")],
   "health/optical": [lic("Practising licence", "Health regulator for your profession")], "health/physio": [lic("Practising licence", "Health regulator for your profession")],
+  "media/tv": [lic("Broadcasting licence", "Communications Authority of Kenya")], "media/radio": [lic("Broadcasting licence", "Communications Authority of Kenya")], "media/news": [lic("Media council registration", "Media Council of Kenya", false)],
   education: [lic("School registration certificate", "Ministry of Education or TVETA")],
   transport: [lic("Operator licence", "National Transport and Safety Authority", false)], "transport/sacco": [lic("SACCO or company operator licence", "National Transport and Safety Authority")], "transport/bus": [lic("Operator licence", "National Transport and Safety Authority")], "transport/courier": [lic("Courier licence", "Communications Authority of Kenya", false)],
   "auto/fuel": [lic("Petroleum licence", "Energy and Petroleum Regulatory Authority")],
@@ -33,7 +34,7 @@ const EXTRA: Record<string, Paper[]> = {
   "trades/electrician": [lic("Electrician licence", "Energy and Petroleum Regulatory Authority", false)], "trades/security": [lic("Security company registration", "Private Security Regulatory Authority")], "trades/gas": [lic("LPG licence", "Energy and Petroleum Regulatory Authority")],
 };
 /** Small traders and groups can start with an ID only: they may have no registration certificate. */
-const LIGHT = new Set(["trades", "online", "faith", "agri", "other", "food/kibanda", "retail/duka", "transport/boda", "transport/taxi", "stays/airbnb", "property/landlord"]);
+const LIGHT = new Set(["trades", "online", "faith", "agri", "other", "media/podcast", "food/kibanda", "retail/duka", "transport/boda", "transport/taxi", "stays/airbnb", "property/landlord"]);
 
 export function papersFor(cat?: string, sub?: string): Paper[] {
   const light = LIGHT.has(cat ?? "") || LIGHT.has(`${cat}/${sub}`), extra = EXTRA[`${cat}/${sub}`] ?? EXTRA[cat ?? ""] ?? [];

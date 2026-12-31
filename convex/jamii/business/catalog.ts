@@ -199,6 +199,13 @@ export const CATEGORIES: Category[] = [
     roles: [T('assistant', 'Assistant', 'marketing', ['market', 'links', 'shop']), T('packer', 'Packer', 'stock_keeper', ['shop', 'erp']), T('rider', 'Rider', 'rider', ['shop']), T('editor', 'Editor / producer', 'marketing', ['golive', 'market'])]
   },
   {
+    key: 'media', label: 'Media', icon: 'radio', kind: 'media',
+    subs: [S('tv', 'TV station'), S('radio', 'Radio station'), S('news', 'Newspaper or news site'), S('podcast', 'Podcast'), S('production', 'Film and video production')],
+    modules: ['golive', 'market', 'links', 'till', 'promos', 'analytics', 'business'],
+    questions: [{ key: 'adverts', label: 'Do you sell adverts?', module: 'billing' }, { key: 'events', label: 'Do you sell event tickets?', module: 'collections' }],
+    roles: [T('presenter', 'Presenter', 'marketing', ['golive']), T('editor', 'Editor / producer', 'marketing', ['golive', 'market']), T('ad_sales', 'Advert sales', 'sales', ['links', 'billing', 'till'])]
+  },
+  {
     key: 'public', label: 'Public sector & utilities', icon: 'county', kind: 'county',
     subs: [S('county', 'County revenue'), S('market_fees', 'Market fees'), S('parking', 'Parking'), S('cess', 'Cess'), S('permits', 'Business permits'), S('water', 'Water project / utility', 'business'), S('public_hospital', 'Public hospital', 'hospital'), S('office', 'Government office', 'business')],
     modules: ['county', 'enforce', 'billing', 'erp_more', 'links', 'analytics', 'collections'],
@@ -215,7 +222,7 @@ export const ALL_MODULES = ['ims', 'students', 'fees', 'cashbook', 'timetable', 
 
 export const categoryByKey = (k: string): Category => CATEGORIES.find((c) => c.key === k) || OTHER;
 /** Which category an older business (merchants.kind only) belongs to */
-const KIND_TO_CAT: Record<string, string[]> = { supermarket: ['retail', 'supermarket'], shop: ['retail', 'duka'], restaurant: ['food', 'restaurant'], hotel: ['stays', 'hotel'], hospital: ['health', 'hospital'], pharmacy: ['health', 'pharmacy'], school: ['education', 'primary'], county: ['public', 'county'], transport: ['transport', 'sacco'], church: ['faith', 'church'], events: ['events', 'organiser'], salon: ['beauty', 'salon'], garage: ['auto', 'garage'], fuel: ['auto', 'fuel'], parking: ['auto', 'parking'], business: ['other', 'other'] };
+const KIND_TO_CAT: Record<string, string[]> = { supermarket: ['retail', 'supermarket'], shop: ['retail', 'duka'], restaurant: ['food', 'restaurant'], hotel: ['stays', 'hotel'], hospital: ['health', 'hospital'], pharmacy: ['health', 'pharmacy'], school: ['education', 'primary'], county: ['public', 'county'], transport: ['transport', 'sacco'], church: ['faith', 'church'], media: ['media', 'tv'], events: ['events', 'organiser'], salon: ['beauty', 'salon'], garage: ['auto', 'garage'], fuel: ['auto', 'fuel'], parking: ['auto', 'parking'], business: ['other', 'other'] };
 export const categoryForKind = (kind: string) => KIND_TO_CAT[kind] || ['other', 'other'];
 export const kindFor = (catKey: string, subKey: string) => { const c = categoryByKey(catKey); return c.subs.find((s) => s.key === subKey)?.kind || c.kind; };
 

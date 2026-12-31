@@ -11,6 +11,7 @@ import { joinBusiness } from "../accounts";
 import { ensureCustomer } from "../core/customers";
 import { tellPhone } from "../core/reawap";
 import { seedPreset } from "../bills/engine";
+import { needProfile, needRoom } from "./accounts";
 import { categoryByKey, kindFor } from "./catalog";
 import { DAY, missingPapers, papersFor, remindNow } from "./papers";
 import { z } from "zod";
@@ -262,7 +263,7 @@ export const addGroup = internalMutation({
 });
 
 // ---------------- applications ----------------
-type AppData = Partial<Record<"businessName" | "kind" | "bizCategory" | "bizSub" | "location" | "kraPin" | "registrationNumber" | "email" | "businessPhone" | "ownerIdNumber" | "description" | "county" | "permitNumber" | "permitUntil" | "licenceNumber" | "licenceUntil" | "licence2Number" | "licence2Until", string>> & { setupAnswers?: Record<string, boolean> };
+type AppData = { step?: number } & Partial<Record<"type" | "businessName" | "kind" | "bizCategory" | "bizSub" | "location" | "kraPin" | "registrationNumber" | "email" | "businessPhone" | "ownerIdNumber" | "description" | "county" | "permitNumber" | "permitUntil" | "licenceNumber" | "licenceUntil" | "licence2Number" | "licence2Until", string>> & { setupAnswers?: Record<string, boolean> };
 const docsOf = (ctx: QueryCtx, id: Id<"ttBusinessApplications">) => ctx.db.query("ttBusinessAppDocs").withIndex("by_applicationId_and_key", (q) => q.eq("applicationId", id)).take(10);
 async function appOut(ctx: QueryCtx, x: Doc<"ttBusinessApplications"> | null) {
   if (!x) return null;
@@ -273,26 +274,32 @@ async function appOut(ctx: QueryCtx, x: Doc<"ttBusinessApplications"> | null) {
 }
 const latest = (ctx: QueryCtx, userId: Id<"ttUsers">) => ctx.db.query("ttBusinessApplications").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
 
+async function mine(ctx: QueryCtx, userId: Id<"ttUsers">, id: string) {
+  const aid = ctx.db.normalizeId("ttBusinessApplications", id), x = aid ? await ctx.db.get("ttBusinessApplications", aid) : null;
+  if (!x || x.userId !== userId) throw fail(404, "Not found", "NOT_FOUND");
+  return x;
+}
 export const myApplication = internalQuery({
-  args: { userId: v.id("ttUsers") },
+  args: { userId: v.id("ttUsers"), id: v.optional(v.string()) },
   handler: async (ctx, a) => {
     const u = await ctx.db.get("ttUsers", a.userId);
-    return { application: await appOut(ctx, await latest(ctx, a.userId)), accountType: u?.accountType ?? null, verified: !!u?.phoneVerifiedAt };
+    return { application: await appOut(ctx, a.id ? await mine(ctx, a.userId, a.id) : await latest(ctx, a.userId)), accountType: u?.accountType ?? null, verified: !!u?.phoneVerifiedAt };
   },
 });
 
-async function openApp(ctx: MutationCtx, userId: Id<"ttUsers">) {
-  let x = await latest(ctx, userId);
+async function openApp(ctx: MutationCtx, userId: Id<"ttUsers">, id?: string) {
+  let x = id ? await mine(ctx, userId, id) : await latest(ctx, userId);
   if (x?.status === "submitted") throw fail(400, "Your application is with Jamii for checking. You will be told when it is verified.", "ALREADY_SUBMITTED");
+  if (id && x?.status !== "draft") throw fail(400, "This one is closed. Start a new one.", "BAD_STATUS");
   if (x?.status !== "draft") x = await ctx.db.get("ttBusinessApplications", await ctx.db.insert("ttBusinessApplications", { userId, status: "draft", data: "{}", updatedAt: nowIso() }));
   if (!x) throw fail(500, "Could not save", "SERVER_ERROR");
   return x;
 }
 
 export const saveApplication = internalMutation({
-  args: { userId: v.id("ttUsers"), data: v.optional(v.string()), doc: v.optional(v.object({ key: v.string(), dataUrl: v.string() })) },
+  args: { userId: v.id("ttUsers"), id: v.optional(v.string()), data: v.optional(v.string()), doc: v.optional(v.object({ key: v.string(), dataUrl: v.string() })) },
   handler: async (ctx, a) => {
-    const x = await openApp(ctx, a.userId);
+    const x = await openApp(ctx, a.userId, a.id);
     if (a.data) await ctx.db.patch("ttBusinessApplications", x._id, { data: JSON.stringify({ ...jsonOr<object>(x.data, {}), ...jsonOr<object>(a.data, {}) }) });
     const doc = a.doc;
     if (doc) {
@@ -313,9 +320,9 @@ async function emailTaken(ctx: QueryCtx, email: string, userId: Id<"ttUsers">) {
 
 /** The business opens as soon as the form is sent. It can prepare everything and pay others; it sells only after Jamii says yes. */
 export const submitApplication = internalMutation({
-  args: { userId: v.id("ttUsers") },
+  args: { userId: v.id("ttUsers"), id: v.optional(v.string()) },
   handler: async (ctx, a) => {
-    const x = await openApp(ctx, a.userId);
+    const x = await openApp(ctx, a.userId, a.id);
     const d = jsonOr<AppData>(x.data, {});
     const docs = await docsOf(ctx, x._id);
     const missing = [
@@ -327,9 +334,10 @@ export const submitApplication = internalMutation({
     if (await emailTaken(ctx, email, a.userId)) throw fail(400, "That business email is already used by another Jamii account. Use another one.", "EMAIL_TAKEN");
     const u = await ctx.db.get("ttUsers", a.userId);
     if (!u?.phoneVerifiedAt) throw fail(400, "Confirm your phone number first.", "PHONE_NOT_VERIFIED");
+    if (!x.merchantId) await needProfile(ctx, u);
     let merchantId = x.merchantId;
     if (!merchantId) {
-      if ((await ctx.db.query("ttMerchants").withIndex("by_ownerId", (q) => q.eq("ownerId", u._id)).take(60)).filter((m) => m.status === "pending" && m.kind !== "temporary").length >= 3) throw fail(400, "Three of your businesses are still waiting for checks. Wait for one of them first.", "TOO_MANY");
+      await needRoom(ctx, u._id);
       merchantId = await createBusiness(ctx, u._id, {
         kind: d.kind ?? "business", bizCategory: d.bizCategory, bizSub: d.bizSub, setupAnswers: d.setupAnswers, businessName: d.businessName ?? "Business", location: d.location, county: d.county, owner: u, ownerName: u.verifiedName ?? u.name,
         ownerPhone: u.phone, kraPin: d.kraPin, registrationNumber: d.registrationNumber, kycExtra: { ownerIdLast4: d.ownerIdNumber?.slice(-4) ?? null, businessPhone: d.businessPhone ?? null, applicationId: x._id },
@@ -398,7 +406,9 @@ export const approveApplication = internalMutation({
     for (const key of have) await paper(ctx, m._id, x._id, key, d, "ok");
     // its Jamii Market shop is checked together with the business
     for (const s of await ctx.db.query("ttMarketShops").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).take(5)) if (s.status === "pending") await ctx.db.patch("ttMarketShops", s._id, { status: "verified", verifiedAt: nowIso() });
-    await ctx.db.patch("ttUsers", u._id, { email, accountType: "business" });
+    // the business keeps its own email: the person's stays as it is
+    await ctx.db.patch("ttMerchants", m._id, { email });
+    await ctx.db.patch("ttUsers", u._id, { accountType: "business" });
     await ctx.db.patch("ttBusinessApplications", x._id, { status: "approved", reviewedBy: a.adminId, reviewedAt: nowIso(), merchantId, updatedAt: nowIso() });
     await audit(ctx, a.adminId, "admin.application_approve", "business_application", x._id, { merchantId, without: gone.map((p) => p.key) });
     await notify(ctx, u._id, `${d.businessName} is approved`, "You can now sell and receive money on Jamii.", "/merchant");
@@ -412,7 +422,7 @@ export const returnApplication = internalMutation({
     if (x.status !== "submitted") throw fail(400, "Only submitted applications can be sent back", "BAD_STATUS");
     await ctx.db.patch("ttBusinessApplications", x._id, { status: a.reject ? "rejected" : "draft", reviewNote: a.note, reviewedBy: a.adminId, reviewedAt: nowIso(), updatedAt: nowIso() });
     await audit(ctx, a.adminId, a.reject ? "admin.application_reject" : "admin.application_return", "business_application", x._id, { note: a.note });
-    await notify(ctx, u._id, a.reject ? "Business application not approved" : "Please update your business application", a.note, "/business/apply");
+    await notify(ctx, u._id, a.reject ? "Business application not approved" : "Please update your business application", a.note, `/accounts/setup/${x._id}`);
     return { ok: true };
   },
 });

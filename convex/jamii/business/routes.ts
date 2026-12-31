@@ -12,6 +12,7 @@ import { checkCode, sendCode } from "../core/codes";
 import { startMoneyOut } from "../core/moneyOut";
 import * as olefi from "../core/olefi";
 import { appUrl } from "../wallet/routes";
+import { STEPS, TYPES, handlers as accountHandlers } from "./accounts";
 import { catalog } from "./catalog";
 import { COUNTIES, DAY, PAPER_KEYS, papersFor } from "./papers";
 import { paperHandlers } from "./data";
@@ -69,6 +70,7 @@ export const routes: Routes = {
   ...toolRoutes,
   ...routesFrom(teamHandlers, internal.jamii.business.team.get, internal.jamii.business.team.post),
   ...routesFrom(paperHandlers, B.papersGet, B.papersPost),
+  ...routesFrom(accountHandlers, internal.jamii.business.accounts.get, internal.jamii.business.accounts.post),
   "GET /biz/catalog": async (ctx, req) => { await requireUser(ctx, req); return { json: { ...catalog(), counties: COUNTIES } }; },
   "GET /biz/papers": async (ctx, req) => { await requireUser(ctx, req); const q = parse(z.object({ cat: z.string().max(30), sub: z.string().max(30).optional() }), queryObject(req)); return { json: { papers: papersFor(q.cat, q.sub) } }; },
   /** Money from the person's own wallet into the business wallet (also while it waits for checks, so it can pay others). */
@@ -80,26 +82,27 @@ export const routes: Routes = {
 
   // ---------------- asking to open a business ----------------
   "GET /apply": async (ctx, req) => ({
-    json: { ...(await ctx.runQuery(B.myApplication, { userId: await requireUser(ctx, req) })), docKeys: PAPER_KEYS, counties: COUNTIES },
+    json: { ...(await ctx.runQuery(B.myApplication, { userId: await requireUser(ctx, req), id: req.query.get("id") ?? undefined })), docKeys: PAPER_KEYS, counties: COUNTIES },
   }),
   "PUT /apply": async (ctx, req) => {
     const userId = await requireUser(ctx, req);
     const t = (n: number) => z.string().trim().max(n).optional(), until = z.string().regex(DAY, "Choose the date").or(z.literal("")).optional();
-    const { data } = parse(z.object({
+    const { id, data } = parse(z.object({
+      id: z.string().max(64).optional(),
       data: z.object({
-        businessName: t(100), kind: t(30), bizCategory: t(30), bizSub: t(30), setupAnswers: z.record(z.boolean()).optional(), location: t(120), kraPin: t(20), registrationNumber: t(40), email: t(120),
+        type: z.enum(TYPES).optional(), step: z.number().int().min(1).max(STEPS).optional(), businessName: t(100), kind: t(30), bizCategory: t(30), bizSub: t(30), setupAnswers: z.record(z.boolean()).optional(), location: t(120), kraPin: t(20), registrationNumber: t(40), email: t(120),
         businessPhone: t(16), ownerIdNumber: t(20), description: t(400), county: z.enum(COUNTIES).optional(), permitNumber: t(60), permitUntil: until, licenceNumber: t(60), licenceUntil: until, licence2Number: t(60), licence2Until: until,
       })
     }), req.body);
-    return { json: await ctx.runMutation(B.saveApplication, { userId, data: JSON.stringify(data) }) };
+    return { json: await ctx.runMutation(B.saveApplication, { userId, id, data: JSON.stringify(data) }) };
   },
   "PUT /apply/doc/:key": async (ctx, req) => {
     const userId = await requireUser(ctx, req);
     const { key } = parse(z.object({ key: z.enum(PAPER_KEYS) }), req.params);
-    const { dataUrl } = parse(z.object({ dataUrl: z.string().max(560_000).regex(/^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$/, "Use a photo") }), req.body);
-    return { json: await ctx.runMutation(B.saveApplication, { userId, doc: { key, dataUrl } }) };
+    const { id, dataUrl } = parse(z.object({ id: z.string().max(64).optional(), dataUrl: z.string().max(560_000).regex(/^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$/, "Use a photo") }), req.body);
+    return { json: await ctx.runMutation(B.saveApplication, { userId, id, doc: { key, dataUrl } }) };
   },
-  "POST /apply/submit": async (ctx, req) => ({ json: await ctx.runMutation(B.submitApplication, { userId: await requireUser(ctx, req) }) }),
+  "POST /apply/submit": async (ctx, req) => ({ json: await ctx.runMutation(B.submitApplication, { userId: await requireUser(ctx, req), id: parse(z.object({ id: z.string().max(64).optional() }), req.body ?? {}).id }) }),
   "POST /merchant/register": async (ctx, req) => {
     await requireUser(ctx, req);
     throw new HttpError(403, "Businesses are opened by Jamii. Send an application and our team will set you up.", "FORBIDDEN");

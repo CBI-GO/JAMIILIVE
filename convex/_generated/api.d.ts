@@ -34,6 +34,7 @@ import type * as jamii_book_demo from "../jamii/book/demo.js";
 import type * as jamii_book_routes from "../jamii/book/routes.js";
 import type * as jamii_book_rules from "../jamii/book/rules.js";
 import type * as jamii_book_times from "../jamii/book/times.js";
+import type * as jamii_business_accounts from "../jamii/business/accounts.js";
 import type * as jamii_business_catalog from "../jamii/business/catalog.js";
 import type * as jamii_business_collections from "../jamii/business/collections.js";
 import type * as jamii_business_data from "../jamii/business/data.js";
@@ -240,6 +241,7 @@ declare const fullApi: ApiFromModules<{
   "jamii/book/routes": typeof jamii_book_routes;
   "jamii/book/rules": typeof jamii_book_rules;
   "jamii/book/times": typeof jamii_book_times;
+  "jamii/business/accounts": typeof jamii_business_accounts;
   "jamii/business/catalog": typeof jamii_business_catalog;
   "jamii/business/collections": typeof jamii_business_collections;
   "jamii/business/data": typeof jamii_business_data;

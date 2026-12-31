@@ -45,7 +45,7 @@ import NfcLanding from './pages/NfcLanding.jsx';
 import ClientHome from './pages/client/ClientHome.jsx';
 import ClientActivity from './pages/client/ClientActivity.jsx';
 
-import MerchantOnboard from './pages/merchant/MerchantOnboard.jsx';
+import Accounts, { AccountSwitch, AccountsAdmin, Setup } from './pages/Accounts.jsx';
 import MerchantHome, { FillWallet } from './pages/merchant/MerchantHome.jsx';
 import SessionNew from './pages/merchant/SessionNew.jsx';
 import SessionDetail from './pages/merchant/SessionDetail.jsx';
@@ -114,7 +114,7 @@ import AgentGrowth, { Training } from './pages/agent/AgentGrowth.jsx';
 import AdminPlatform from './pages/admin/AdminPlatform.jsx';
 import Dashboards from './pages/admin/Dashboards.jsx';
 import OlefiAdmin, { PayRecordOne } from './pages/admin/Olefi.jsx';
-import { AccountChoice, BusinessApply, AdminApplications, AdminApplication, BusinessPapers } from './pages/Join.jsx';
+import { AccountChoice, AdminApplications, AdminApplication, BusinessPapers } from './pages/Join.jsx';
 import { EventsHome, EventForm, EventPage, MyCalendar } from './pages/Events.jsx';
 import { ChatList, ChatRoom, Notifications } from './pages/Chats.jsx';
 import { MarketHome, MarketBrowse, ItemPage, ShopPage, Cart, MyShops, ShopManage, Auctions, AdminGlance } from './pages/Market.jsx';
@@ -177,7 +177,7 @@ function TrainingRoute() { const { id } = useParams(); return <Training id={id} 
 /** Quick AI: the floating AI button in every app (it replaced the old Quick button). Visitors are asked to sign in when they tap it. */
 /** Floating buttons: Ji Chat just above the bottom bar, Quick AI right above it. */
 /** Always there: uploads, chat and Quick AI buttons, the connection bar, and the Command Centre (Ctrl+K). */
-function Shortcuts() { return <><TermsGate /><UploadBar /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
+function Shortcuts() { return <><TermsGate /><UploadBar /><AccountSwitch /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
 
 /** Only for people who are signed in. Locked: the PIN first. Not signed in: the sign-in page, and then back here. */
 // The page this visit began on. A shared link stays open for everybody; the next page asks to join.
@@ -505,7 +505,10 @@ export default function App() {
             <Route path="/messages/old" element={<Private><ChatList /></Private>} />
             <Route path="/messages/:id" element={<Private><ChatRoom /></Private>} />
             <Route path="/notifications" element={<Private><Notifications /></Private>} />
-            <Route path="/business/apply" element={<Private><BusinessApply /></Private>} />
+            <Route path="/business/apply" element={<Navigate to="/accounts" replace />} />
+            <Route path="/accounts" element={<Private><Accounts /></Private>} />
+            <Route path="/accounts/setup/:id" element={<Private><Setup /></Private>} />
+            <Route path="/admin/accounts" element={<Private role="admin"><AccountsAdmin /></Private>} />
             <Route path="/admin/applications" element={<Private role="admin"><AdminApplications /></Private>} />
             <Route path="/admin/applications/:id" element={<Private role="admin"><AdminApplication /></Private>} />
             <Route path="/school" element={<Private><ParentView /></Private>} />
@@ -533,7 +536,7 @@ export default function App() {
             <Route path="/statement" element={<Private><Statement /></Private>} />
             <Route path="/training/:id" element={<Private><TrainingRoute /></Private>} />
 
-            <Route path="/merchant/join" element={<Private><MerchantOnboard /></Private>} />
+            <Route path="/merchant/join" element={<Navigate to="/accounts" replace />} />
             <Route path="/bookings" element={<Explore />} />
             <Route path="/bookings/c/:cat" element={<Category />} />
             <Route path="/bookings/search" element={<BookSearch />} />

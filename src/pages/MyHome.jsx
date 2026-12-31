@@ -34,7 +34,7 @@ export default function MyHome() {
         <div className="mh-end"><Btn loading={busy} onClick={() => save({ style: chosen }, 2)}>{`Use ${styleOf(chosen).name}`}</Btn><button type="button" className="link" onClick={() => go(0)}>Back</button></div></>}
       {step === 2 && <><div className="mh-done"><Drawing s={styleOf(chosen)} /><b>{styleOf(chosen).name}</b><small>Your account is a Jamii Home account.</small></div>
         <Btn onClick={() => { setPrefs({ landing: '/' }); nav(next, { replace: true }); }}>{next === '/' ? 'Open my Home' : 'Continue'}</Btn>
-        <div className="mh-next">{[['/start', 'wallet', 'Open your Jamii Wallet', 'Pay, send and get money'], ['/chat/number', 'call', 'Get your free number', 'Choose the last digits yourself'], ['/business/apply', 'store', 'I have a business', 'Add it to your account']].map(([to, ic, t, s]) => <Link key={to} to={to} className="more-row"><span className="more-ico"><Icon name={ic} /></span><span className="grow"><b>{t}</b><span className="small muted">{s}</span></span><Icon name="chevron" size={18} /></Link>)}</div>
+        <div className="mh-next">{[['/start', 'wallet', 'Open your Jamii Wallet', 'Pay, send and get money'], ['/chat/number', 'call', 'Get your free number', 'Choose the last digits yourself'], ['/accounts', 'store', 'Add an account for your work', 'Shop, creator, school, transport and more']].map(([to, ic, t, s]) => <Link key={to} to={to} className="more-row"><span className="more-ico"><Icon name={ic} /></span><span className="grow"><b>{t}</b><span className="small muted">{s}</span></span><Icon name="chevron" size={18} /></Link>)}</div>
         <p className="mh-lead">You can do these later too. They are in the menu.</p></>}
     </div></Page>;
 }
