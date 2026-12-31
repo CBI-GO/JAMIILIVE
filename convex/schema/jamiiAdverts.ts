@@ -6,7 +6,7 @@ const S = v.string(), N = v.number(), O = v.optional, U = v.id("ttUsers"), HOLD 
 export const jamiiAdvertsTables = {
   /** What the advert says. Where and how long it runs is in ttAdRuns: one line for each place, each with its own money. */
   ttAdverts: defineTable({
-    byId: U, merchantId: v.id("ttMerchants"), title: S, body: O(S), image: O(S), button: S, to: S, county: O(S), offer: O(S), cents: N,
+    byId: U, merchantId: v.id("ttMerchants"), title: S, body: O(S), image: O(S), button: S, to: S, county: O(S), topic: O(S), offer: O(S), cents: N,
     status: S, // asked | on | refused
     note: O(S),
   }).index("by_merchantId", ["merchantId"]).index("by_byId", ["byId"]).index("by_status", ["status"]),

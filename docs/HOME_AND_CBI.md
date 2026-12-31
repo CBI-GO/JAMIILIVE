@@ -17,3 +17,12 @@ Every 20 minutes `cbi/wire.ts` reads the public YouTube feed of each channel in 
 ## How CBI learns
 What a person opens, watches, likes, hides and chooses becomes points per subject (`ttSocialInterests`). Points halve every 30 days. About one clip in eight is something new on purpose. Violent headlines stay off the first screen.
 It does not guess health, religion or politics from anything else, and adverts do not use them. A person sees their points at `/cbi` and can start again. Deleting the account deletes them.
+
+## Adverts
+`convex/jamii/cbi/adverts.ts` ranks every advert in Jamii: fit, quality (how often it is opened), a little for the price, and a turn for those shown least. A person sees one advert at most 3 times a day (`/admin/cbi` changes it) and never again after "Hide this advert". Politics, religion and health cannot be chosen and are never used. The advertiser sees totals only.
+
+## "Why am I seeing this?"
+`GET /feed/why` gives only the reasons that were really used. In the feed every 8th card is something new for the person.
+
+## The owner's page
+`/admin/cbi`: what people like (only when 5 or more share it), advert results, the two rules, and a switch for each station. Off means its clips are gone at once.

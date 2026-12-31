@@ -10,6 +10,7 @@ import { PICK_ICONS, STYLES, styleOf, suggest } from '../home/styles.js';
 import { getPrefs, setPrefs } from '../prefs.js';
 import './guest.css';
 import './myhome.css';
+import '../components/why.css';
 
 const Drawing = ({ s }) => <span className="mh-draw" style={{ '--b': s.color }} aria-hidden="true"><i className="pay" />{s.draw.split(' ').map((k, i) => <i key={i} className={k}>{Array.from({ length: { tiles: 8, tools: 8, two: 2, row: 3, four: 4, tall: 3 }[k] || 0 }, (_, j) => <u key={j} />)}</i>)}</span>;
 
@@ -45,6 +46,7 @@ export function CbiPage() {
   return <Page title="What CBI knows" subtitle="Your feed" back="/settings"><div className="mh"><Alert>{d.error}</Alert>
     <p className="mh-lead">CBI is Jamii's own brain. It looks at what you open, watch, save and hide, and puts more of what you like in your feed.</p>
     {x && (x.knows.length ? <section className="card mh-knows"><h3>You seem to like</h3>{x.knows.map((k) => <div key={k.name}><span>{k.name}</span><i><u style={{ width: `${k.part}%` }} /></i></div>)}</section> : <section className="card"><b>Nothing yet</b><p className="muted">Watch and open a few things, or choose what you like.</p></section>)}
+    {x && <section className="card"><label className="sw"><span>Adverts that fit me<small>Off: you see the same number of adverts, but they do not follow what you like.</small></span><input type="checkbox" checked={!x.plainAds} disabled={busy} onChange={async (e) => { const plainAds = !e.target.checked; setBusy(true); try { await api('/cbi/me', { method: 'POST', body: { plainAds } }); await d.reload(); } catch (z) { setNote(z.message); } finally { setBusy(false); } }} /></label></section>}
     <Link to="/my-home" className="btn btn-primary">Change what I like</Link><Btn variant="ghost" loading={busy} onClick={again}>Start again</Btn>{note && <p role="status" className="mh-lead">{note}</p>}
     <section className="card"><h3>What CBI never does</h3><p>It never works out your health, your religion or who you vote for, and adverts never use them. Your messages and calls are not read.</p></section>
   </div></Page>;

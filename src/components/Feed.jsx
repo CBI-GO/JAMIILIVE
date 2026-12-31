@@ -11,6 +11,7 @@ import { useAuth } from '../auth.jsx';
 import { Face, num, ShareSheet, Sheet } from './Engage.jsx';
 import { hasTv, Picture, tvItem } from './FloatTv.jsx';
 import AdSlot from './AdSlot.jsx';
+import { askWhy } from './Why.jsx';
 import Icon from './Icon.jsx';
 import { Mark } from './Player.jsx';
 import { askSignIn } from './SignIn.jsx';
@@ -199,6 +200,15 @@ function Head({ to, who, name, ok, sub, example, why, follow, menu, paid }) {
       {menu}</header>
   );
 }
+/** The dots of a card that is not a post: why it is here, and less like it. */
+const WhyMenu = ({ t, id, onHide }) => <More><button type="button" onClick={() => askWhy({ t, id, onHide })}><Icon name="help" size={18} />Why am I seeing this?</button></More>;
+/** Counts an advert once: when it was really on the screen, and when it is opened. */
+const counted = new Set();
+function Advert({ id, children }) {
+  const ref = useRef(null), hit = (what) => { if (!counted.has(what + id)) { counted.add(what + id); api(`/social/ad/${id}/${what}`, { method: 'POST' }).catch(() => { }); } };
+  useEffect(() => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); hit('seen'); } }, { threshold: 0.6 }); if (ref.current) io.observe(ref.current); return () => io.disconnect(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div ref={ref} onClickCapture={(e) => { if (e.target.closest('a')) hit('tap'); }}>{children}</div>;
+}
 /** Tap to like. Hold, or use the small arrow keys, to choose another feeling. */
 function LikeButton({ mood, onMood }) {
   const [pop, setPop] = useState(false), timer = useRef(0), held = useRef(false);
@@ -238,7 +248,7 @@ function Talk({ post, onCount }) {
 const Original = ({ o }) => { const img = o.media.filter((m) => m.type !== 'video'), v = o.media.find((m) => m.type === 'video'); return <div className="og">{v ? <Clip src={v.url} poster={img[0]?.url} /> : img.length > 0 && <Shots list={img.map((m) => m.url)} seed={o.id} />}<Link className="og-t" to={`/onea/p/${o.id}`}><span><Face p={{ id: o.user_id, name: o.user_name, photo: o.user_photo }} size={30} /><b>{nice(o.user_name)}</b><small>{ago(o.shown_at || o.created_at)}</small></span>{o.body && <p>{o.body.slice(0, 220)}</p>}</Link></div>; };
 
 /** One post with everything people can do with it. */
-export function PostCard({ p, why, following, onChanged, showEvent, open }) {
+export function PostCard({ p, ad, why, following, onChanged, showEvent, open }) {
   const { user, has } = useAuth(), [s, setS] = useState({ mood: p.mood ?? (p.liked ? 'like' : null), likes: p.likes, moods: p.moods || {}, comments: p.comments, shares: p.shares || 0, saved: !!p.saved }), [talk, setTalk] = useState(!!open), [share, setShare] = useState(false), [pop, setPop] = useState(0), [gone, setGone] = useState(''), [note, setNote] = useState('');
   useEffect(() => { if (user && p.id && !p.example) api(`/social/posts/${p.id}/view`, { method: 'POST', body: { watchSeconds: 0 } }).catch(() => { }); }, [p.id, user?.id]);
   const mine = p.user_id === user?.id && !p.example, to = p.page ? `/market/shop/${p.page.id}` : p.station ? `/live/c/${p.station.id}` : `/onea/u/${p.user_id}`, f = p.page ? ['shop', p.page.id] : p.station ? ['ch', p.station.id] : ['u', p.user_id];
@@ -249,7 +259,8 @@ export function PostCard({ p, why, following, onChanged, showEvent, open }) {
   if (gone) return <p className="sc-gone sc">{gone}</p>;
   const menu = <More>
     <button type="button" onClick={() => setShare(true)}><Icon name="share" size={18} />Share</button>
-    {!mine && user && <button type="button" onClick={need(async () => { await call('/feed/notes', { list: [{ t: 'post', id: p.id, a: 'hide' }] }); setGone('You will see less like this.'); })}><Icon name="close" size={18} />Show less like this</button>}
+    <button type="button" onClick={() => askWhy({ t: ad ? 'boost' : 'post', id: ad || p.id, onHide: setGone })}><Icon name="help" size={18} />{ad ? 'Why this advert?' : 'Why am I seeing this?'}</button>
+    {!mine && user && !ad && <button type="button" onClick={need(async () => { await call('/feed/notes', { list: [{ t: 'post', id: p.id, a: 'hide' }] }); setGone('You will see less like this.'); })}><Icon name="close" size={18} />Show less like this</button>}
     {p.open && !mine && <button type="button" onClick={need(async () => { await call('/social/posts', { repostOf: p.id }); setNote('It is on your page now.'); })}><Icon name="swap" size={18} />Post it on my page</button>}
     {mine && !p.page && !p.group && <button type="button" onClick={need(async () => { const r = await call(`/social/posts/${p.id}/pin`); setNote(r.pinned ? 'This post stays on top of your page.' : 'It is not on top any more.'); })}><Icon name="pin" size={18} />{p.pinned ? 'Take from the top' : 'Keep on top of my page'}</button>}
     {(mine || has('admin')) && <button type="button" onClick={need(async () => { if (!window.confirm('Remove this post?')) return; await call(`/social/posts/${p.id}`, undefined, 'DELETE'); setGone('The post is removed.'); onChanged?.(); })}><Icon name="close" size={18} />Remove</button>}
@@ -322,16 +333,16 @@ const TripUnit = ({ d }) => <article className="sc tp" style={{ '--b': d.color |
 function VideoUnit({ u, d }) {
   const { user } = useAuth(), to = `/live/v/${d.id}`, who = d.channel_id ? `/live/c/${d.channel_id}` : `/onea/u/${d.user_id}`, direct = /^https:.*\.(mp4|webm|mov)(\?|$)/i.test(d.media_url || ''), [like, setLike] = useState({ on: false, n: d.likes }), [share, setShare] = useState(false), name = d.channel_name || d.host_name;
   return (
-    <article className="sc is-post reel" style={{ position: 'relative' }}><Head to={who} who={{ id: d.channel_id || d.user_id, name, photo: d.channel_logo || d.host_photo }} name={name} ok={d.host_verified} sub={`${num(d.views)} views`} why={u.why} example={d.example} follow={<Follow kind={d.channel_id ? 'ch' : 'u'} id={d.channel_id || d.user_id} on={d.following} />} />
+    <article className="sc is-post reel" style={{ position: 'relative' }}><Head to={who} who={{ id: d.channel_id || d.user_id, name, photo: d.channel_logo || d.host_photo }} name={name} ok={d.host_verified} sub={`${num(d.views)} views`} why={u.why} menu={<WhyMenu t="video" id={d.id} />} example={d.example} follow={<Follow kind={d.channel_id ? 'ch' : 'u'} id={d.channel_id || d.user_id} on={d.following} />} />
       <div className="sc-media">{direct ? <Clip src={d.media_url} poster={d.cover_url} clip={clipOfVideo(d)} /> : <Link className="sc-poster" to={to}><Img src={d.cover_url} alt="" seed={d.id} /><span className="sc-play"><Icon name="play" size={26} /></span></Link>}<Link className="reel-t" to={to}>{d.title}</Link></div>
       <div className="sc-acts"><button type="button" className={`sc-act like ${like.on ? 'on' : ''}`} aria-pressed={like.on} onClick={async () => { if (!user) { askSignIn(); return; } try { const r = await call(`/live/videos/${d.id}/like`); setLike({ on: r.liked, n: r.likes }); } catch { /* stays */ } }}><Icon name="heart" size={22} />{like.n > 0 && num(like.n)}</button><Link className="sc-act" to={to}><Icon name="comment" size={21} />Comment</Link><button type="button" className="sc-act" onClick={() => setShare(true)}><Icon name="share" size={21} />Share</button></div>
       {share && <ShareSheet title={d.title} text={d.title} url={`${location.origin}${to}`} onClose={() => setShare(false)} />}</article>
   );
 }
-const LiveUnit = ({ u, d }) => { const to = `/live/s/${d.id}`, name = d.channel_name || d.host_name; return <article className="sc is-post reel" style={{ position: 'relative' }}><Head to={to} who={{ id: d.user_id, name, photo: d.channel_logo }} name={name} ok={d.host_verified} sub={`Live, ${num(d.viewers)} watching`} why={u.why} example={d.example} /><div className="sc-media"><Link className="sc-poster" to={to}><Img src={d.cover_url} alt="" seed={d.id} /><span className="sc-play"><Icon name="play" size={26} /></span></Link><Link className="reel-t" to={to}>{d.title}</Link></div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Watch live</Link></div></article>; };
+const LiveUnit = ({ u, d }) => { const to = `/live/s/${d.id}`, name = d.channel_name || d.host_name; return <article className="sc is-post reel" style={{ position: 'relative' }}><Head to={to} who={{ id: d.user_id, name, photo: d.channel_logo }} name={name} ok={d.host_verified} sub={`Live, ${num(d.viewers)} watching`} why={u.why} example={d.example} menu={<WhyMenu t="live" id={d.id} />} /><div className="sc-media"><Link className="sc-poster" to={to}><Img src={d.cover_url} alt="" seed={d.id} /><span className="sc-play"><Icon name="play" size={26} /></span></Link><Link className="reel-t" to={to}>{d.title}</Link></div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Watch live</Link></div></article>; };
 function TvUnit({ u, d }) {
   const [on, setOn] = useState(false), to = `/live/c/${d.id}`;
-  return <article className="sc"><Head to={to} who={{ id: d.id, name: d.name, photo: d.logo_url }} name={d.name} ok sub="TV, live now" why={u.why} follow={<Follow kind="ch" id={d.id} on={d.following} />} /><div className="sc-media sc-tv" style={{ '--b': d.brand_color || '#15213B', position: 'relative' }}>{on && hasTv({ kind: 'tv', ...d }) ? <Picture t={{ item: tvItem({ kind: 'tv', ...d }), sound: true }} /> : <button type="button" onClick={() => setOn(true)} aria-label={`Watch ${d.name}`}><Mark c={d} size={64} /><span className="sc-play"><Icon name="play" size={26} /></span></button>}</div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Open the station</Link></div></article>;
+  return <article className="sc"><Head to={to} who={{ id: d.id, name: d.name, photo: d.logo_url }} name={d.name} ok sub="TV, live now" why={u.why} menu={<WhyMenu t="tv" id={d.id} />} follow={<Follow kind="ch" id={d.id} on={d.following} />} /><div className="sc-media sc-tv" style={{ '--b': d.brand_color || '#15213B', position: 'relative' }}>{on && hasTv({ kind: 'tv', ...d }) ? <Picture t={{ item: tvItem({ kind: 'tv', ...d }), sound: true }} /> : <button type="button" onClick={() => setOn(true)} aria-label={`Watch ${d.name}`}><Mark c={d} size={64} /><span className="sc-play"><Icon name="play" size={26} /></span></button>}</div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Open the station</Link></div></article>;
 }
 
 // ---------------- rows ----------------
@@ -362,8 +373,9 @@ function Row({ d }) {
 
 // ---------------- one card of the feed, whatever it is ----------------
 function Boost({ d }) {
+  const [gone, setGone] = useState(''); if (gone) return <p className="sc-gone sc">{gone}</p>;
   const go = /^https:/.test(d.to) ? { href: d.to, target: '_blank', rel: 'noopener noreferrer' } : null, inner = <>{d.image && <Img src={d.image} alt="" seed={d.id} />}<span className="bst-t"><span><b>{d.title}</b>{d.text && <small>{d.text}</small>}{d.price != null && <em>{kes(d.price)}{d.was > d.price && <s>{kes(d.was)}</s>}</em>}</span><i style={{ fontStyle: 'normal', display: 'inline-grid', placeItems: 'center' }}>{d.button}</i></span></>;
-  return <article className="sc bst"><Head to={d.by.to} who={d.by} name={d.by.name} ok={d.by.verified} sub="Advert" example={d.example} />{go ? <a className="bst-in" {...go}>{inner}</a> : <Link className="bst-in" to={d.to}>{inner}</Link>}</article>;
+  return <article className="sc bst"><Head to={d.by.to} who={d.by} name={d.by.name} ok={d.by.verified} sub="Advert" example={d.example} menu={<WhyMenu t="boost" id={d.id} onHide={setGone} />} />{go ? <a className="bst-in" {...go}>{inner}</a> : <Link className="bst-in" to={d.to}>{inner}</Link>}</article>;
 }
 export function Unit({ u }) {
   const d = u.data; if (!d) return null;
@@ -378,7 +390,7 @@ export function Unit({ u }) {
     case 'trip': return <TripUnit d={d} />;
     case 'row': return <Row d={d} />;
     case 'head': return <h2 className="fd-head">{d.title}</h2>;
-    case 'boost': return d.post ? <PostCard p={d.post} why="Advert" /> : <Boost d={d} />;
+    case 'boost': return <Advert id={d.id}>{d.post ? <PostCard p={d.post} ad={d.id} why="Advert" /> : <Boost d={d} />}</Advert>;
     case 'ad': return <Link className="sc sc-ad" to={d.to}><Img src={d.image} alt="" seed={d.id} /><span className="sc-ad-t"><b>{d.title}</b><small>{d.sub || 'Advert'}</small></span></Link>;
     case 'promo': return <section className="sc sc-promo" style={{ '--b': d.color || '#15213B' }}><b>{d.title}</b><span>{d.sub || d.text}</span><Link className="sc-cta" to={d.to}>{d.cta || d.button || 'Open'}</Link></section>;
     case 'note': return <Link className="sc sc-note" to={d.to}><span><Icon name={d.icon || 'bell'} size={24} /></span><span className="grow"><b>{d.title}</b><small>{d.sub}</small></span><Icon name="chevron" size={18} /></Link>;

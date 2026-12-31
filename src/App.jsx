@@ -23,6 +23,8 @@ import Home from './pages/Home.jsx';
 import PosterLink from './pages/PosterLink.jsx';
 import Receipt from './pages/Receipt.jsx';
 import MyHome, { CbiPage, ClipPage } from './pages/MyHome.jsx';
+import WhyHost from './components/Why.jsx';
+import CbiAdmin from './pages/admin/Cbi.jsx';
 import { ClipHost } from './home/blocks.jsx';
 import StartPageHost from './components/StartPage.jsx';
 import ReportHost from './components/Report.jsx';
@@ -223,6 +225,7 @@ export default function App() {
       <Shortcuts />
       <StartPageHost />
       <ClipHost />
+      <WhyHost />
       <ReportHost />
 
       <ErrorBoundary>
@@ -550,6 +553,7 @@ export default function App() {
             <Route path="/market/ads" element={<AllAds />} />
             <Route path="/live/c/:id/adverts" element={<Private><StationAds /></Private>} />
             <Route path="/live/c/:id/air" element={<Private><AirSheet /></Private>} />
+            <Route path="/admin/cbi" element={<Private role="admin"><CbiAdmin /></Private>} />
             <Route path="/admin/adverts" element={<Private role="admin"><AdsAdmin /></Private>} />
             <Route path="/news" element={<News />} />
             <Route path="/news/desk" element={<Private><NewsDesk /></Private>} />

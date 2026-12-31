@@ -17,8 +17,9 @@ import { walletOf } from "../core/escrow";
 import { admins, notify } from "../market/engine";
 import { marketShop } from "../business/data";
 import { COUNTIES } from "../business/papers";
-import { MEDIA, nameOf } from "../social/core";
+import { MEDIA, nameOf, people } from "../social/core";
 import { mustDo } from "../social/media";
+import { noteAd, rankAds, rulesOf, TARGETS, topicName, topicsOf, viewer } from "../cbi/adverts";
 
 const ID = z.string().min(5).max(64), txt = (n: number) => z.string().trim().max(n);
 export const PLACES = [["home", "Home page", 500], ["feed", "Onea feed", 300], ["market", "Jamii Market", 200], ["search", "Search results", 200], ["live", "Jamii Live", 200], ["news", "News", 150]] as const;
@@ -32,7 +33,7 @@ const adOf = async (ctx: QueryCtx, id: string) => { const a = ctx.db.normalizeId
 const runOf = async (ctx: QueryCtx, id: string) => { const a = ctx.db.normalizeId("ttAdRuns", id), x = a ? await ctx.db.get("ttAdRuns", a) : null; if (!x) throw fail(404, "Advert not found", "NOT_FOUND"); return x; };
 const channel = async (ctx: QueryCtx, id: string) => { const c = ctx.db.normalizeId("ttSocialChannels", id), x = c ? await ctx.db.get("ttSocialChannels", c) : null; if (!x) throw fail(404, "Station not found", "NOT_FOUND"); return x; };
 const placeName = async (ctx: QueryCtx, x: Run) => (x.channelId ? (await ctx.db.get("ttSocialChannels", x.channelId))?.name ?? "Station" : PLACES.find((p) => p[0] === x.place)?.[1] ?? x.place);
-const card = (a: Ad, m: Doc<"ttMerchants">, runId?: string) => ({ id: a._id, run: runId ?? null, title: a.title, body: a.body ?? null, image: a.image ?? null, button: a.button, to: a.to, offer: a.offer ?? null, business: m.name, verified: m.verified, category: m.bizCategory ?? null, county: a.county ?? null });
+const card = (a: Ad, m: Doc<"ttMerchants">, runId?: string) => ({ id: a._id, run: runId ?? null, title: a.title, body: a.body ?? null, image: a.image ?? null, button: a.button, to: a.to, offer: a.offer ?? null, business: m.name, verified: m.verified, category: m.bizCategory ?? null, county: a.county ?? null, likes: topicName(a.topic) });
 const runOut = async (ctx: QueryCtx, x: Run) => ({ id: x._id, place: x.place, name: await placeName(ctx, x), rate: x.rate ?? null, qty: x.qty, price: kes(x.cents), status: x.status, from: x.from ?? null, to: x.to ?? null, seen: x.seen, taps: x.taps, plays: x.plays, note: x.note ?? null });
 const adOut = async (ctx: QueryCtx, a: Ad) => { const m = await ctx.db.get("ttMerchants", a.merchantId), runs = []; for (const x of await runsOf(ctx, a)) runs.push(await runOut(ctx, x)); return { ...card(a, m!), status: a.status, note: a.note ?? null, price: kes(a.cents), at: a._creationTime, waiting: m?.status === "pending", runs }; };
 const mineAd = async (ctx: QueryCtx, r: Ask) => { const a = await adOf(ctx, r.params.id), mm = await ctx.db.query("ttMerchantMembers").withIndex("by_merchantId_and_userId", (q) => q.eq("merchantId", a.merchantId).eq("userId", r.userId)).first(); if (!r.isAdmin && (mm?.status !== "active" || !["owner", "manager"].includes(mm.role))) throw fail(404, "Advert not found", "NOT_FOUND"); return a; };
@@ -69,16 +70,17 @@ async function endDeal(ctx: MutationCtx, d: Deal, ok: boolean, status: string) {
 }
 const dealOf = async (ctx: QueryCtx, r: Ask) => { const i = ctx.db.normalizeId("ttAdDeals", r.params.id), d = i ? await ctx.db.get("ttAdDeals", i) : null; if (!d) throw fail(404, "Not found", "NOT_FOUND"); const mm = await ctx.db.query("ttMerchantMembers").withIndex("by_merchantId_and_userId", (q) => q.eq("merchantId", d.merchantId).eq("userId", r.userId)).first(), buyer = mm?.status === "active" && ["owner", "manager"].includes(mm.role); if (!buyer && d.creatorId !== r.userId) throw fail(404, "Not found", "NOT_FOUND"); return { d, buyer }; };
 
-/** Adverts that run now in one place: turned by the minute so each one gets its share, the person's own county first. */
-export async function running(ctx: QueryCtx, place: string, n: number, county?: string) {
-  const list = (await ctx.db.query("ttAdRuns").withIndex("by_place_and_status", (q) => q.eq("place", place).eq("status", "on")).take(200)).filter((x) => (x.to ?? "") >= nairobiDay()), out = [], turn = Math.floor(Date.now() / 60_000);
-  for (let i = 0; i < list.length && out.length < n; i++) { const x = list[(i + turn) % list.length], a = await ctx.db.get("ttAdverts", x.advertId), m = a && (await ctx.db.get("ttMerchants", a.merchantId)); if (!a || a.status !== "on" || m?.status !== "active" || (a.county && county && a.county !== county)) continue; out.push(card(a, m, x._id)); }
-  return out;
+/** Adverts that run now in one place, the best for this person first (cbi/adverts.ts). */
+export async function running(ctx: QueryCtx, place: string, n: number, county?: string, me?: Id<"ttUsers">) {
+  const now = (await ctx.db.query("ttAdRuns").withIndex("by_place_and_status", (q) => q.eq("place", place).eq("status", "on")).take(200)).filter((x) => (x.to ?? "") >= nairobiDay()).sort((x, y) => x.seen - y.seen).slice(0, 60), list = [];
+  if (!now.length) return [];
+  for (const x of now) { const a = await ctx.db.get("ttAdverts", x.advertId), m = a && (await ctx.db.get("ttMerchants", a.merchantId)); if (a?.status === "on" && m?.status === "active") list.push({ key: `advert:${a._id}`, topic: a.topic, county: a.county, seen: x.seen, taps: x.taps, cents: x.eachCents, a, m, x }); }
+  return rankAds(list, await viewer(ctx, me, undefined, county), (await rulesOf(ctx)).cap, Math.floor(Date.now() / 60_000)).slice(0, n).map((o) => card(o.a, o.m, o.x._id));
 }
 
 export const handlers: Handlers = {
-  "GET /adverts/show": read("guest", async (ctx, r) => { const q = r.query(z.object({ place: PLACE, n: z.string().optional(), county: z.string().max(40).optional() })); return { items: await running(ctx, q.place, Math.min(6, Math.max(1, Number(q.n) || 1)), q.county) }; }),
-  "POST /adverts/hit/:id": write("guest", async (ctx, r) => { const { what } = r.body(z.object({ what: z.enum(["seen", "tap"]) })), x = await runOf(ctx, r.params.id); if (x.status === "on") await ctx.db.patch("ttAdRuns", x._id, what === "tap" ? { taps: x.taps + 1 } : { seen: x.seen + 1 }); return { ok: true }; }),
+  "GET /adverts/show": read("guest", async (ctx, r) => { const q = r.query(z.object({ place: PLACE, n: z.string().optional(), county: z.string().max(40).optional() })); return { items: await running(ctx, q.place, Math.min(6, Math.max(1, Number(q.n) || 1)), q.county, r.me) }; }),
+  "POST /adverts/hit/:id": write("guest", async (ctx, r) => { const { what } = r.body(z.object({ what: z.enum(["seen", "tap"]) })), x = await runOf(ctx, r.params.id); if (x.status === "on") await ctx.db.patch("ttAdRuns", x._id, what === "tap" ? { taps: x.taps + 1 } : { seen: x.seen + 1 }); await noteAd(ctx, r.me, `advert:${x.advertId}`, what, (await ctx.db.get("ttAdverts", x.advertId))?.topic); return { ok: true }; }),
   /** Every advert of Jamii in one place, whatever it was made with. */
   "GET /adverts/all": read("guest", async (ctx, r) => {
     const f = r.query(z.object({ q: txt(60).optional(), county: z.string().max(40).optional(), offers: z.string().optional() })), seen = new Set<string>(), items: Array<ReturnType<typeof card> & { where: string }> = [], w = (f.q ?? "").toLowerCase();
@@ -89,22 +91,28 @@ export const handlers: Handlers = {
     for (const b of await ctx.db.query("ttMarketAds").withIndex("by_active_and_sort", (q) => q.eq("active", true)).take(30)) if (b.link?.startsWith("/") && !b.isDemo) plain({ id: b._id, title: b.title, body: b.subtitle, image: b.imageUrl.startsWith("http") ? b.imageUrl : null, to: b.link, business: "Jamii Market", where: "Jamii Market" });
     return { items: items.filter((x) => (!w || `${x.title} ${x.body ?? ""} ${x.business}`.toLowerCase().includes(w)) && (!f.county || !x.county || x.county === f.county) && (!f.offers || x.offer)).slice(0, 120) };
   }),
+  /** About how many people an advert can find. Never an exact number, and nothing at all under 10 people. */
+  "GET /adverts/reach": read("user", async (ctx, r) => {
+    const q = r.query(z.object({ topic: z.string().max(20).optional(), county: z.string().max(40).optional() })), kinds = topicsOf(q.topic), town = q.county?.toLowerCase(), who = people(ctx); let n = 0;
+    if (kinds.length) for (const x of await ctx.db.query("ttSocialInterests").order("desc").take(1500)) { let t: Record<string, number> = {}; try { t = JSON.parse(x.data).t ?? {}; } catch { continue; } if (kinds.some((k) => (t[k] ?? 0) > 1) && (!town || ((await who(x.userId)).location ?? "").toLowerCase().includes(town))) n++; }
+    return { people: n < 10 ? null : Math.floor(n / 10) * 10, asked: kinds.length > 0 };
+  }),
   "GET /adverts/options": read("user", async (ctx, r) => {
     const businesses = [], stations = [];
     for (const mm of await ctx.db.query("ttMerchantMembers").withIndex("by_userId", (q) => q.eq("userId", r.userId)).take(60)) { const m = mm.status === "active" && ["owner", "manager"].includes(mm.role) ? await ctx.db.get("ttMerchants", mm.merchantId) : null; if (m && ["active", "pending"].includes(m.status) && m.kind !== "temporary") businesses.push({ id: m._id, name: m.name, waiting: m.status === "pending", wallet: !!m.waasAccount }); }
     for (const c of await ctx.db.query("ttSocialChannels").withIndex("by_status_and_rank", (q) => q.eq("status", "active")).take(600)) if (c.houseId && c.rateCard) { let rates: Array<{ name: string; seconds?: number; price: number; per: string }> = []; try { rates = JSON.parse(c.rateCard); } catch { /* none */ } if (rates.length) stations.push({ id: c._id, name: c.name, kind: c.kind, logo: c.logoUrl ?? null, rates }); }
-    return { places: (await prices(ctx)).map((p) => ({ key: p.key, label: p.label, price: kes(p.cents) })), businesses, stations, counties: COUNTIES };
+    return { places: (await prices(ctx)).map((p) => ({ key: p.key, label: p.label, price: kes(p.cents) })), businesses, stations, counties: COUNTIES, likes: Object.entries(TARGETS).map(([id, x]) => ({ id, name: x.name })) };
   }),
   /** Only from routes.ts, after the PIN. */
   "POST /adverts#": write("user", async (ctx, r) => {
-    const b = r.body(z.object({ merchantId: ID, title: txt(70).min(4), body: txt(200).optional(), image: MEDIA.optional(), button: z.enum(["Open", "Order now", "Book", "Call", "Learn more"]).default("Open"), offer: txt(40).optional(), county: z.enum(COUNTIES).optional(), days: z.number().int().min(1).max(60), places: z.array(PLACE).max(6), stations: z.array(z.object({ id: ID, rate: txt(60), plays: z.number().int().min(1).max(200) })).max(10).default([]), total: z.number() }));
+    const b = r.body(z.object({ merchantId: ID, title: txt(70).min(4), body: txt(200).optional(), image: MEDIA.optional(), button: z.enum(["Open", "Order now", "Book", "Call", "Learn more"]).default("Open"), offer: txt(40).optional(), county: z.enum(COUNTIES).optional(), topic: z.string().refine((k) => k in TARGETS, "Choose from the list").optional(), days: z.number().int().min(1).max(60), places: z.array(PLACE).max(6), stations: z.array(z.object({ id: ID, rate: txt(60), plays: z.number().int().min(1).max(200) })).max(10).default([]), total: z.number() }));
     const mid = ctx.db.normalizeId("ttMerchants", b.merchantId), m = mid ? await ctx.db.get("ttMerchants", mid) : null; if (!m) throw fail(404, "Business not found", "NOT_FOUND");
     const p = await payer(ctx, r.user, m._id), price = await prices(ctx), lines: Array<{ place: string; channelId?: Id<"ttSocialChannels">; rate?: string; qty: number; eachCents: number; who?: Id<"ttUsers"> }> = [...new Set(b.places)].map((k) => ({ place: k, qty: b.days, eachCents: price.find((x) => x.key === k)!.cents }));
     for (const s of b.stations) { const c = await channel(ctx, s.id), rate = (JSON.parse(c.rateCard || "[]") as Array<{ name: string; price: number }>).find((x) => x.name === s.rate), h = c.houseId ? await ctx.db.get("ttMediaHouses", c.houseId) : null; if (!rate || !(rate.price > 0) || h?.status !== "active") throw fail(400, `${c.name} has changed its prices. Choose again.`, "RATE"); lines.push({ place: "station", channelId: c._id, rate: rate.name, qty: s.plays, eachCents: toCents(rate.price), who: h.ownerId }); }
     if (!lines.length) throw fail(400, "Choose where it should show", "VALIDATION");
     const cents = lines.reduce((t, l) => t + l.eachCents * l.qty, 0); if (cents !== toCents(b.total)) throw fail(400, "A price just changed. Look at the total again.", "PRICE_CHANGED");
     const pro = await ctx.db.query("ttPros").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).unique(), to = b.button === "Book" && pro ? `/pros/${pro._id}` : `/market/shop/${await marketShop(ctx, m)}`;
-    const id = await ctx.db.insert("ttAdverts", { byId: r.userId, merchantId: m._id, title: b.title, body: b.body || undefined, image: b.image, button: b.button, to, county: b.county, offer: b.offer || undefined, cents, status: "asked" });
+    const id = await ctx.db.insert("ttAdverts", { byId: r.userId, merchantId: m._id, title: b.title, body: b.body || undefined, image: b.image, button: b.button, to, county: b.county, topic: b.topic, offer: b.offer || undefined, cents, status: "asked" });
     for (const [i, l] of lines.entries()) await ctx.db.insert("ttAdRuns", { advertId: id, place: l.place, channelId: l.channelId, rate: l.rate, qty: l.qty, eachCents: l.eachCents, cents: l.eachCents * l.qty, status: "asked", seen: 0, taps: 0, plays: 0, hold: await putAside(ctx, p, { ref: `ad:${id}:${i}`, cents: l.eachCents * l.qty, title: `Advert: ${b.title}`, kind: "advert" }) });
     if (b.places.length) await notify(ctx, await admins(ctx), `Advert to approve: ${b.title}`, m.name, "/admin/adverts");
     for (const l of lines) if (l.who) await notify(ctx, [l.who], `New advert order: ${formatKes(l.eachCents * l.qty)}`, `${m.name}: ${b.title}`, `/live/c/${l.channelId}/adverts`);

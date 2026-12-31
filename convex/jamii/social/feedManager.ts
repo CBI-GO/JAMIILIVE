@@ -29,6 +29,8 @@ import { groupOut, pageName, postOut, postTopics, saveOf } from "./data";
 import { eventMini, eventTopics, INVITES, itemTopics, openJobs, publicPeople, shopsI, soon, trips } from "./feed";
 import * as L from "./live";
 import * as S from "./core";
+import { noteAd, rankAds, rulesOf, TARGETS, viewer, whyAd } from "../cbi/adverts";
+import { PLACES } from "../adverts/data";
 
 // ---------------- THE ORDER OF THE HOME FEED ----------------
 /**
@@ -70,7 +72,7 @@ export const RHYTHM = ["post", "post", "row", "watch", "post", "product", "row",
 export const FIXED = 4;
 
 type Row = { id: string; [k: string]: unknown };
-type Cand = { type: string; id: string; who: string; s: number; heat: number; at: string; watch?: boolean; follow?: boolean; kind?: string | null; photo?: boolean; cat?: string | null; why: string | null; get: () => Promise<Row> };
+type Cand = { known: boolean; type: string; id: string; who: string; s: number; heat: number; at: string; watch?: boolean; follow?: boolean; kind?: string | null; photo?: boolean; cat?: string | null; why: string | null; get: () => Promise<Row> };
 type Line = { id: string; title: string; sub?: string; look: "items" | "homes" | "grid" | "mosaic" | "deals" | "auctions" | "agenda" | "hero" | "events" | "pages" | "people" | "posts" | "videos" | "jobs" | "trips"; to: string; s: number; ids: string[]; get: () => Promise<Row[]> };
 export const TABS = ["all", "following", "trending", "videos", "companies", "schools", "events", "market", "jobs"] as const;
 type Tab = (typeof TABS)[number];
@@ -85,9 +87,9 @@ const heatOf = (n: number, scale: number, at: string, half: number) => S.pop(n, 
 async function collect(ctx: QueryCtx, me: S.Me, seed: number, seen: Set<string>) {
   const t = await S.taste(ctx, me), fol = await S.followsOf(ctx, me), shops = await shopsI(ctx, me), eyes = await S.eyes(ctx, me), bad = eyes.bad, who = S.people(ctx), out: Cand[] = [];
   const like = (c?: string | null) => { const k = S.cat(c); return k && (t[`cat:${k}`] ?? 0) > 1 ? `Because you like ${k.replace("_", " ")}` : null; };
-  const add = (c: Omit<Cand, "s"> & { topics: Array<string | null | undefined | false>; base?: number; days: number; example?: boolean }) => {
+  const add = (c: Omit<Cand, "s" | "known"> & { topics: Array<string | null | undefined | false>; base?: number; days: number; example?: boolean }) => {
     const { topics, base = 0, days, example, ...x } = c, interest = Math.min(3, topics.reduce((n: number, k) => n + (k && t[k] ? Math.log1p(t[k]) : 0), 0));
-    out.push({ ...x, s: base + interest + (x.follow ? 2.4 : 0) + x.heat * 1.3 + S.fresh(x.at, days) * 1.1 + (x.watch ? 0.3 : 0) + chance(seed, x.type + x.id) * 0.9 - (seen.has(short(`${x.type}:${x.id}`)) ? 2.6 : 0) - (example ? 0.8 : 0) });
+    out.push({ ...x, known: !!x.follow || interest > 0.4, s: base + interest + (x.follow ? 2.4 : 0) + x.heat * 1.3 + S.fresh(x.at, days) * 1.1 + (x.watch ? 0.3 : 0) + chance(seed, x.type + x.id) * 0.9 - (seen.has(short(`${x.type}:${x.id}`)) ? 2.6 : 0) - (example ? 0.8 : 0) });
   };
   // posts from people, events, shops, schools and companies. Visitors see only public pages and events.
   const alive = new Map<string, Doc<"ttEventsEvents"> | null>(), posts: Doc<"ttSocialPosts">[] = [];
@@ -206,9 +208,14 @@ function forMe(list: Chapter[], a: All, smart: boolean) {
 }
 
 async function build(ctx: QueryCtx, me: S.Me, q: z.output<typeof Q>) {
-  const a = await collect(ctx, me, q.s, new Set((q.seen ?? "").split(".").slice(0, 320))), only = ONLY[q.tab], all = q.tab === "all", pool = (only ? a.out.filter(only) : a.out).sort((x, y) => (q.tab === "trending" ? y.heat - x.heat : y.s - x.s)), lines = all ? rows(ctx, a, q.s) : [], need = (q.page + 1) * SIZE, plan: Step[] = [];
+  const a = await collect(ctx, me, q.s, new Set((q.seen ?? "").split(".").slice(0, 320))), only = ONLY[q.tab], all = q.tab === "all", pool = (only ? a.out.filter(only) : a.out).sort((x, y) => (q.tab === "trending" ? y.heat - x.heat : y.s - x.s)), lines = all ? rows(ctx, a, q.s) : [], need = (q.page + 1) * SIZE, plan: Step[] = [], every = Object.keys(a.t).length ? (await rulesOf(ctx)).every : 0; let cards = 0;
   const times = new Map<string, number>(), shown = new Set<string>(), recent: string[] = [], lastType: string[] = [], used = new Set<Cand>(); let tv = 0, lastKind: string | null | undefined;
-  const pick = (ok: (c: Cand) => boolean, strict: boolean) => {
+  /** Every 8th card is something this person has not shown an interest in, so the feed never closes in on one subject. */
+  const pick = (ok: (c: Cand) => boolean, strict: boolean): Cand | null => {
+    if (every && all && cards % every === every - 1) { const c = best1((x) => !x.known && ok(x), strict); if (c) { c.why = "Something new for you"; return c; } }
+    return best1(ok, strict);
+  };
+  const best1 = (ok: (c: Cand) => boolean, strict: boolean) => {
     let best: Cand | null = null, top = -1e9, looked = 0;
     for (const c of pool) {
       if (used.has(c) || !ok(c) || (c.type === "tv" && tv > plan.length / 14)) continue;
@@ -219,7 +226,7 @@ async function build(ctx: QueryCtx, me: S.Me, q: z.output<typeof Q>) {
     }
     return best;
   };
-  const put = (c: Cand) => { used.add(c); shown.add(c.id); times.set(c.who, (times.get(c.who) ?? 0) + 1); recent.push(c.who); lastType.push(c.type); lastKind = c.kind; if (c.type === "tv") tv++; plan.push({ key: `${c.type}:${c.id}`, c }); };
+  const put = (c: Cand) => { cards++; used.add(c); shown.add(c.id); times.set(c.who, (times.get(c.who) ?? 0) + 1); recent.push(c.who); lastType.push(c.type); lastKind = c.kind; if (c.type === "tv") tv++; plan.push({ key: `${c.type}:${c.id}`, c }); };
   const open = (l: Line) => { lines.splice(lines.indexOf(l), 1); const left = l.ids.filter((x) => !shown.has(x)), keep = l.id !== "trend" && left.length >= 3 ? new Set(left) : undefined; l.ids.forEach((x) => shown.add(x)); lastType.push("row"); plan.push({ key: `row:${l.id}`, l, keep }); };
   const stale = (l: Line) => l.ids.filter((x) => shown.has(x)).length > l.ids.length * 0.4;
   if (all) {
@@ -270,11 +277,11 @@ async function boostOut(ctx: QueryCtx, b: Boost, me: S.Me, who: All["who"]) {
   if (b.kind === "event") return ev?.status === "active" ? { ...base, title: b.title ?? ev.title, image: b.imageUrl ?? ev.coverUrl ?? null, to: `/events/${ev._id}`, by } : null;
   return { ...base, title: b.title ?? "", image: b.imageUrl ?? null, to: b.link ?? "/", by };
 }
-/** The adverts for this person: right town and right interest first, then in turns. */
+/** The adverts for this person, the best first (cbi/adverts.ts). */
 async function adsFor(ctx: QueryCtx, a: Pick<All, "t" | "me" | "who">, seed: number, n: number) {
-  const town = (a.me ? (await a.who(a.me)).location : null)?.toLowerCase() ?? "", out = [], list = (await ctx.db.query("ttSocialBoosts").withIndex("by_status", (q) => q.eq("status", "on")).order("desc").take(200)).filter((b) => onAir(b) && (!b.area || !town || town.includes(b.area.toLowerCase())));
-  const fit = (b: Boost) => (b.area && town ? 1 : 0) + (b.topic ? Math.min(2, Math.log1p(a.t[`cat:${S.cat(b.topic)}`] ?? 0)) : 0) + chance(seed, b._id) * 1.5 - (b.isDemo ? 1 : 0);
-  for (const b of list.map((x) => ({ x, s: fit(x) })).sort((x, y) => y.s - x.s)) { if (out.length >= n) break; const o = await boostOut(ctx, b.x, a.me, a.who); if (o) out.push(o); } return out;
+  const out: Array<NonNullable<Awaited<ReturnType<typeof boostOut>>>> = [], list = (await ctx.db.query("ttSocialBoosts").withIndex("by_status", (q) => q.eq("status", "on")).order("desc").take(200)).filter(onAir).map((b) => ({ key: `boost:${b._id}`, topic: b.topic, county: b.area, seen: b.shown, taps: b.taps, cents: 0, demo: b.isDemo, b }));
+  if (!list.length) return out;
+  for (const x of rankAds(list, await viewer(ctx, a.me, a.t), (await rulesOf(ctx)).cap, seed)) { if (out.length >= n) break; const o = await boostOut(ctx, x.b, a.me, a.who); if (o) out.push(o); } return out;
 }
 /** Puts one advert after every few cards. The same advert comes at most twice in one visit. */
 async function placeAds(ctx: QueryCtx, a: All, out: Unit[], start: number, every: number, seed: number) {
@@ -348,7 +355,7 @@ export const handlers: Handlers = {
   // ---------------- the advert manager ----------------
   "GET /social/ads": read("user", async (ctx, r) => { const who = S.people(ctx), out = []; for (const b of await ctx.db.query("ttSocialBoosts").withIndex("by_byId", (q) => q.eq("byId", r.userId)).order("desc").take(60)) { if (b.isDemo) continue; const o = await boostOut(ctx, b, r.me, who); out.push(o ?? { id: b._id, kind: b.kind, title: b.title ?? "This was removed", status: "off", shown: b.shown, taps: b.taps, days: b.days, ends_at: b.endsAt ?? null, image: null }); } return { items: out }; }),
   /** What I can advertise: my open posts, products, pages and events. */
-  "GET /social/ads/choose": read("user", async (ctx, r) => { const shops = (await ctx.db.query("ttMarketShops").withIndex("by_ownerId", (q) => q.eq("ownerId", r.userId)).take(20)).filter((s) => s.status === "verified" && !s.isDemo), items = [], posts = []; for (const s of shops) for (const i of await ctx.db.query("ttMarketItems").withIndex("by_shopId", (q) => q.eq("shopId", s._id)).order("desc").take(40)) if (i.status === "active") items.push({ id: i._id, title: i.title, image: i.images[0] ?? null }); for (const personal of [true, false]) for (const p of await ctx.db.query("ttSocialPosts").withIndex("by_userId_and_personal_and_hidden", (q) => q.eq("userId", r.userId).eq("personal", personal).eq("hidden", false)).order("desc").take(20)) if (!p.isDemo && S.isOpen(p)) posts.push({ id: p._id, title: p.body?.slice(0, 80) || "Photo", image: p.media.find((m) => m.type !== "video")?.url ?? null }); return { posts, items, pages: shops.map((s) => ({ id: s._id, title: s.name, image: s.logoUrl ?? null })), events: (await ctx.db.query("ttEventsEvents").withIndex("by_creatorId", (q) => q.eq("creatorId", r.userId)).order("desc").take(40)).filter((e) => e.status === "active" && !e.isDemo && e.startsAt > nowIso()).map((e) => ({ id: e._id, title: e.title, image: e.coverUrl ?? null })) }; }),
+  "GET /social/ads/choose": read("user", async (ctx, r) => { const shops = (await ctx.db.query("ttMarketShops").withIndex("by_ownerId", (q) => q.eq("ownerId", r.userId)).take(20)).filter((s) => s.status === "verified" && !s.isDemo), items = [], posts = []; for (const s of shops) for (const i of await ctx.db.query("ttMarketItems").withIndex("by_shopId", (q) => q.eq("shopId", s._id)).order("desc").take(40)) if (i.status === "active") items.push({ id: i._id, title: i.title, image: i.images[0] ?? null }); for (const personal of [true, false]) for (const p of await ctx.db.query("ttSocialPosts").withIndex("by_userId_and_personal_and_hidden", (q) => q.eq("userId", r.userId).eq("personal", personal).eq("hidden", false)).order("desc").take(20)) if (!p.isDemo && S.isOpen(p)) posts.push({ id: p._id, title: p.body?.slice(0, 80) || "Photo", image: p.media.find((m) => m.type !== "video")?.url ?? null }); return { likes: Object.entries(TARGETS).map(([id, x]) => ({ id, name: x.name })), posts, items, pages: shops.map((s) => ({ id: s._id, title: s.name, image: s.logoUrl ?? null })), events: (await ctx.db.query("ttEventsEvents").withIndex("by_creatorId", (q) => q.eq("creatorId", r.userId)).order("desc").take(40)).filter((e) => e.status === "active" && !e.isDemo && e.startsAt > nowIso()).map((e) => ({ id: e._id, title: e.title, image: e.coverUrl ?? null })) }; }),
   "POST /social/ads": write("user", async (ctx, r) => {
     const b = r.body(boostBody), no = (m: string) => fail(400, m, "NOT_YOURS"), row: Partial<Boost> = {};
     if (b.kind === "post") { const id = ctx.db.normalizeId("ttSocialPosts", b.id ?? ""), p = id && (await ctx.db.get("ttSocialPosts", id)); if (!p || p.hidden || p.userId !== r.userId || !S.isOpen(p)) throw no("Choose one of your own posts that everybody may see"); row.postId = p._id; }
@@ -361,10 +368,25 @@ export const handlers: Handlers = {
     if (!on) await S.notify(ctx, await admins(ctx), "New advert to check", b.title || S.nameOf(r.user), "/admin/feed"); return created({ id, status: on ? "on" : "asked" });
   }),
   "POST /social/ads/:id/stop": write("user", async (ctx, r) => { const b = await boostOf(ctx, r.params.id); if (b.byId !== r.userId && !r.isAdmin) throw fail(403, "Not your advert", "FORBIDDEN"); await ctx.db.patch("ttSocialBoosts", b._id, { status: "off" }); return S.OK; }),
-  "POST /social/ad/:id/:what": write("guest", async (ctx, r) => { const id = ctx.db.normalizeId("ttSocialBoosts", r.params.id), b = id ? await ctx.db.get("ttSocialBoosts", id) : null; if (b?.status === "on" && ["tap", "seen"].includes(r.params.what)) await ctx.db.patch("ttSocialBoosts", b._id, r.params.what === "tap" ? { taps: b.taps + 1 } : { shown: b.shown + 1 }); return S.OK; }),
+  "POST /social/ad/:id/:what": write("guest", async (ctx, r) => { const id = ctx.db.normalizeId("ttSocialBoosts", r.params.id), b = id ? await ctx.db.get("ttSocialBoosts", id) : null; if (b?.status === "on" && ["tap", "seen"].includes(r.params.what)) await ctx.db.patch("ttSocialBoosts", b._id, r.params.what === "tap" ? { taps: b.taps + 1 } : { shown: b.shown + 1 }); if (b && ["tap", "seen"].includes(r.params.what)) await noteAd(ctx, r.me, `boost:${b._id}`, r.params.what as "tap", b.topic); return S.OK; }),
   "GET /feed/ads": read("admin", async (ctx, r) => { const who = S.people(ctx), out = []; for (const status of ["asked", "on", "off"]) for (const b of await ctx.db.query("ttSocialBoosts").withIndex("by_status", (q) => q.eq("status", status)).order("desc").take(status === "off" ? 20 : 100)) { const o = await boostOut(ctx, b, r.me, who); out.push({ ...(o ?? { id: b._id, title: "Removed", status, shown: b.shown, taps: b.taps, days: b.days, image: null, to: null }), over: status === "on" && !onAir(b), asked_by: (await who(b.byId)).name }); } return { items: out }; }),
   "POST /feed/ads/:id": write("admin", async (ctx, r) => { const { on } = r.body(S.ON), b = await boostOf(ctx, r.params.id), was = b.status; await ctx.db.patch("ttSocialBoosts", b._id, on ? { status: "on", endsAt: until(b.days) } : { status: "off" }); if (was === "asked") await S.notify(ctx, [b.byId], on ? "Your advert is on" : "Your advert was not accepted", b.title ?? "Open the advert manager to see it", "/social/ads"); return S.OK; }),
   "GET /feed/home": read("guest", async (ctx, r) => build(ctx, r.me, r.query(Q))),
+  /** "Why am I seeing this?" for one card: only what was really used to choose it. */
+  "GET /feed/why": read("guest", async (ctx, r) => {
+    const q = r.query(z.object({ t: z.enum(["post", "item", "event", "video", "live", "tv", "job", "trip", "run", "boost"]), id: z.string().min(5).max(64) })), gone = () => fail(404, "This is gone", "NOT_FOUND");
+    if (q.t === "run" || q.t === "boost") {
+      const me = await viewer(ctx, r.me);
+      if (q.t === "boost") { const b = await boostOf(ctx, q.id); return { ad: true, title: b.title ?? null, reasons: whyAd({ topic: b.topic, county: b.area, place: "the Jamii feed" }, me, r.me), personal: me.personal }; }
+      const id = ctx.db.normalizeId("ttAdRuns", q.id), x = id && (await ctx.db.get("ttAdRuns", id)), a = x && (await ctx.db.get("ttAdverts", x.advertId)); if (!x || !a) throw gone();
+      return { ad: true, title: a.title, reasons: whyAd({ topic: a.topic, county: a.county, place: PLACES.find((p) => p[0] === x.place)?.[1] ?? "Jamii" }, me, r.me), personal: me.personal };
+    }
+    const a = await collect(ctx, r.me, 1, new Set()), c = a.out.find((x) => x.type === q.t && x.id === q.id), reasons: string[] = []; if (!c) return { ad: false, title: null, reasons: ["It is open for everybody on Jamii."], personal: true };
+    if (c.follow) reasons.push("You follow who posted it."); if (!c.follow && c.why) reasons.push(`${c.why}.`); else if (!c.follow && c.known) reasons.push("It is like things you opened, liked or saved before.");
+    if (c.heat > 0.25) reasons.push("Many people look at it now."); if (hours(c.at) < 48) reasons.push("It is new.");
+    if (!c.known) reasons.push(r.me ? "It is something new for you. Some of these come on purpose, so you do not see the same all the time." : "You are not signed in, so everybody sees about the same.");
+    return { ad: false, title: null, reasons, personal: true };
+  }),
   // ---------------- the owner's feed manager ----------------
   "GET /feed/plan": read("admin", async (ctx) => { const p = await planOf(ctx); return { social: p.social, smart: p.smart, at: p.at, fixed: FIXED, chapters: p.chapters.map((c) => ({ id: c.id, name: c.name, say: c.say, on: c.on, cards: c.cards })) }; }),
   "PUT /feed/plan": write("admin", async (ctx, r) => { const b = r.body(planBody); if (!b.chapters.some((c) => c.on)) throw fail(400, "Keep at least one chapter on", "EMPTY"); const old = await ctx.db.query("ttSocialFeedPlan").first(), row = { data: JSON.stringify(b), at: nowIso(), byId: r.userId }; if (old) await ctx.db.patch("ttSocialFeedPlan", old._id, row); else await ctx.db.insert("ttSocialFeedPlan", row); return S.OK; }),

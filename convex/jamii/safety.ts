@@ -203,6 +203,7 @@ export const deleteAccount = internalMutation({
     for (const l of await ctx.db.query("ttPhoneLinks").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(20)) await ctx.db.delete("ttPhoneLinks", l._id);
     await creditBack(ctx, u);
     for (const n of await ctx.db.query("ttPhoneNumbers").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.patch("ttPhoneNumbers", n._id, { userId: undefined, sim: undefined, restUntil: Date.now() + 90 * 86400_000 });
+    for (const p of await ctx.db.query("ttCbiAds").withIndex("by_userId_and_ad", (q) => q.eq("userId", u._id)).take(1000)) await ctx.db.delete("ttCbiAds", p._id);
     for (const p of await ctx.db.query("ttCbiPeople").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.delete("ttCbiPeople", p._id);
     for (const p of await ctx.db.query("ttSocialInterests").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.delete("ttSocialInterests", p._id);
     for (const p of await ctx.db.query("ttPhonePrefs").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.delete("ttPhonePrefs", p._id);

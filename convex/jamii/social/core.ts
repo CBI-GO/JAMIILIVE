@@ -114,16 +114,18 @@ const ALIAS: Record<string, string> = { church: "faith", gospel: "faith", party:
 export const cat = (c?: string | null) => { const k = (c ?? "").toLowerCase().trim(); return k ? (ALIAS[k] ?? k) : null; };
 type Taste = Record<string, number>;
 const fade = (d: { t: Taste; at: number }) => { const f = 0.5 ** ((Date.now() - d.at) / (30 * 864e5)); return Object.fromEntries(Object.entries(d.t).map(([k, n]) => [k, n * f]).filter(([, n]) => (n as number) > 0.05)) as Taste; };
-const tasteRow = (ctx: QueryCtx, u: Me) => !u ? Promise.resolve(null) : ctx.db.query("ttSocialInterests").withIndex("by_userId", (q) => q.eq("userId", u)).first();
-export async function taste(ctx: QueryCtx, u: Me): Promise<Taste> { const r = await tasteRow(ctx, u); return r ? fade(jsonOr(r.data, { t: {}, at: Date.now() })) : {}; }
 /** Religion and health are never learned from what a person looks at, only from what they chose themselves (or asked not to see). */
 const PRIVATE = /^(cat|wire):(faith|religion|gospel|church|health)/;
+/** Rows from before that rule (no v) lose those subjects. */
+const stored = (data: string): { t: Taste; at: number } => { const d = jsonOr(data, { t: {}, at: Date.now() }) as { v?: number; t: Taste; at: number }; return d.v ? d : { at: d.at, t: Object.fromEntries(Object.entries(d.t).filter(([k]) => !PRIVATE.test(k))) }; };
+const tasteRow = (ctx: QueryCtx, u: Me) => !u ? Promise.resolve(null) : ctx.db.query("ttSocialInterests").withIndex("by_userId", (q) => q.eq("userId", u)).first();
+export async function taste(ctx: QueryCtx, u: Me): Promise<Taste> { const r = await tasteRow(ctx, u); return r ? fade(stored(r.data)) : {}; }
 export async function learn(ctx: MutationCtx, u: Me, action: string, topics: Array<string | null | undefined | false>) {
   if (!u) return;
   if (!["pick", "drop", "hide"].includes(action)) { topics = topics.filter((x) => !x || !PRIVATE.test(x)); if (!topics.some(Boolean)) return; }
-  const r = await tasteRow(ctx, u), t = r ? fade(jsonOr(r.data, { t: {}, at: Date.now() })) : {};
+  const r = await tasteRow(ctx, u), t = r ? fade(stored(r.data)) : {};
   for (const k of new Set(topics.filter((x): x is string => !!x))) t[k] = Math.max(0, (t[k] ?? 0) + (WEIGHT[action] ?? 1));
-  const data = JSON.stringify({ at: Date.now(), t: Object.fromEntries(Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 80)) });
+  const data = JSON.stringify({ v: 2, at: Date.now(), t: Object.fromEntries(Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 80)) });
   if (r) await ctx.db.patch("ttSocialInterests", r._id, { data }); else await ctx.db.insert("ttSocialInterests", { userId: u, data });
 }
 export const pop = (n: number, scale: number) => Math.min(1, Math.log1p(n) / Math.log1p(scale));
