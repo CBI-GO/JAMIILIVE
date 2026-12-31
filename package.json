@@ -34,6 +34,7 @@
     "docx": "^9.17.0",
     "embla-carousel-react": "^8.6.0",
     "exceljs": "^4.4.0",
+    "hls.js": "1.6.15",
     "html5-qrcode": "^2.3.9",
     "input-otp": "^1.5.0",
     "jose": "^6.3.1",

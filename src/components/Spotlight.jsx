@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from './Icon.jsx';
 import { playChannel, usePlayer } from './Player.jsx';
-import { canEmbed, floatTv, ytLive } from './FloatTv.jsx';
+import { floatTv, hasTv, Picture, tvItem } from './FloatTv.jsx';
 import { Img } from '../pages/Market.jsx';
 
 const ICON = { tv: 'tv', radio: 'radio', live: 'broadcast', item: 'bag', event: 'calendar', video: 'play', shop: 'store', ad: 'megaphone', invite: 'sparkle' };
@@ -57,11 +57,11 @@ const Scene = ({ s, pics }) => {
 };
 
 function Slide({ s, on, first, play, setPlay, pics }) {
-  const p = usePlayer(), radio = s.type === 'radio', onAir = radio && p.channel?.id === s.channel?.id && p.playing, playing = play === s.key, tv = s.type === 'tv' && canEmbed(s.channel), tag = s.tag || NAME[s.type], live = s.badge === 'LIVE', used = () => note(s.key, -6);
+  const p = usePlayer(), radio = s.type === 'radio', onAir = radio && p.channel?.id === s.channel?.id && p.playing, playing = play === s.key, tv = s.type === 'tv' && hasTv(s.channel), tag = s.tag || NAME[s.type], live = s.badge === 'LIVE', used = () => note(s.key, -6);
   return (
     <article className={`sp-slide t-${s.type || s.scene} ${on ? 'on' : ''} ${s.image ? 'photo' : ''} ${s.hello ? 'hi' : ''}`} style={{ '--b': s.color || '#15213B' }} aria-label={s.title}>
       {s.image ? <Img src={s.image} alt="" seed={s.key} label={s.title} loading={first ? 'eager' : 'lazy'} className="sp-img" /> : <Scene s={radio ? { ...s, mark: null } : s} pics={pics} />}
-      {playing && tv && <iframe referrerPolicy="strict-origin-when-cross-origin" src={ytLive(s.channel.youtube_channel_id, true)} title={s.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
+      {playing && tv && <Picture t={{ item: tvItem(s.channel), sound: true }} />}
       {!playing && <>
         {!s.hello && <span className="sp-tags"><span className={`sp-tag ${live ? 'live' : ''}`}>{live ? (tv ? 'Live TV' : 'Live') : tag}</span>{s.badge && !live && s.badge !== tag && <span className="sp-tag alt">{s.badge}</span>}</span>}
         <div className="sp-text">

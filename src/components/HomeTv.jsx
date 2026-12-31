@@ -1,12 +1,12 @@
 /**
- * The TV on top of Home: a real screen with a station already playing (NTV Kenya first), without sound until you tap.
+ * The TV on top of Home: a real screen with a station already playing (those with their own live link first), without sound until you tap.
  * Tap another station and the screen changes here. The picture stops when you scroll past it, unless the sound is on: then it
  * goes on in the small screen above the footer. It uses the one TV of the app (FloatTv.jsx), so two never play together.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getPrefs } from '../prefs.js';
-import { closeTv, hasTv, playTv, soundOn, tvItem, tvNow, useSlot, useTv } from './FloatTv.jsx';
+import { closeTv, hasTv, tvOrder, wasOff, playTv, soundOn, tvItem, tvNow, useSlot, useTv } from './FloatTv.jsx';
 import Icon from './Icon.jsx';
 import { IN_PREVIEW } from './StartPage.jsx';
 import { useLive, usePlayer } from './Player.jsx';
@@ -19,8 +19,10 @@ export const freeTv = (h) => (h?.tv || []).filter((c) => hasTv(c) && c.short_nam
 
 export default function HomeTv() {
   const { h, error } = useLive(), t = useTv(), radio = usePlayer(), nav = useNavigate(), screen = useRef(null), chips = useRef(null);
-  const [id, setId] = useState(saved), list = freeTv(h).sort((a, b) => (b.name === 'NTV Kenya') - (a.name === 'NTV Kenya') || (b.country === 'KE') - (a.country === 'KE'));
-  const c = list.find((x) => x.id === id) || list[0], on = !!c && t?.item.id === c.id;
+  const [id, setId] = useState(saved), [tick, setTick] = useState(0), skipped = useRef(new Set()), mine = useRef(false);
+  // the order is made once per visit, so the row does not jump while you look at it
+  const list = useMemo(() => tvOrder(freeTv(h)), [h, tick]);
+  const c = list.find((x) => x.id === id && !(wasOff(x.id) && !mine.current)) || list[0], on = !!c && t?.item.id === c.id;
   useSlot(screen, on, false, undefined, true);
   // it starts by itself, silently, while the screen can be seen; a silent picture nobody sees stops, to save data
   useEffect(() => {
@@ -32,9 +34,14 @@ export default function HomeTv() {
     }, { threshold: 0.35 });
     io.observe(screen.current); return () => io.disconnect();
   }, [c?.id, radio.playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the station it chose by itself is not on air: show the next one that may be; what you chose yourself stays, with a message
+  useEffect(() => {
+    if (!t?.dead || mine.current) return; skipped.current.add(t.item.id); const next = list.find((x) => !skipped.current.has(x.id));
+    if (next) { setId(next.id); setTick((n) => n + 1); playTv(tvItem(next), !!t.sound, true); }
+  }, [t?.item.id, t?.dead]); // eslint-disable-line react-hooks/exhaustive-deps
   if (error || (h && !c)) return null;
   if (!c) return <section className="htv htv-skel" aria-hidden><div /></section>;
-  const pick = (x) => { setId(x.id); try { localStorage.setItem(KEY, x.id); } catch { /* private mode */ } playTv(tvItem(x), !!tvNow()?.sound, true); };
+  const pick = (x) => { mine.current = true; setId(x.id); try { localStorage.setItem(KEY, x.id); } catch { /* private mode */ } playTv(tvItem(x), !!tvNow()?.sound, true); };
   const step = (n) => { const next = list[(list.indexOf(c) + n + list.length) % list.length]; pick(next); chips.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); };
   const full = () => { playTv(tvItem(c), true); nav(`/live/c/${c.id}`); };
   return (
@@ -44,7 +51,7 @@ export default function HomeTv() {
           {!on && <button type="button" className="htv-play" onClick={() => playTv(tvItem(c), true)}><span><Icon name="play" size={28} /></span>Watch {plain(c)}</button>}
         </div>
         <div className="htv-bar">
-          <span className="htv-now"><em><i />LIVE</em><span><b>{c.name}</b><small>{c.now?.title || c.about?.split('.')[0] || 'Live TV'}</small></span></span>
+          <span className="htv-now"><em><i />{on && t.dead ? 'OFF' : 'LIVE'}</em><span><b>{c.name}</b><small>{c.now?.title || c.about?.split('.')[0] || 'Live TV'}</small></span></span>
           <span className="htv-keys">
             <button type="button" onClick={() => step(-1)} aria-label="Station before"><Icon name="chevron" size={18} className="flip" /></button>
             <button type="button" className={on && t.sound ? 'on' : ''} onClick={() => (on && t.sound ? playTv(tvItem(c), false, true) : on ? soundOn() : playTv(tvItem(c), true))} aria-label={on && t.sound ? 'Sound off' : 'Sound on'} aria-pressed={!!(on && t.sound)}><Icon name={on && t.sound ? 'volume' : 'volumeOff'} size={18} /></button>

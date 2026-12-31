@@ -9,7 +9,7 @@ import { placePhoto } from '../categories.js';
 import { api, kes } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Face, num, ShareSheet, Sheet } from './Engage.jsx';
-import { ytLive } from './FloatTv.jsx';
+import { hasTv, Picture, tvItem } from './FloatTv.jsx';
 import Icon from './Icon.jsx';
 import { Mark } from './Player.jsx';
 import { askSignIn } from './SignIn.jsx';
@@ -330,7 +330,7 @@ function VideoUnit({ u, d }) {
 const LiveUnit = ({ u, d }) => { const to = `/live/s/${d.id}`, name = d.channel_name || d.host_name; return <article className="sc is-post reel" style={{ position: 'relative' }}><Head to={to} who={{ id: d.user_id, name, photo: d.channel_logo }} name={name} ok={d.host_verified} sub={`Live, ${num(d.viewers)} watching`} why={u.why} example={d.example} /><div className="sc-media"><Link className="sc-poster" to={to}><Img src={d.cover_url} alt="" seed={d.id} /><span className="sc-play"><Icon name="play" size={26} /></span></Link><Link className="reel-t" to={to}>{d.title}</Link></div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Watch live</Link></div></article>; };
 function TvUnit({ u, d }) {
   const [on, setOn] = useState(false), to = `/live/c/${d.id}`;
-  return <article className="sc"><Head to={to} who={{ id: d.id, name: d.name, photo: d.logo_url }} name={d.name} ok sub="TV, live now" why={u.why} follow={<Follow kind="ch" id={d.id} on={d.following} />} /><div className="sc-media sc-tv" style={{ '--b': d.brand_color || '#15213B', position: 'relative' }}>{on && d.youtube_channel_id ? <iframe src={ytLive(d.youtube_channel_id, true)} title={`${d.name} live`} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /> : <button type="button" onClick={() => setOn(true)} aria-label={`Watch ${d.name}`}><Mark c={d} size={64} /><span className="sc-play"><Icon name="play" size={26} /></span></button>}</div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Open the station</Link></div></article>;
+  return <article className="sc"><Head to={to} who={{ id: d.id, name: d.name, photo: d.logo_url }} name={d.name} ok sub="TV, live now" why={u.why} follow={<Follow kind="ch" id={d.id} on={d.following} />} /><div className="sc-media sc-tv" style={{ '--b': d.brand_color || '#15213B', position: 'relative' }}>{on && hasTv({ kind: 'tv', ...d }) ? <Picture t={{ item: tvItem({ kind: 'tv', ...d }), sound: true }} /> : <button type="button" onClick={() => setOn(true)} aria-label={`Watch ${d.name}`}><Mark c={d} size={64} /><span className="sc-play"><Icon name="play" size={26} /></span></button>}</div><div className="sc-acts"><Link className="sc-cta fill" to={to}>Open the station</Link></div></article>;
 }
 
 // ---------------- rows ----------------

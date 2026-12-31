@@ -12,7 +12,7 @@ import { api, uploadMedia } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import Engage, { Comments, ShareSheet, Face, Sheet, num } from '../components/Engage.jsx';
 import { nice, useFollow, Unit, ClipsPlayer, asClips, PostCard } from '../components/Feed.jsx';
-import { streamItem, closeTv, hasTv, playTv, soundOn, tvItem, tvNow, useSlot, useTv, Picture } from '../components/FloatTv.jsx';
+import { streamItem, closeTv, hasTv, playTv, soundOn, tvItem, tvNow, tvOrder, wasOff, useSlot, useTv, Picture } from '../components/FloatTv.jsx';
 import Icon from '../components/Icon.jsx';
 import RadioListeningPanel from '../components/RadioListeningPanel.jsx';
 import { Mark, useLive, switcher, playChannel, playerNow, setSleep, usePlayer, loadLive, setQueue, stopPlayer } from '../components/Player.jsx';
@@ -577,7 +577,7 @@ export function StationScreen({ c, cur, onPick }) {
   return (
     <button type="button" className={`lscr ${radio ? 'is-fm' : 'is-tele'} ${on ? 'on' : ''}`} style={{ '--b': c.brand_color || '#F26A12' }} onClick={() => onPick(c)} aria-label={`${c.name}${c.now ? `, now ${c.now.title}` : ''}`}>
       {c.cover_url && <Img src={c.cover_url} alt="" seed={c.id} />}
-      <span className="lscr-live">{on ? <span className="sl-bars"><i /><i /><i /></span> : <i />}Live</span>
+      {playsHere(c) && <span className="lscr-live">{on ? <span className="sl-bars"><i /><i /><i /></span> : <i />}{!radio && !on && !c.stream_url && playsHere(c) ? (wasOff(c.id) ? 'Off air' : 'YouTube') : 'Live'}</span>}
       {!playsHere(c) && <span className="lscr-out">{c.members_only ? 'On YouTube' : 'Website'}</span>}
       <span className="lscr-big">{radio ? <>{fm ? fm.toFixed(1) : c.short_name}{fm ? <small>FM</small> : null}</> : c.short_name || c.name}</span>
       <span className="lscr-t"><b>{plain(c)}</b><small>{c.now ? `${c.now.title}, until ${c.now.to}` : c.about}</small></span>
@@ -598,7 +598,7 @@ export function TopLive({ h, onGo }) {
 const KINDS = [['all', 'All'], ['mine', 'My stations'], ['tv', 'Kenyan TV'], ['radio', 'Radio'], ['world', 'World'], ['people', 'People live']];
 export function Board({ h, cur, onPick, onGo, start = 'all' }) {
   const [kind, setKind] = useState(start), [q, setQ] = useState('');
-  const ke = (c) => c.country === 'KE', first = (l) => [...l].sort((a, b) => playsHere(b) - playsHere(a)), tv = useMemo(() => first(h.tv.filter(ke)), [h]), radio = useMemo(() => first(h.radio.filter(ke)), [h]), world = useMemo(() => first([...h.tv, ...h.radio].filter((c) => !ke(c))), [h]);
+  const ke = (c) => c.country === 'KE', first = (l) => [...l].sort((a, b) => playsHere(b) - playsHere(a)), tv = useMemo(() => tvOrder(h.tv.filter((c) => ke(c) && c.short_name !== 'DEMO')), [h]), radio = useMemo(() => first(h.radio.filter(ke)), [h]), world = useMemo(() => [...tvOrder(h.tv.filter((c) => !ke(c))), ...first(h.radio.filter((c) => !ke(c)))], [h]);
   const t = q.trim().toLowerCase(), hit = (c) => `${c.name} ${c.short_name} ${c.about} ${c.category} ${c.now?.title || ''} ${c.now?.host || ''}`.toLowerCase().includes(t), grid = (l) => <div className="lscrs">{l.map((c) => <StationScreen key={c.id} c={c} cur={cur} onPick={onPick} />)}</div>;
   const mine = h.following.filter((c) => c.kind !== 'podcast'), part = (title, l) => l.length > 0 && <section className="sl-sec" key={title}><div className="sl-h"><h3>{title}</h3></div>{grid(l)}</section>, found = t.length > 1 ? [...tv, ...radio, ...world].filter(hit) : null;
   return <>
@@ -837,7 +837,7 @@ export function LiveHome() {
   if (!h) return <Page title="Jamii Live" back="/">{error ? <Alert>{error}</Alert> : <div className="stg-skel flat"><div /><div /><div /><div /></div>}</Page>;
   const all = [...h.tv, ...h.radio], pick = (c) => openStation(c, nav), hour = hourNow(), morning = hour >= 5 && hour < 10, clips = asClips(h.videos, h.clips);
   const follow = h.following.filter((c) => c.kind !== 'podcast'), recent = remembered().recent.map((id) => all.find((c) => c.id === id)).filter((c) => c && !follow.some((f) => f.id === c.id)), mine = [...follow, ...recent].slice(0, 12), start = mine.length ? mine : all.filter(playsHere).slice(0, 8);
-  const screens = [...h.tv].sort((a, b) => playsHere(b) - playsHere(a) || (b.country === 'KE') - (a.country === 'KE')), now = tv?.item.id || (p.playing && p.channel?.id);
+  const screens = tvOrder(h.tv.filter((c) => c.short_name !== 'DEMO')), now = tv?.item.id || (p.playing && p.channel?.id);
   const tvPart = <section key="tv" className="sl-sec"><Head title="Live TV now" /><Fours list={screens} onPick={pick} /><More to="/live/all">View more TV and radio</More></section>;
   const radioPart = <section key="radio" className="sl-sec"><Head title={morning ? 'Morning radio' : 'Radio'} /><RadioDial list={h.radio} /></section>;
   const people = <section key="people" className="sl-sec"><Head title="Live events and people" note={h.live.length ? '' : 'Nobody is live at this moment.'} /><div className="sl-rail">{h.live.slice(0, 10).map((s) => <PersonLive key={s.id} s={s} />)}<Link to="/live/studio" className="sl-golive"><span><Icon name="broadcast" size={28} /></span><b>Go live</b><small>Show your shop, your match, your service</small></Link></div></section>;
@@ -866,7 +866,7 @@ export function LiveHome() {
  */
 
 /** Stations to go through with the arrows: the same kind, only those that play here. */
-export const around = (h, c, n) => { const l = (c.kind === 'radio' ? h.radio : h.tv).filter(playsHere), i = l.findIndex((x) => x.id === c.id); return l.length > 1 ? l[(i + n + l.length) % l.length] : null; };
+export const around = (h, c, n) => { const l = (c.kind === 'radio' ? h.radio : [...h.tv].sort((a, b) => !!b.stream_url - !!a.stream_url)).filter(playsHere), i = l.findIndex((x) => x.id === c.id); return l.length > 1 ? l[(i + n + l.length) % l.length] : null; };
 const clockOf = (t) => new Date(t).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 function Posts({ c, first }) {
@@ -954,7 +954,7 @@ export function LiveAll() {
 
 /** People first, then TV, radio and clips in turns, so two of a kind seldom follow each other. */
 const mix = (h) => {
-  const q = [h.live.map((s) => ({ k: `s${s.id}`, type: 'stream', s })), h.tv.filter(playsHere).map((c) => ({ k: c.id, type: 'tv', c })), h.radio.filter(playsHere).map((c) => ({ k: c.id, type: 'radio', c })), asClips(h.videos, h.clips).map((v) => ({ k: v.key, type: 'clip', v }))], out = [];
+  const q = [h.live.map((s) => ({ k: `s${s.id}`, type: 'stream', s })), tvOrder(h.tv.filter(playsHere)).map((c) => ({ k: c.id, type: 'tv', c })), h.radio.filter(playsHere).map((c) => ({ k: c.id, type: 'radio', c })), asClips(h.videos, h.clips).map((v) => ({ k: v.key, type: 'clip', v }))], out = [];
   while (q.some((l) => l.length)) for (const l of q) if (l.length) out.push(l.shift());
   return out;
 };

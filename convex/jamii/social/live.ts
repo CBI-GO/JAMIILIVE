@@ -32,6 +32,8 @@ const admin = (r: Ask) => r.user.roles.includes("admin"), mustAdmin = (r: Ask) =
 export const catKey = (c?: string | null) => { const k = S.cat(c); return k ? `cat:${k}` : null; };
 
 // ---------------- shapes the app expects ----------------
+/** TV that plays inside Jamii: the station's own link, or its free live on YouTube. */
+export const playsTv = (c: Channel) => Boolean(c.ownStream ?? c.streamUrl) || Boolean(c.youtubeChannelId && !c.membersOnly);
 export const channelOut = (c: Channel) => ({ id: c._id, kind: c.kind, country: c.country, name: c.name, short_name: c.shortName ?? null, about: c.ownAbout ?? c.about ?? null, logo_url: c.logoUrl ?? null, cover_url: c.coverUrl ?? null, stream_url: c.ownStream ?? c.streamUrl ?? null, youtube_channel_id: c.youtubeChannelId ?? null, website: c.website ?? null, listen_url: c.listenUrl ?? null, members_only: c.membersOnly, brand_color: c.brandColor ?? null, category: c.category, rank: c.rank, owner_user_id: c.ownerId ?? null, status: c.status, verified: true });
 /** Who made it, and for which channel or event. */
 async function from(ctx: QueryCtx, x: { userId: S.Uid; channelId?: Id<"ttSocialChannels">; eventId?: Id<"ttEventsEvents"> }, who: Who) { const u = await who(x.userId), c = x.channelId ? await ctx.db.get("ttSocialChannels", x.channelId) : null, e = x.eventId ? await ctx.db.get("ttEventsEvents", x.eventId) : null; return { user_id: x.userId, channel_id: x.channelId ?? null, event_id: x.eventId ?? null, host_name: u.name, host_verified: u.verified, channel_name: c?.name ?? null, channel_logo: c?.logoUrl ?? null, event_title: e?.title ?? null }; }
