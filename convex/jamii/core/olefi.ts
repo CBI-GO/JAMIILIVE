@@ -13,6 +13,7 @@
  * Prompts and payouts are pretended: numbers ending in 99 fail, all others work.
  */
 import { env } from "../../_generated/server";
+import { realPhone } from "../lib";
 
 type Kind = "C2B" | "B2C" | "B2B";
 const url = () => { const raw = (env.OLEFI_URL ?? "").trim(); if (!raw) return null; try { const u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : `https://${raw}`); return u.protocol === "https:" ? u : null; } catch { return null; } };
@@ -76,7 +77,7 @@ export async function requestIntoWallet(p: {
   if (isSimulated()) return { accepted: true, checkoutRequestId: "sim_" + newRef(), message: "Simulated", sent };
   const ref = newRef();
   const r = sentState(await post("/api/v1/collect", {
-    accountcode: accountCode("C2B"), merchantreference: ref, amount, currencycode: "KES", msisdn: p.phone, billrefnumber: p.reference.slice(0, 20), description: p.description.slice(0, 40),
+    accountcode: accountCode("C2B"), merchantreference: ref, amount, currencycode: "KES", msisdn: realPhone(p.phone), billrefnumber: p.reference.slice(0, 20), description: p.description.slice(0, 40),
     initiationchannel: "STK_PUSH", completedcallbackurl: callback(), failedcallbackurl: callback(),
   }));
   if (r.state === "refused") return { accepted: false, message: "Phone payments are not working right now. No money was taken.", sent };
@@ -121,7 +122,7 @@ export async function sendOut(o: Order, reference: string): Promise<SentState> {
   const kind: Kind = o.to.kind === "phone" ? "B2C" : "B2B";
   return sentState(await post(`/api/v1/${kind.toLowerCase()}`, {
     accountcode: accountCode(kind), merchantreference: reference, amount: o.cents / 100, currencycode: "KES",
-    ...(kind === "B2C" ? { msisdn: o.to.number } : { accountnumber: o.to.number, billrefnumber: o.to.kind === "paybill" && o.to.ref ? o.to.ref : reference }),
+    ...(kind === "B2C" ? { msisdn: realPhone(o.to.number) } : { accountnumber: o.to.number, billrefnumber: o.to.kind === "paybill" && o.to.ref ? o.to.ref : reference }),
     description: o.note.slice(0, 60), completedcallbackurl: callback(), failedcallbackurl: callback(),
   }));
 }

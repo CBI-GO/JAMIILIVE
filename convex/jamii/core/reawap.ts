@@ -7,6 +7,7 @@ import { v } from "convex/values";
 import { env, internalAction, internalMutation } from "../../_generated/server";
 import type { MutationCtx } from "../../_generated/server";
 import { internal } from "../../_generated/api";
+import { realPhone } from "../lib";
 import { hmacHex, same } from "./olefi";
 
 const API = "https://reawap.com/api/v1", GAP_MS = 2_500, LOCK_MS = 60_000, MAX_TRIES = 5, KEEP_MS = 90 * 864e5;
@@ -18,7 +19,7 @@ async function post(phone: string, text: string, key: string, numberId = env.REA
   try {
     const res = await fetch(`${API}/messages`, {
       method: "POST", signal: AbortSignal.timeout(20_000), headers: { Authorization: `Bearer ${env.REAWAP_API_KEY ?? ""}`, "Content-Type": "application/json", "Idempotency-Key": key },
-      body: JSON.stringify({ to: `+${phone.replace(/^\+/, "")}`, text, ...(numberId ? { numberId } : {}) }),
+      body: JSON.stringify({ to: `+${realPhone(phone.replace(/^\+/, ""))}`, text, ...(numberId ? { numberId } : {}) }),
     });
     const j = (await res.json().catch(() => ({}))) as { id?: string; code?: string; data?: { id?: string }; message?: { id?: string } | string; error?: { code?: string } | string };
     if (res.ok) return { ok: true, id: j.id ?? j.data?.id ?? (typeof j.message === "object" ? j.message.id : undefined) };

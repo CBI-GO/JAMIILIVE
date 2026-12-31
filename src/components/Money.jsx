@@ -42,7 +42,7 @@ export default function MoneyList({ path, empty, admin, link, refresh = 0 }) {
 // ---------------- pay with: my wallet, my number, or another number ----------------
 export const local = (p) => (p || '').replace(/^254/, '0');
 const guess = (p) => { const n = (p || '').replace(/\D/g, '').replace(/^(254|0)/, ''); return /^(73|78|10|75[0-6]|762)/.test(n) ? '63903' : /^77/.test(n) ? '63907' : '63902'; };
-const goodPhone = (p) => /^(254|0)?[17]\d{8}$/.test((p || '').replace(/\D/g, ''));
+const goodPhone = (p) => /^(254|0)?[17]\d{8}(0[2-9]|10)?$/.test((p || '').replace(/\D/g, ''));
 const last = () => { try { return localStorage.getItem('tt_other_phone') || ''; } catch { return ''; } };
 const keep = (p) => { try { localStorage.setItem('tt_other_phone', p); } catch { /* private mode */ } };
 

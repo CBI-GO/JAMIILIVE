@@ -15,7 +15,7 @@ The screens, apps and features are the uploaded ones.
 ## Sign-in and PIN
 
 1. **Google** says who the person is.
-2. **WhatsApp code** (Reawap) proves the phone number. Once only.
+2. **WhatsApp code** (Reawap) proves the phone number. Once only. The Google account decides which account opens: one phone can have up to 10 accounts. The first has the phone number, the others the same number and two more digits (02 to 10). Messages and M-Pesa prompts go to the phone.
 3. **PIN**, 4 to 6 digits. It opens the app after 5 minutes without use and approves payments.
 
 *Change PIN* is in Me → Profile & sign-in. *Forgot PIN* needs Google and a new WhatsApp code.

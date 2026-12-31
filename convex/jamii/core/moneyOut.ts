@@ -80,7 +80,7 @@ export const begin = internalMutation({
     if (!problem && order) {
       if (order.to.kind === "jamii") {
         // a wallet number, or the phone of someone with a wallet (refunds)
-        const given = order.to.account, u = /^254\d{9}$/.test(given) ? await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", given)).first() : null;
+        const given = order.to.account, u = /^254\d{9}(\d{2})?$/.test(given) ? await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", given)).first() : null;
         to = u ? (u.waasStatus === "active" ? u.waasAccount ?? null : null) : (await walletOwner(ctx, given)).name ? given : null;
         if (!to) problem = "There is no Jamii Wallet with this number";
         else if (to === order.account) problem = "That is the same wallet";

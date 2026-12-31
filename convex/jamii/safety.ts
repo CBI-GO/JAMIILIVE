@@ -7,7 +7,7 @@ import { internalMutation, internalQuery } from "../_generated/server";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { jsonOr, kes, nairobiDay } from "./kit";
-import { inMs, nowIso } from "./lib";
+import { inMs, nowIso, realPhone } from "./lib";
 
 const fail = (status: number, message: string, code: string) => new ConvexError({ status, message, code });
 
@@ -146,8 +146,8 @@ export const setTrusted = internalMutation({
   args: { userId: v.id("ttUsers"), phone: v.union(v.string(), v.null()) },
   handler: async (ctx, a) => {
     const u = await getUser(ctx, a.userId);
-    if (a.phone !== null && !/^2547\d{8}$|^2541\d{8}$/.test(a.phone)) throw fail(400, "Enter a valid Kenyan phone number", "VALIDATION");
-    if (a.phone === u.phone) throw fail(400, "Use someone else's number", "VALIDATION");
+    if (a.phone !== null && !/^254[17]\d{8}$/.test(realPhone(a.phone))) throw fail(400, "Enter a valid Kenyan phone number", "VALIDATION");
+    if (a.phone && realPhone(a.phone) === realPhone(u.phone)) throw fail(400, "Use someone else's number", "VALIDATION");
     await ctx.db.patch("ttUsers", u._id, { trustedPhone: a.phone ?? undefined });
     await audit(ctx, u._id, "client.trusted");
     return { ok: true };

@@ -135,7 +135,7 @@ const baseRoutes: Record<string, Handler> = {
       phone, purpose: b.purpose, hxHash: await hxHashOf(b.hx),
       codeHash: await sha256Hex(`${phone}:login:${b.code.trim()}`), checkTokenHash: await sha256Hex(token),
     }));
-    return { json: { checkId: r.checkId, token, purpose: b.purpose, phone } };
+    return { json: { checkId: r.checkId, token, purpose: b.purpose, phone, number: r.number ?? null } };
   },
 
   "POST /auth/setup": async (ctx, req) => {

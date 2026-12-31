@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import schema from "../schema";
 import { internal } from "../_generated/api";
 import { modules } from "../test.setup";
+import { requestIntoWallet } from "./core/olefi";
+import { sendWhatsApp } from "./core/reawap";
+import { normalizePhone, realPhone } from "./lib";
 import type { Handlers } from "./core/area";
 
 const OWNER_EMAIL = "owner@example.com", OWNER_PHONE = "254700000001";
@@ -43,29 +46,20 @@ describe("the owner account", () => {
     for (const [k, v] of Object.entries({ OLEFI_URL: "https://pay.example.com", OLEFI_CLIENT_ID: "c", OLEFI_AUTH_KEY: "k", OLEFI_ACCOUNT_CODE: "JAMII" })) vi.stubEnv(k, v);
     const t = convexTest(schema, modules); await owner(t); await pass(t, "thief", "thief@example.com"); await pass(t, "liar", OWNER_EMAIL, false);
     for (const hxHash of [undefined, "h_thief", "h_liar"]) {
-      await expect(t.query(A.pinLoginLookup, { phone: OWNER_PHONE, hxHash })).rejects.toThrow(); await expect(t.query(A.start, { phone: OWNER_PHONE, hxHash })).rejects.toThrow();
+      await expect(t.query(A.pinLoginLookup, { phone: OWNER_PHONE, hxHash })).rejects.toThrow(); // start tells nothing about the owner
+      if (hxHash) expect(await t.query(A.start, { phone: OWNER_PHONE, hxHash })).toMatchObject({ exists: false, hasPin: false, name: null });
       await expect(t.mutation(A.issueCode, { phone: OWNER_PHONE, purpose: "pin_reset", hxHash, codeHash: "x" })).rejects.toThrow();
     }
     await expect(setup(t, "thief")).rejects.toThrow(); await expect(setup(t, "liar")).rejects.toThrow();
     await pass(t, "other", OWNER_EMAIL); await expect(setup(t, "other", 2)).rejects.toThrow(); // same email, another sign-in: refused after the first time
   });
-  test("while testing, the owner's number opens from any Google account, only with a WhatsApp code", async () => {
-    const t = convexTest(schema, modules), own = await owner(t), P = OWNER_PHONE;
-    const code = (sub: string, purpose = "pin_reset", proof = "whatsapp") => t.mutation(A.issueCode, { phone: P, purpose, hxHash: `h_${sub}`, codeHash: "right", proof });
-    const verify = (sub: string, codeHash = "right") => t.mutation(A.verifyCode, { phone: P, purpose: "pin_reset", hxHash: `h_${sub}`, codeHash, checkTokenHash: "tok" });
-    const finish = (sub: string, checkId: string) => t.mutation(A.setup, { checkId, checkTokenHash: "tok", pinHash: "new", hxHash: `h_${sub}`, sessionHash: `g_${sub}` });
-    await pass(t, "guest", "guest@example.com");
-    expect(await t.query(A.start, { phone: P, hxHash: "h_guest" })).toMatchObject({ hasPin: false, purpose: "pin_reset", name: null });
-    await expect(code("guest", "pin_reset", "screen")).rejects.toThrow(/OWNER_ONLY/); await expect(code("guest", "signup")).rejects.toThrow(/OWNER_ONLY/);
-    await expect(t.query(A.pinLoginLookup, { phone: P, hxHash: "h_guest" })).rejects.toThrow(/OWNER_ONLY/); // the PIN alone is not enough
-    await code("guest"); expect(await verify("guest", "wrong")).toMatchObject({ code: "OTP_INVALID" });
-    const c = await verify("guest"), r = await finish("guest", c.checkId!); expect(r.user).toMatchObject({ id: own, roles: ["admin"] });
-    await expect(finish("guest", c.checkId!)).rejects.toThrow(/VERIFY_USED/);
-    const u = await t.run((ctx) => ctx.db.get("ttUsers", own)); expect(u).toMatchObject({ googleSub: "own", pinHash: "new" }); // the owner's Google stays linked
-    // real money: it ends, also for a check that was already made
-    const held = await t.run((ctx) => ctx.db.insert("ttPhoneChecks", { phone: P, purpose: "pin_reset", method: "whatsapp", tokenHash: "tok", expiresAt: "2099-01-01T00:00:00Z" }));
-    for (const [k, v] of Object.entries({ OLEFI_URL: "https://pay.example.com", OLEFI_CLIENT_ID: "c", OLEFI_AUTH_KEY: "k", OLEFI_ACCOUNT_CODE: "JAMII" })) vi.stubEnv(k, v);
-    await expect(t.query(A.start, { phone: P, hxHash: "h_guest" })).rejects.toThrow(/OWNER_ONLY/); await expect(code("guest")).rejects.toThrow(/OWNER_ONLY/); await expect(finish("guest", held)).rejects.toThrow(/OWNER_ONLY/);
+  test("the owner's number with another Google account opens a new account of its own, never the owner's", async () => {
+    const t = convexTest(schema, modules), own = await owner(t), P = OWNER_PHONE; await pass(t, "guest", "guest@example.com");
+    await t.mutation(A.issueCode, { phone: P, purpose: "signup", hxHash: "h_guest", codeHash: "right", proof: "whatsapp" });
+    const c = await t.mutation(A.verifyCode, { phone: P, purpose: "signup", hxHash: "h_guest", codeHash: "right", checkTokenHash: "tok" }); expect(c).toMatchObject({ number: `${P}02` });
+    const r = await t.mutation(A.setup, { checkId: c.checkId!, checkTokenHash: "tok", pinHash: "g", hxHash: "h_guest", sessionHash: "g", firstName: "Guest", lastName: "Person" });
+    expect(r.user).toMatchObject({ phone: `${P}02`, roles: ["client"] }); expect(r.user.id).not.toBe(own);
+    expect(await t.run((ctx) => ctx.db.get("ttUsers", own))).toMatchObject({ phone: P, googleSub: "own", pinHash: "pin1", roles: ["admin"] });
   });
   test("the owner's email cannot open a customer account, and an old link is taken off", async () => {
     const t = convexTest(schema, modules), id = await customer(t, "254799000001", { googleSub: "own", roles: ["client", "admin"] }); await owner(t);
@@ -103,11 +97,33 @@ describe("Google, then the phone, then a PIN", () => {
     const l = await t.query(A.pinLoginLookup, { phone: P, hxHash: "h_mary" }); expect(l.pinHash).toBe("p1");
     expect(await t.mutation(A.pinLoginResult, { userId: l.userId, ok: true, hxHash: "h_mary", sessionHash: "again" })).toMatchObject({ user: { phone: P } });
   });
-  test("another Google account cannot take the number, with a PIN or with a code", async () => {
-    const t = convexTest(schema, modules); live(); await join(t, "mary"); await pass(t, "thief", "thief@example.com");
-    await expect(t.query(A.start, { phone: P, hxHash: "h_thief" })).rejects.toThrow(/LINKED_ELSEWHERE/);
-    await expect(t.query(A.pinLoginLookup, { phone: P, hxHash: "h_thief" })).rejects.toThrow(/LINKED_ELSEWHERE/);
-    await expect(code(t, "thief", "pin_reset")).rejects.toThrow(/LINKED_ELSEWHERE/);
+  test("the same phone with another Google account: a new, separate account, and the first is not touched", async () => {
+    const t = convexTest(schema, modules); live(); const mary = await join(t, "mary"); await pass(t, "john", "john@example.com");
+    const fresh = () => t.run(async (ctx) => { for (const x of await ctx.db.query("ttOtps").collect()) await ctx.db.delete("ttOtps", x._id); });
+    expect(await t.query(A.start, { phone: P, hxHash: "h_john" })).toMatchObject({ exists: false, hasPin: false, name: null }); // nothing about Mary
+    await expect(t.query(A.pinLoginLookup, { phone: P, hxHash: "h_john" })).rejects.toThrow(/BAD_PIN/);
+    await expect(t.query(A.pinLoginLookup, { phone: `${P}02`, hxHash: "h_john" })).rejects.toThrow(/BAD_PIN/);
+    await expect(code(t, "john", "pin_reset")).rejects.toThrow(/NO_ACCOUNT/); // Mary's PIN cannot be changed
+    await expect(code(t, "john", "signup")).rejects.toThrow(/OTP_THROTTLED/); await fresh(); await t.run(async (ctx) => { for (const x of await ctx.db.query("ttGooglePasses").collect()) if (x.sub === "john") await ctx.db.delete("ttGooglePasses", x._id); }); // codes are counted for the phone, whoever asks
+    const john = await join(t, "john"); expect(john.phone).toBe(`${P}02`); expect(john.id).not.toBe(mary.id);
+    for (const [sub, id] of [["mary", mary.id], ["john", john.id]] as const) expect((await t.query(A.pinLoginLookup, { phone: P, hxHash: `h_${sub}` })).userId).toBe(id); // the Google account decides
+    await fresh(); expect((await join(t, "ann")).phone).toBe(`${P}03`);
+    // a Google account keeps one phone
+    await expect(t.query(A.start, { phone: "254711000222", hxHash: "h_john" })).rejects.toThrow(/GOOGLE_LINKED/);
+    // a suspended person gets no new account with another Google account
+    await t.run((ctx) => ctx.db.patch("ttUsers", mary.id, { status: "suspended" })); await pass(t, "again", "again@example.com");
+    await expect(t.query(A.start, { phone: P, hxHash: "h_again" })).rejects.toThrow(/SUSPENDED/);
+  });
+  test("account numbers: messages and prompts go to the real phone", async () => {
+    live(); vi.stubEnv("REAWAP_API_KEY", "k"); const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_: string, o?: { body?: string }) => { sent.push(String(o?.body ?? "")); return new Response(JSON.stringify({ id: "1" }), { status: 200 }); });
+    try {
+      await sendWhatsApp(`${P}02`, "hi"); expect(JSON.parse(sent[0])).toMatchObject({ to: `+${P}` });
+      sent.length = 0; await requestIntoWallet({ receiverAccount: "W", phone: `${P}02`, amountKes: 10, networkCode: "63902", reference: "R", description: "D" }).catch(() => null);
+      expect(sent.join()).toContain(P); expect(sent.join()).not.toContain(`${P}02`);
+    } finally { vi.unstubAllGlobals(); }
+    expect(normalizePhone("0711 000 111 02")).toBe("25471100011102"); expect(realPhone("25471100011102")).toBe(P); expect(realPhone(P)).toBe(P);
+    for (const bad of ["07110001111", "071100011101", "071100011111", "0711000111020"]) expect(() => normalizePhone(bad)).toThrow();
   });
   test("five wrong PINs lock it; forgot PIN opens it again and signs out everybody else", async () => {
     const t = convexTest(schema, modules); live(); await join(t, "mary"); const l = await t.query(A.pinLoginLookup, { phone: P, hxHash: "h_mary" });

@@ -175,6 +175,12 @@ function StaffFirst({ children }) {
   return children;
 }
 
+// An extra account on the same phone has two more digits in its Jamii number. Calls and WhatsApp use the phone itself.
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="tel:"], a[href*="wa.me/"]'), to = a?.getAttribute('href').replace(/((?:tel:|wa\.me\/)\+?254\d{9})\d{2}(?!\d)/, '$1');
+  if (a && to !== a.getAttribute('href')) a.setAttribute('href', to);
+}, true);
+
 export default function App() {
   return (
     <>

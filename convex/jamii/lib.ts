@@ -15,13 +15,22 @@ export const nowIso = () => new Date().toISOString();
 export const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 /** Kenyan numbers to 2547XXXXXXXX / 2541XXXXXXXX (same rules as server/src/lib/util.js, Kenya only). */
+/**
+ * One phone can have several accounts, one for each Google account. The first has the phone number itself. The others have the same
+ * number and two more digits (02 to 10), so every account has its own number, wallet and history. realPhone gives the phone to send to.
+ */
+const JAMII_NUMBER = /^254[17]\d{8}(0[2-9]|10)?$/;
+export const ACCOUNTS_PER_PHONE = 10;
+export const accountNumber = (phone: string, n: number) => (n === 1 ? phone : phone + String(n).padStart(2, "0"));
+export const realPhone = (p: string) => (JAMII_NUMBER.test(p) ? p.slice(0, 12) : p);
+
 export function normalizePhone(input: string): string {
   if (!input) throw bad("Phone number is required", "PHONE_REQUIRED");
   let p = String(input).replace(/[\s\-()]/g, "");
   if (p.startsWith("+")) p = p.slice(1);
-  if (/^254[17]\d{8}$/.test(p)) return p;
+  if (JAMII_NUMBER.test(p)) return p;
   const local = p.replace(/^0/, "");
-  if (/^[17]\d{8}$/.test(local)) return "254" + local;
+  if (JAMII_NUMBER.test("254" + local)) return "254" + local;
   throw bad("Enter a valid Kenyan phone number, e.g. 0712 345 678", "PHONE_INVALID");
 }
 

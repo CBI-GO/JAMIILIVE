@@ -10,7 +10,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { noRealMoney } from "./core/olefi";
 import { jsonOr } from "./kit";
-import { capsName, inMs, newClientQrCode, networkOf, normalizePhone, nowIso, randomCode } from "./lib";
+import { ACCOUNTS_PER_PHONE, accountNumber, capsName, inMs, newClientQrCode, networkOf, normalizePhone, nowIso, randomCode, realPhone } from "./lib";
 
 const fail = (status: number, message: string, code: string) => new ConvexError({ status, message, code });
 const badReq = (message: string, code: string) => fail(400, message, code);
@@ -21,8 +21,8 @@ const OTP_MAX_ATTEMPTS = 5;
 export const REFERRAL_REWARD = 50;
 
 /**
- * The Jamii owner (OWNER_PHONE and OWNER_EMAIL in Convex): this number opens the owner account and nothing else, and only together
- * with this Google email (while testing, see ownerByCode). The number alone is never enough, because anybody can type a number. Without both settings there is no owner account.
+ * The Jamii owner (OWNER_PHONE and OWNER_EMAIL in Convex): this number opens the owner account only together
+ * with this Google email. With another Google account it opens that person's own account. The number alone is never enough, because anybody can type a number. Without both settings there is no owner account.
  */
 const ownerPhone = () => { try { return env.OWNER_PHONE && env.OWNER_EMAIL ? normalizePhone(env.OWNER_PHONE) : null; } catch { return null; } };
 const ownerEmail = () => env.OWNER_EMAIL?.trim().toLowerCase() || null;
@@ -44,16 +44,6 @@ function ownerOnly(phone: string, hx: Pass) {
   if (isOwnerPhone(phone) && !isOwnerPass(hx)) throw badReq("This number cannot be used with this Google account.", "OWNER_ONLY");
   if (!isOwnerPhone(phone) && isOwnerPass(hx)) throw badReq("This Google account opens the owner account. Use another account for another number.", "OWNER_ONLY");
 }
-/**
- * While all money is test money, the owner's number opens the owner account from any Google account, but only with a code sent to
- * that phone by WhatsApp and a new PIN. The owner's Google account stays linked. This ends by itself when real money starts.
- */
-const ownerByCode = (phone: string, hx: Pass) => isOwnerPhone(phone) && !isOwnerPass(hx) && noRealMoney();
-async function ownerForCode(ctx: QueryCtx, phone: string) {
-  const u = await byPhone(ctx, phone); notSuspended(u);
-  if (!u || !isOwner(u) || !u.googleSub) throw badReq("Open the owner account with the owner's Google account first.", "OWNER_ONLY");
-  return u;
-}
 /** How a number was proven. "sms" and "kes1" are from before WhatsApp codes. A code shown on the screen while testing proves nothing. */
 const PROVEN = ["whatsapp", "sms", "kes1"];
 const proven = (u: Doc<"ttUsers">) => PROVEN.includes(u.phoneProof ?? "");
@@ -64,6 +54,24 @@ const settled = (u: Doc<"ttUsers"> | null, hx: Pass) => !!u?.pinHash && u.google
 
 const byPhone = (ctx: QueryCtx, phone: string) =>
   ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first();
+
+/**
+ * The Google account decides which account opens, not the phone: this Google's own account on this phone, else a number made by an agent or
+ * an admin that nobody has claimed, else the next free account number of this phone. Nothing is opened or made here: the code still has to come.
+ */
+async function accountOf(ctx: QueryCtx, typed: string, hx: Pass): Promise<string> {
+  const phone = realPhone(typed); if (isOwnerPass(hx)) return phone;
+  const mine = await ctx.db.query("ttUsers").withIndex("by_googleSub", (q) => q.eq("googleSub", hx.sub)).first();
+  if (mine && realPhone(mine.phone) === phone) return mine.phone;
+  if (mine) throw badReq("This sign-in is already linked to another phone number.", "GOOGLE_LINKED");
+  for (let n = 1; n <= ACCOUNTS_PER_PHONE; n++) {
+    const number = accountNumber(phone, n), u = await byPhone(ctx, number);
+    if (n === 1 && isOwnerPhone(phone)) continue;
+    notSuspended(u); // a suspended person does not get a new account with another Google account
+    if (!u || (n === 1 && !u.googleSub)) return number;
+  }
+  throw badReq(`This phone already has ${ACCOUNTS_PER_PHONE} Jamii accounts. Sign in with one of them.`, "TOO_MANY_ACCOUNTS");
+}
 
 /** Stop a phone account being taken over by a different Google account. */
 function sameGoogle(user: Doc<"ttUsers"> | null, hx: Pass) {
@@ -189,9 +197,8 @@ export const ownerSetup = internalMutation({
 export const start = internalQuery({
   args: { phone: v.string(), hxHash: v.optional(v.string()) },
   handler: async (ctx, a) => {
-    const hx = await getPass(ctx, a.hxHash), u = await byPhone(ctx, a.phone);
-    if (ownerByCode(a.phone, hx)) { await ownerForCode(ctx, a.phone); return { phone: a.phone, exists: true, hasPin: false, name: null, locked: false, purpose: "pin_reset" }; }
-    ownerOnly(a.phone, hx); notSuspended(u); sameGoogle(u, hx);
+    const hx = await getPass(ctx, a.hxHash); ownerOnly(await accountOf(ctx, a.phone, hx), hx);
+    const u = await byPhone(ctx, await accountOf(ctx, a.phone, hx)); notSuspended(u); sameGoogle(u, hx);
     return { phone: a.phone, exists: !!u, hasPin: settled(u, hx), name: settled(u, hx) ? u?.name ?? null : null, locked: !!(u?.pinLockedUntil && u.pinLockedUntil > nowIso()) };
   },
 });
@@ -201,20 +208,18 @@ export const issueCode = internalMutation({
   args: { phone: v.string(), purpose: v.string(), hxHash: v.optional(v.string()), codeHash: v.string(), proof: v.optional(v.string()) },
   handler: async (ctx, a) => {
     const hx = await getPass(ctx, a.hxHash);
-    const u = await byPhone(ctx, a.phone);
-    if (ownerByCode(a.phone, hx)) {
-      await ownerForCode(ctx, a.phone);
-      if (a.purpose !== "pin_reset" || a.proof !== "whatsapp") throw badReq("This number needs a code on WhatsApp.", "OWNER_ONLY");
-    } else { ownerOnly(a.phone, hx); notSuspended(u); sameGoogle(u, hx); }
+    const number = await accountOf(ctx, a.phone, hx), u = await byPhone(ctx, number), phone = realPhone(a.phone); // codes are counted for the real phone
+    ownerOnly(number, hx); notSuspended(u); sameGoogle(u, hx);
     if (a.purpose === "pin_reset" && !u) throw badReq("No Jamii account with this number yet. Create one instead.", "NO_ACCOUNT");
     if (a.purpose === "signup" && settled(u, hx)) throw badReq('This number already has a Jamii account. Enter your PIN, or tap "Forgot PIN".', "HAS_ACCOUNT");
     if (a.proof === "screen" && u && proven(u)) throw badReq("WhatsApp is not connected yet, so this account cannot be opened with a code. Try again later.", "WHATSAPP_NOT_READY");
-    // throttle: 1 per 30 seconds, 5 per hour
-    const recent = await ctx.db.query("ttOtps").withIndex("by_phone_and_purpose", (q) => q.eq("phone", a.phone).eq("purpose", "login")).order("desc").take(5);
+    // throttle: 1 per 30 seconds, 5 per hour (20 while testing)
+    const most = noRealMoney() ? 20 : 5;
+    const recent = await ctx.db.query("ttOtps").withIndex("by_phone_and_purpose", (q) => q.eq("phone", phone).eq("purpose", "login")).order("desc").take(20);
     const ago = (ms: number) => recent.filter((r) => r._creationTime > Date.now() - ms).length;
     if (ago(30_000) > 0) throw badReq("Please wait 30 seconds before requesting another code", "OTP_THROTTLED");
-    if (ago(3600_000) >= 5) throw badReq("Too many codes requested. Try again in an hour.", "OTP_THROTTLED");
-    await ctx.db.insert("ttOtps", { phone: a.phone, purpose: "login", codeHash: a.codeHash, proof: a.proof ?? "screen", expiresAt: inMs(OTP_MS), attempts: 0 });
+    if (ago(3600_000) >= most) throw badReq("Too many codes requested. Try again in an hour.", "OTP_THROTTLED");
+    await ctx.db.insert("ttOtps", { phone, purpose: "login", codeHash: a.codeHash, proof: a.proof ?? "screen", expiresAt: inMs(OTP_MS), attempts: 0 });
     return null;
   },
 });
@@ -223,8 +228,8 @@ export const verifyCode = internalMutation({
   args: { phone: v.string(), purpose: v.string(), hxHash: v.optional(v.string()), codeHash: v.string(), checkTokenHash: v.string() },
   handler: async (ctx, a) => {
     const hx = await getPass(ctx, a.hxHash);
-    if (!ownerByCode(a.phone, hx)) sameGoogle(await byPhone(ctx, a.phone), hx);
-    const row = await ctx.db.query("ttOtps").withIndex("by_phone_and_purpose", (q) => q.eq("phone", a.phone).eq("purpose", "login")).order("desc").first();
+    const phone = realPhone(a.phone), number = await accountOf(ctx, phone, hx); sameGoogle(await byPhone(ctx, number), hx);
+    const row = await ctx.db.query("ttOtps").withIndex("by_phone_and_purpose", (q) => q.eq("phone", phone).eq("purpose", "login")).order("desc").first();
     if (!row || row.consumedAt) return { error: "No code found. Request a new one.", code: "OTP_INVALID" };
     if (row.expiresAt < nowIso()) return { error: "Code expired. Request a new one.", code: "OTP_EXPIRED" };
     if (row.attempts >= OTP_MAX_ATTEMPTS) return { error: "Too many wrong attempts. Request a new code.", code: "OTP_LOCKED" };
@@ -235,9 +240,9 @@ export const verifyCode = internalMutation({
     }
     await ctx.db.patch("ttOtps", row._id, { consumedAt: nowIso() });
     const checkId = await ctx.db.insert("ttPhoneChecks", {
-      phone: a.phone, purpose: a.purpose, method: row.proof ?? "screen", tokenHash: a.checkTokenHash, expiresAt: inMs(30 * 60_000),
+      phone, purpose: a.purpose, method: row.proof ?? "screen", tokenHash: a.checkTokenHash, expiresAt: inMs(30 * 60_000),
     });
-    return { checkId };
+    return { checkId, number: number === phone ? null : number }; // told only after the right code: this phone has another account
   },
 });
 
@@ -257,15 +262,7 @@ export const setup = internalMutation({
     if (check.consumedAt) throw badReq("This check was already used. Start again.", "VERIFY_USED");
     if (check.expiresAt < nowIso()) throw badReq("This check expired. Start again.", "VERIFY_EXPIRED");
     if (check.method !== "whatsapp" && !noRealMoney()) throw badReq("This check was only a test. Start again.", "VERIFY_EXPIRED");
-    const phone = check.phone;
-    if (ownerByCode(phone, hx) && check.purpose === "pin_reset" && check.method === "whatsapp") {
-      const o = await ownerForCode(ctx, phone);
-      await ctx.db.patch("ttPhoneChecks", check._id, { consumedAt: nowIso() });
-      await ctx.db.patch("ttUsers", o._id, { pinHash: a.pinHash, pinFails: 0, pinLockedUntil: undefined, lastLoginAt: nowIso() });
-      for (const s of await ctx.db.query("ttSessions").withIndex("by_userId", (q) => q.eq("userId", o._id)).take(200)) await ctx.db.delete("ttSessions", s._id);
-      await audit(ctx, o._id, "owner.code_login", { email: hx.email });
-      return openSession(ctx, o, a.sessionHash);
-    }
+    const phone = await accountOf(ctx, check.phone, hx);
     if (isOwnerPhone(phone)) throw badReq("Use Continue with Google to open the owner account.", "OWNER_ONLY");
     const linked = await ctx.db.query("ttUsers").withIndex("by_googleSub", (q) => q.eq("googleSub", hx.sub)).first();
     if (linked && linked.phone !== phone) throw badReq("This sign-in is already linked to another phone number.", "GOOGLE_LINKED");
@@ -308,7 +305,7 @@ export const setup = internalMutation({
         pinHash: a.pinHash, pinFails: 0, phoneVerifiedAt: now, ...proof, ...named, promptsEnabled: true, consentAt: now, lang: a.lang === "sw" ? "sw" : "en",
         qrCode: newClientQrCode(), referralCode: randomCode(6), networkCode: networkOf(phone), maxPerTxn: 5000, dailyLimit: 20000,
       });
-      if (a.ref) {
+      if (a.ref && phone === realPhone(phone)) { // no reward for a second account on the same phone
         const referrer = await ctx.db.query("ttUsers").withIndex("by_referralCode", (q) => q.eq("referralCode", a.ref!.toUpperCase())).first();
         if (referrer && referrer._id !== id) {
           await ctx.db.patch("ttUsers", id, { referredBy: referrer._id });
@@ -340,8 +337,8 @@ export const pinLoginLookup = internalQuery({
   args: { phone: v.string(), hxHash: v.optional(v.string()) },
   handler: async (ctx, a) => {
     const hx = await getPass(ctx, a.hxHash);
-    const u = await byPhone(ctx, a.phone);
-    ownerOnly(a.phone, hx);
+    const number = await accountOf(ctx, a.phone, hx), u = await byPhone(ctx, number);
+    ownerOnly(number, hx);
     if (!u || !u.pinHash) throw badReq("Wrong phone number or PIN", "BAD_PIN");
     notSuspended(u);
     sameGoogle(u, hx);
@@ -378,7 +375,7 @@ export const pinLoginResult = internalMutation({
 export const recoveryLogin = internalMutation({
   args: { phone: v.string(), hxHash: v.optional(v.string()), codeHash: v.string(), pinHash: v.string(), sessionHash: v.string(), signOutOthers: v.boolean() },
   handler: async (ctx, a) => {
-    const hx = await getPass(ctx, a.hxHash), u = await byPhone(ctx, a.phone), wrong = { error: "Wrong phone number or recovery code", code: "BAD_RECOVERY" };
+    const hx = await getPass(ctx, a.hxHash), u = await byPhone(ctx, await accountOf(ctx, a.phone, hx)), wrong = { error: "Wrong phone number or recovery code", code: "BAD_RECOVERY" };
     if (!u) return wrong;
     notSuspended(u);
     if (u.pinLockedUntil && u.pinLockedUntil > nowIso()) return { error: "Too many wrong tries. Wait 30 minutes, then try again.", code: "PIN_LOCKED" };
