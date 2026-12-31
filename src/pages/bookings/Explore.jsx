@@ -38,7 +38,7 @@ function Endless({ query, look, empty, onData, slides }) {
   const load = async (from, fresh) => { const me = ++now.current; setS((x) => ({ ...x, loading: true, err: '', ...(fresh ? { items: [], total: null } : {}) })); try { const r = await api(`/book/list?${query}&from=${from}`); if (me !== now.current) return; setS((x) => ({ items: fresh ? r.items : [...x.items, ...r.items], next: r.next, loading: false, err: '', meant: r.meant, total: r.total })); if (fresh) cb.current?.(r); } catch (e) { if (me === now.current) setS((x) => ({ ...x, loading: false, err: e.message })); } };
   useEffect(() => { load(0, true); }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!end.current || s.next == null || s.loading || s.err) return undefined; const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) load(s.next); }, { rootMargin: '600px' }); io.observe(end.current); return () => io.disconnect(); }, [s.next, s.loading, s.err]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <><Alert>{s.err}</Alert>{s.err && <Btn variant="ghost" onClick={() => load(s.items.length ? s.next : 0, !s.items.length)}>Try again</Btn>}<div className={`bk-grid g-${look || 'mix'}`}>{s.items.map((c) => <Card key={c.key} c={c} look={look === 'mix' ? undefined : look} slides={slides} />)}</div>{s.loading && <Skel />}{!s.loading && !s.err && !s.items.length && (empty || <Empty>Nothing found. Try another word, county or day.</Empty>)}<div ref={end} style={{ height: 1 }} /></>;
+  return <><Alert>{s.err}</Alert>{s.err && <Btn variant="ghost" onClick={() => load(s.items.length ? s.next : 0, !s.items.length)}>Try again</Btn>}<div className={`bk-grid bkg-${look || 'mix'}`}>{s.items.map((c) => <Card key={c.key} c={c} look={look === 'mix' ? undefined : look} slides={slides} />)}</div>{s.loading && <Skel />}{!s.loading && !s.err && !s.items.length && (empty || <Empty>Nothing found. Try another word, county or day.</Empty>)}<div ref={end} style={{ height: 1 }} /></>;
 }
 
 const Remind = ({ c }) => { const [on, go] = useSave(c); return c.id && c.cat === 'soon' ? <button type="button" className={`chip ${on ? 'on' : ''}`} onClick={go}><Icon name={on ? 'check' : 'bell'} size={15} /> {on ? 'We will remind you' : 'Remind me'}</button> : null; };
@@ -118,6 +118,6 @@ export function SearchPage() {
     {open && <Filters f={f} cat={catOf(cat)} spot={spot} onSet={set} onClose={() => setOpen(false)} />}
   </BookPage>;
 }
-function SavedList({ cat }) { const d = useAsync(() => api('/book/saved'), []), l = (d.data?.items || []).filter((c) => !cat || c.cat === cat); return <><Alert>{d.error}</Alert>{d.loading && !d.data && <Skel />}{d.data && !l.length && <Empty>Tap the heart on anything you like. It stays here.</Empty>}<div className="bk-grid g-row">{l.map((c) => <Card key={c.key} c={c} look="row" />)}</div></>; }
+function SavedList({ cat }) { const d = useAsync(() => api('/book/saved'), []), l = (d.data?.items || []).filter((c) => !cat || c.cat === cat); return <><Alert>{d.error}</Alert>{d.loading && !d.data && <Skel />}{d.data && !l.length && <Empty>Tap the heart on anything you like. It stays here.</Empty>}<div className="bk-grid bkg-row">{l.map((c) => <Card key={c.key} c={c} look="row" />)}</div></>; }
 export const Saved = () => <BookPage title="Saved"><SavedList /></BookPage>;
 export { Slides };
