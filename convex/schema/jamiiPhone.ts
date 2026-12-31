@@ -21,7 +21,7 @@ export const jamiiPhoneTables = {
   /** Phone companies. "practice" pretends (test money only); "sip" is a real one and works after its connector is added. */
   ttPhoneTrunks: defineTable({ name: S, kind: S, serves: v.array(S), costCents: N, on: B }).index("by_kind", ["kind"]),
   ttPhoneCalls: defineTable({
-    userId: U, number: S, place: S, trunkId: v.id("ttPhoneTrunks"), practice: O(B),
+    userId: U, from: O(S), number: S, place: S, trunkId: v.id("ttPhoneTrunks"), practice: O(B),
     status: S, // ringing | live | ended | missed
     rateCents: N, costCents: N, holdCents: N, mode: S, account: S,
     fromCredit: O(B), bundleId: O(v.id("ttPhoneBundles")), freeSecs: O(N), freeRate: O(N),

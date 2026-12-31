@@ -22,8 +22,8 @@ import { mustDo } from "../social/media";
 import { noteAd, rankAds, rulesOf, TARGETS, topicName, topicsOf, viewer } from "../cbi/adverts";
 
 const ID = z.string().min(5).max(64), txt = (n: number) => z.string().trim().max(n);
-export const PLACES = [["home", "Home page", 500], ["feed", "Onea feed", 300], ["market", "Jamii Market", 200], ["search", "Search results", 200], ["live", "Jamii Live", 200], ["news", "News", 150]] as const;
-const PLACE = z.enum(["home", "feed", "market", "search", "live", "news"]);
+export const PLACES = [["home", "Home page", 500], ["feed", "Onea feed", 300], ["market", "Jamii Market", 200], ["search", "Search results", 200], ["live", "Jamii Live", 200], ["news", "News", 150], ["status", "Ji Chat status", 200]] as const;
+const PLACE = z.enum(["home", "feed", "market", "search", "live", "news", "status"]);
 /** Some professions have their own rules about advertising; the admin is reminded. */
 const CAREFUL = new Set(["law", "clinic", "hospital", "pharmacy", "dental", "maternity", "lab", "physio", "optical", "accounting", "liquor", "bar", "club"]);
 type Ad = Doc<"ttAdverts">; type Run = Doc<"ttAdRuns">; type Deal = Doc<"ttAdDeals">;

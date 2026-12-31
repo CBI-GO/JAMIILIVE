@@ -95,8 +95,17 @@ export const jamiiChatTables = {
     groupsFrom: O(S), // who may add me to groups: everyone | contacts
     defaultDisappearS: O(N),
     callsFrom: O(S), // everyone | contacts
+    statusTo: O(S), statusList: O(v.array(U)), // who sees my status: fans (contacts and followers) | all | contacts | only | except, and the people of the last two
+    callsSeenAt: O(N), // missed calls before this moment were seen
     enterSends: O(B), wallpaper: O(S), fontSize: O(S),
   }).index("by_userId", ["userId"]).index("by_typingIn", ["typingIn"]),
+
+  /** A person's own contact list, one row for each number. otherId: the Jamii account that has the number now. */
+  ttChatContacts: defineTable({ userId: U, number: S, name: S, otherId: O(U), email: O(S), jamii: O(B) })
+    .index("by_userId_and_number", ["userId", "number"])
+    .index("by_userId_and_otherId", ["userId", "otherId"])
+    .index("by_number", ["number"])
+    .index("by_otherId", ["otherId"]),
 
   ttChatLists: defineTable({ ownerId: U, name: S, members: v.array(U) }).index("by_ownerId", ["ownerId"]), // broadcast lists
 
@@ -115,6 +124,7 @@ export const jamiiChatTables = {
     status: S, // ringing | live | ended | missed | declined
     startedAt: N, answeredAt: O(N), endedAt: O(N),
     inCall: v.array(U), invited: v.array(U), declined: v.array(U),
+    from: O(S), // the caller's number they chose to call from
     linkCode: O(S), // join by link (meetings)
     lastPing: N,
   })

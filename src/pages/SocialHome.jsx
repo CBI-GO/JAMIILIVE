@@ -22,6 +22,8 @@ import { Alert, Btn, DraftBar, Field, Page, goBack, useAsync, useDraft, Verified
 import { shrinkDoc } from './Join.jsx';
 import { Img } from './Market.jsx';
 import { ReportButton } from '../components/Report.jsx';
+import { adSeen, adTap } from '../components/AdSlot.jsx';
+import { askWhy } from '../components/Why.jsx';
 
 // ---------------- the menu of Onea ----------------
 const PLACES = [['/onea', 'home', 'Feed'], ['/onea/reels', 'play', 'Reels'], ['/onea/people', 'users', 'People'], ['/onea/groups', 'layers', 'Groups'], ['/onea/pages', 'store', 'Pages']];
@@ -84,26 +86,28 @@ export function Create({ group, onClose, onDone, start }) {
 
 // ---------------- stories ----------------
 const COLOURS = ['orange', 'violet', 'green', 'blue', 'rose', 'night'];
-function NewStory({ onClose, onDone }) {
-  const [words, setWords] = useState(''), [colour, setColour] = useState('orange'), [file, setFile] = useState(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), pick = useRef(null);
+/** voices: the pages, businesses and stations this person may post as (Ji Chat status). who: who sees their own. */
+export function NewStory({ onClose, onDone, voices = [], who }) {
+  const { user } = useAuth(), [as, setAs] = useState('me'), [words, setWords] = useState(''), [colour, setColour] = useState('orange'), [file, setFile] = useState(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), pick = useRef(null);
   const add = async (e) => { const x = e.target.files?.[0]; e.target.value = ''; if (!x) return; setBusy('up'); setErr(''); try { setFile(await upload(x)); } catch (z) { setErr(z.message); } finally { setBusy(''); } };
-  const send = async () => { setBusy('send'); setErr(''); try { await api('/social/stories', { method: 'POST', body: { kind: file ? (file.type === 'video' ? 'video' : 'photo') : 'words', url: file?.url, words: words.trim() || undefined, colour } }); onDone(); onClose(); } catch (z) { setErr(z.message); } finally { setBusy(''); } };
+  const send = async () => { setBusy('send'); setErr(''); try { await api('/social/stories', { method: 'POST', body: { kind: file ? (file.type === 'video' ? 'video' : 'photo') : 'words', url: file?.url, words: words.trim() || undefined, colour, as: as === 'me' ? undefined : as } }); onDone(); onClose(); } catch (z) { setErr(z.message); } finally { setBusy(''); } };
   return (
-    <Sheet title="New story" onClose={onClose}>
+    <Sheet title={who ? 'New status' : 'New story'} onClose={onClose}>
+      {voices.length > 0 && <div className="chips scroll" role="group" aria-label="Post as">{[{ key: 'me', name: nice(user?.name || 'Me') }, ...voices].map((v) => <button key={v.key} type="button" className={`chip ${as === v.key ? 'on' : ''}`} onClick={() => setAs(v.key)}>{v.name}</button>)}</div>}
       <div className={`ns c-${file ? 'night' : colour}`}>{file && (file.type === 'video' ? <video src={file.url} autoPlay muted loop playsInline /> : <img src={file.url} alt="" />)}<textarea value={words} onChange={(e) => setWords(e.target.value)} maxLength={300} placeholder={file ? 'Add a few words' : 'Write something'} aria-label="Words of the story" /></div>
       {!file && <div className="ns-c">{COLOURS.map((c) => <button key={c} type="button" className={`c-${c} ${c === colour ? 'on' : ''}`} onClick={() => setColour(c)} aria-label={`Colour ${c}`} />)}</div>}
       <input ref={pick} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={add} />
       <Btn variant="ghost" loading={busy === 'up'} onClick={() => (file ? setFile(null) : pick.current?.click())}>{file ? 'Use words only' : 'Add a photo or video'}</Btn>
-      <p className="muted small">Your followers and connections see it for 24 hours. Then it goes away by itself.</p>
-      <Alert>{err}</Alert><Btn className="btn-lg" loading={busy === 'send'} disabled={busy === 'up' || (!file && !words.trim())} onClick={send}>Share my story</Btn>
+      <p className="muted small">{as !== 'me' ? 'Everybody on Jamii may see it' : who || 'Your followers and contacts see it'}, for 24 hours. Then it goes away by itself.</p>
+      <Alert>{err}</Alert><Btn className="btn-lg" loading={busy === 'send'} disabled={busy === 'up' || (!file && !words.trim())} onClick={send}>{who ? 'Share status' : 'Share my story'}</Btn>
     </Sheet>
   );
 }
 /** One person after the other. Tap right: next. Tap left: back. Hold: stop. */
-function StoryView({ list, start, onClose, onChanged }) {
+export function StoryView({ list, start, onClose, onChanged }) {
   const { user } = useAuth(), nav = useNavigate(), [g, setG] = useState(start), [i, setI] = useState(() => Math.max(0, list[start].items.findIndex((x) => !x.seen))), [stop, setStop] = useState(false), [pc, setPc] = useState(0), [hearts, setHearts] = useState({}), [text, setText] = useState(''), [note, setNote] = useState(''), [who, setWho] = useState(null), held = useRef(0), vid = useRef(null);
   const s = list[g], x = s.items[i], heart = hearts[x.id] ?? x.heart, go = useCallback((n) => { setPc(0); setNote(''); if (i + n >= 0 && i + n < s.items.length) setI(i + n); else if (g + n >= 0 && g + n < list.length) { setG(g + n); setI(n > 0 ? 0 : list[g + n].items.length - 1); } else if (n > 0) onClose(); }, [g, i, s, list, onClose]);
-  useEffect(() => { if (user) api(`/social/stories/${x.id}/seen`, { method: 'POST', body: {} }).catch(() => { }); x.seen = true; }, [x.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.ad) { adSeen(s.ad.run); return; } if (user) api(`/social/stories/${x.id}/seen`, { method: 'POST', body: {} }).catch(() => { }); x.seen = true; }, [x.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (stop || who) { vid.current?.pause(); return undefined; } vid.current?.play().catch(() => { }); if (x.kind === 'video') return undefined; const t = setInterval(() => setPc((p) => p + 2), 110); return () => clearInterval(t); }, [x.id, stop, who, x.kind]);
   useEffect(() => { if (pc >= 100) go(1); }, [pc, go]);
   useEffect(() => { const k = (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); }; addEventListener('keydown', k); const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', k); document.body.style.overflow = o; }; }, [go, onClose]);
@@ -118,8 +122,8 @@ function StoryView({ list, start, onClose, onChanged }) {
         {x.words && <p className={x.url ? 'low' : ''}>{x.words}</p>}
         <button type="button" className="sv2-z l" {...zone(-1)} aria-label="Story before" /><button type="button" className="sv2-z r" {...zone(1)} aria-label="Next story" />
         <div className="sv2-b">{s.items.map((y, k) => <i key={y.id}><i style={{ width: `${k < i ? 100 : k === i ? Math.min(100, pc) : 0}%` }} /></i>)}</div>
-        <header><Link to={s.who.to}><Face p={s.who} size={38} /><span><b>{s.mine ? 'My story' : nice(s.who.name)}</b><small>{s.example ? 'Example' : ago(x.at)}</small></span></Link><button type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={24} /></button></header>
-        <footer>{s.mine ? <><button type="button" className="sv2-n" onClick={async () => { const r = await api(`/social/stories/${x.id}/views`).catch(() => ({ items: [] })); setWho(r.items); }}><Icon name="eye" size={20} />{x.views || 0} looked</button><button type="button" className="sv2-n" onClick={async () => { if (!window.confirm('Remove this story?')) return; await api(`/social/stories/${x.id}`, { method: 'DELETE' }); onChanged(); onClose(); }}>Remove</button></>
+        <header><Link to={s.who.to}><Face p={s.who} size={38} /><span><b>{s.mine ? 'My story' : nice(s.who.name)}</b><small>{s.ad ? 'Ad' : s.example ? 'Example' : ago(x.at)}</small></span></Link><button type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={24} /></button></header>
+        <footer>{s.ad ? <><Link to={s.ad.to} className="sv2-go" onClick={() => adTap(s.ad.run)}>{s.ad.button}</Link><button type="button" className="sv2-n" onClick={() => { setStop(true); askWhy({ t: 'run', id: s.ad.run, onHide: () => onClose() }); }}>Why this advert?</button></> : s.mine ? <><button type="button" className="sv2-n" onClick={async () => { const r = await api(`/social/stories/${x.id}/views`).catch(() => ({ items: [] })); setWho(r.items); }}><Icon name="eye" size={20} />{x.views || 0} looked</button><button type="button" className="sv2-n" onClick={async () => { if (!window.confirm('Remove this story?')) return; await api(`/social/stories/${x.id}`, { method: 'DELETE' }); onChanged(); onClose(); }}>Remove</button></>
           : <>{!s.example && s.key.startsWith('u:') && <form onSubmit={answer}><input value={text} onFocus={() => setStop(true)} onBlur={() => setStop(false)} onChange={(e) => setText(e.target.value)} maxLength={400} placeholder={`Write to ${nice(s.who.name).split(' ')[0]}`} aria-label="Answer" /></form>}{note && <span role="status">{note}</span>}<button type="button" className={`sv2-h ${heart ? 'on' : ''}`} onClick={love} aria-pressed={heart} aria-label="Love this story"><Icon name="heart" size={28} /></button>{!s.key.startsWith('u:') && <button type="button" className="sv2-n" onClick={() => nav(s.who.to)}>Open the page</button>}</>}</footer>
       </div>
       {who && <Sheet title={`${who.length} looked`} onClose={() => setWho(null)}><div className="so-l">{who.map((u) => <Link key={u.id} to={`/onea/u/${u.id}`}><Face p={u} size={40} /><b>{nice(u.name)}</b>{u.heart && <Icon name="heart" size={18} />}</Link>)}{!who.length && <p className="sl-none">Nobody yet.</p>}</div></Sheet>}

@@ -8,6 +8,7 @@ import { routesFrom } from "../core/area";
 import { sendOut } from "../wallet/pay";
 import * as data from "./data";
 import * as calls from "./calls";
+import * as contacts from "./contacts";
 
 const N = internal.jamii.chat;
 const ask = (key: string, params: Record<string, string>, userId: string, body?: unknown) => ({ key, params, query: {}, bodyJson: body === undefined ? "" : JSON.stringify(body), appUrl: "", userId: userId as never });
@@ -27,6 +28,7 @@ async function iceServers() {
 export const routes: Routes = {
   ...routesFrom(data.handlers, N.data.get, N.data.post),
   ...routesFrom(calls.handlers, N.calls.get, N.calls.post),
+  ...routesFrom(contacts.handlers, N.contacts.get, N.contacts.post),
   "GET /chat/ice": async (ctx, req) => { await requireUser(ctx, req); return { json: { iceServers: await iceServers(), relay: !!(env.CF_TURN_KEY_ID || env.TURN_URLS) } }; },
   /** Send money from my Jamii Wallet inside a one-to-one chat. The PIN is always asked. */
   "POST /chat/:id/money": async (ctx, req) => {

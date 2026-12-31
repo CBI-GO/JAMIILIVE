@@ -13,8 +13,10 @@ import { randomCode } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Handlers } from "../core/area";
 import { nameOf } from "../social/core";
-import { beforeCall } from "../voice/data";
-import { blocked, chatOf, memberRow, mustMember, now, peopleCache, send } from "./data";
+import { showNumber } from "../phone/rules";
+import { beforeCall, lineOf, numbersOf } from "../voice/data";
+import { saved } from "./contacts";
+import { blocked, chatOf, isMissed, memberRow, mustMember, now, peopleCache, presenceOf, send } from "./data";
 
 type Call = Doc<"ttChatCalls">;
 type Uid = Id<"ttUsers">;
@@ -42,7 +44,7 @@ async function state(ctx: QueryCtx, call: Call, me: Uid) {
   let name = chat?.name ?? "Call";
   if (chat?.kind === "direct") { const other = (chat.key ?? "").split("|").slice(0, 2).find((k) => k !== me) as Uid | undefined; if (other) name = (await who(other)).name; }
   const ringing = await Promise.all(call.invited.filter((x) => !call.inCall.includes(x) && !call.declined.includes(x)).slice(0, 20).map((x) => who(x)));
-  return { id: call._id, chat_id: call.chatId, kind: call.kind, status: call.status, name, group: chat?.kind !== "direct", by: await who(call.byId), started_at: call.startedAt, answered_at: call.answeredAt ?? null, people, ringing, link_code: call.linkCode ?? null, max: MAX_IN_CALL };
+  return { id: call._id, chat_id: call.chatId, kind: call.kind, status: call.status, name, group: chat?.kind !== "direct", by: await who(call.byId), started_at: call.startedAt, answered_at: call.answeredAt ?? null, from: call.from ? showNumber(call.from) : null, people, ringing, link_code: call.linkCode ?? null, max: MAX_IN_CALL };
 }
 
 async function ended(ctx: MutationCtx, call: Call, status: "ended" | "missed" | "declined") {
@@ -57,7 +59,7 @@ async function ended(ctx: MutationCtx, call: Call, status: "ended" | "missed" | 
 
 export const handlers: Handlers = {
   "POST /chat/:id/calls": write("user", async (ctx, r) => {
-    const { kind, direct } = r.body(z.object({ kind: z.enum(["voice", "video"]), direct: z.boolean().optional() })), chat = await chatOf(ctx, r.params.id), t = now();
+    const { kind, direct, from } = r.body(z.object({ kind: z.enum(["voice", "video"]), direct: z.boolean().optional(), from: z.string().max(24).optional() })), chat = await chatOf(ctx, r.params.id), t = now();
     await mustMember(ctx, chat, r.userId);
     if (chat.kind === "business") await beforeCall(ctx, chat, r.userId, direct);
     if (chat.kind === "channel" || chat.kind === "community" || chat.kind === "business") throw fail(400, "Calls are for chats with people and groups", "NO_CALLS");
@@ -71,9 +73,11 @@ export const handlers: Handlers = {
     if (chat.kind === "direct") {
       const other = everyone[0]; if (!other) throw fail(400, "Nobody to call", "ALONE");
       const b = await blocked(ctx, r.userId, other); if (b.iBlocked || b.blockedMe) throw fail(403, "You cannot call this person", "BLOCKED");
+      if ((await presenceOf(ctx, other))?.callsFrom === "contacts" && !(await saved(ctx, other, r.userId)) && (await ctx.db.query("ttChatContacts").withIndex("by_userId_and_number", (q) => q.eq("userId", other)).first())) throw fail(400, "This person takes calls from their contacts only. Send a message.", "CONTACTS_ONLY");
       await beforeCall(ctx, chat, r.userId, direct);
     }
-    const id = await ctx.db.insert("ttChatCalls", { chatId: chat._id, byId: r.userId, kind, status: "ringing", startedAt: t, inCall: [r.userId], invited: everyone.slice(0, 256), declined: [], linkCode: randomCode(10), lastPing: t });
+    const own = from && (await numbersOf(ctx, r.user)).includes(from) ? from : undefined;
+    const id = await ctx.db.insert("ttChatCalls", { chatId: chat._id, byId: r.userId, kind, from: own, status: "ringing", startedAt: t, inCall: [r.userId], invited: everyone.slice(0, 256), declined: [], linkCode: randomCode(10), lastPing: t });
     await ctx.db.insert("ttChatCallSeen", { callId: id, userId: r.userId, at: t, cam: kind === "video", mic: true });
     await send(ctx, chat, r.userId, { kind: "call", body: undefined, data: { call_id: id, kind, status: "ringing" } });
     for (const u of everyone.slice(0, 256)) await ctx.db.insert("ttPushQueue", { userId: u, title: `Incoming ${kind} call`, body: `${nameOf(r.user)}${chat.kind === "group" ? ` · ${chat.name}` : ""}`, link: `/chat/call/${id}`, tag: `call:${id}` });
@@ -155,19 +159,26 @@ export const handlers: Handlers = {
     else await ctx.db.patch("ttChatCalls", call._id, { inCall: rest });
     return { ok: true };
   }),
+  /** Every call in one list: Jamii voice and video, and calls to normal phones; which of my lines it was on. */
   "GET /chat/calls": read("user", async (ctx, r) => {
-    const who = peopleCache(ctx), out = [];
+    const who = peopleCache(ctx), out = [], names = new Map<string, string>(), line = async (n?: string) => { if (!n) return null; if (!names.has(n)) names.set(n, (await lineOf(ctx, n))?.name ?? showNumber(n)); return { key: n, name: names.get(n)! }; };
     for (const x of await ctx.db.query("ttChatMembers").withIndex("by_userId_and_lastAt", (q) => q.eq("userId", r.userId)).order("desc").take(80)) {
       if (x.left) continue; const chat = await ctx.db.get("ttChats", x.chatId); if (!chat || chat.kind === "channel") continue;
       for (const c of await ctx.db.query("ttChatCalls").withIndex("by_chatId_and_startedAt", (q) => q.eq("chatId", chat._id)).order("desc").take(10)) {
         if (c.startedAt < x.joinedAt - 1000) continue;
-        const other = chat.kind === "direct" ? ((chat.key ?? "").split("|").find((k) => k !== r.userId) as Uid) : null, p = other ? await who(other) : null;
-        out.push({ id: c._id, chat_id: chat._id, kind: c.kind, out: c.byId === r.userId, missed: c.byId !== r.userId && (c.status === "missed" || (!c.answeredAt && c.status !== "live")), status: c.status, at: c.startedAt, seconds: c.answeredAt && c.endedAt ? Math.round((c.endedAt - c.answeredAt) / 1000) : 0, name: p?.name ?? chat.name ?? "Group", photo: p?.photo ?? chat.photoUrl ?? null, user_id: other, group: chat.kind !== "direct" });
+        const other = chat.kind === "direct" ? ((chat.key ?? "").split("|").find((k) => k !== r.userId) as Uid) : null, p = other ? await who(other) : null, mine = c.byId === r.userId;
+        const book = other ? await ctx.db.query("ttChatContacts").withIndex("by_userId_and_otherId", (q) => q.eq("userId", r.userId).eq("otherId", other)).first() : null;
+        out.push({ id: c._id as string, way: "jamii", chat_id: chat._id as string | null, number: null as string | null, kind: c.kind, out: mine, missed: isMissed(c, r.userId), status: c.status, at: c.startedAt, seconds: c.answeredAt && c.endedAt ? Math.round((c.endedAt - c.answeredAt) / 1000) : 0, name: book?.name ?? p?.name ?? chat.name ?? "Group", photo: p?.photo ?? chat.photoUrl ?? null, user_id: other as string | null, contact_id: (book?._id ?? null) as string | null, group: chat.kind !== "direct", line: await line(mine ? c.from : chat.lineOwner === r.userId ? chat.lineNumber : undefined), practice: false });
       }
       if (out.length >= 150) break;
     }
+    for (const c of await ctx.db.query("ttPhoneCalls").withIndex("by_userId_and_startedAt", (q) => q.eq("userId", r.userId)).order("desc").take(60)) {
+      const book = await ctx.db.query("ttChatContacts").withIndex("by_userId_and_number", (q) => q.eq("userId", r.userId).eq("number", c.number)).unique();
+      out.push({ id: c._id, way: "cell", chat_id: null, number: showNumber(c.number), kind: "voice", out: true, missed: false, status: c.status, at: c.startedAt, seconds: c.seconds, name: book?.name ?? showNumber(c.number), photo: null, user_id: book?.otherId ?? null, contact_id: book?._id ?? null, group: false, line: await line(c.from), practice: !!c.practice });
+    }
     return { items: out.sort((a, b) => b.at - a.at).slice(0, 100) };
   }),
+  "POST /chat/calls/seen": write("user", async (ctx, r) => { const p = await presenceOf(ctx, r.userId), t = now(); if (p) await ctx.db.patch("ttChatPresence", p._id, { callsSeenAt: t }); else await ctx.db.insert("ttChatPresence", { userId: r.userId, onlineAt: t, callsSeenAt: t }); return { ok: true };   }),
 };
 
 export const get = internalQuery({ args: askArgs, returns: v.string(), handler: (ctx, a) => runRead(handlers, ctx, a) });

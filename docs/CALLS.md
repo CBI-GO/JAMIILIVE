@@ -4,7 +4,7 @@ Looked into on 31 December 2026. Nothing is built yet. Prices come from search r
 
 ## What is built
 - **Linked numbers.** A person's Jamii number, and up to 5 more SIM numbers proved with a WhatsApp code. One number rings one account. Anybody in Ji Chat who dials it calls free over the internet. Calls from normal phones still ring the SIM card.
-- **Dial pad** (`/chat/dial`): somebody on Jamii is a free Ji Chat call; any other phone is paid by the second from the Jamii Wallet. The caller first allows a daily limit with the PIN. Money for the longest call is put aside, and what was not used goes straight back.
+- **Dial pad** (`/chat/calls?tab=keypad`; `/chat/dial` still opens it): somebody on Jamii is a free Ji Chat call; any other phone is paid by the second from the Jamii Wallet. The caller first allows a daily limit with the PIN. Money for the longest call is put aside, and what was not used goes straight back.
 - **Free Jamii number** (`/chat/number`): a person types any SIM number of theirs, proves it with a WhatsApp code (the number they signed up with needs none), and chooses a free number from our own series that looks like it: 0712 345 678 becomes 0910 345 678. One for each account. It works in Ji Chat at once. A number that was given back rests 90 days. People can change it 3 times in 90 days.
 - **The series is not ours yet.** The first digits (0910 to begin with) are only a choice on `/admin/calls`. The Communications Authority gives ranges to licensed companies, so the partner must confirm the range in writing before the numbers can ring on normal phones. If it is another range, change it there: everybody keeps the last 6 digits.
 - **Call credit:** money put aside from the wallet with the PIN. What is left can go back to the wallet at any time.
@@ -99,3 +99,10 @@ Criminals use such services to call expensive numbers that pay them. From day on
 4. Other countries.
 5. Android and iPhone apps that ring.
 6. Our own gateway, when the calls are many enough to pay for it.
+
+## The calling page and Status
+
+- `/chat/calls`: Recent (missed, video, cellular), Contacts, Keypad, Voicemail. The green button in Ji Chat opens it. With more than one number, the line to call from is chosen on top and remembered on that phone.
+- Contacts are private (`ttChatContacts`, `convex/jamii/chat/contacts.ts`). They come from the phone's own chooser where the browser has one, from a `.vcf` file, or typed. No browser hands over the whole list by itself.
+- SMS, WhatsApp and a normal call open the phone's own apps. Missed calls of the SIM card cannot be seen by a website.
+- `/chat/status` (`convex/jamii/social/stories.ts`): mine, contacts (only when both saved each other), people followed, businesses and stations followed, then what CBI suggests. One advert after every five (place `status`). `ttChatPresence.statusTo` says who sees a person's own.

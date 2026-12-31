@@ -184,7 +184,7 @@ export function IncomingCall() {
   return createPortal(
     <div className="tc-ringing" role="alertdialog" aria-label={`Incoming ${c.kind} call from ${c.by?.name}`}>
       <Avatar p={c.group ? { name: c.chat, photo: c.photo } : c.by} size={56} ring />
-      <span className="grow"><b>{nice(c.group ? c.chat : c.by?.name)}</b><small>{c.group ? `${nice(c.by?.name).split(' ')[0]} · ` : ''}Ji Chat {c.kind} call…</small></span>
+      <span className="grow"><b>{nice(c.group ? c.chat : c.by?.name)}</b><small>{c.group ? `${nice(c.by?.name).split(' ')[0]} · ` : ''}Ji Chat {c.kind} call{c.to_line ? ` · to ${c.to_line}` : ''}…</small></span>
       <button type="button" className="tc-ring-btn no" onClick={decline} aria-label="Decline"><Icon name="phoneOff" /></button>
       {c.kind === 'video' && <button type="button" className="tc-ring-btn yes" onClick={() => answer('video')} aria-label="Answer with video"><Icon name="video" /></button>}
       <button type="button" className="tc-ring-btn yes" onClick={() => answer('voice')} aria-label="Answer"><Icon name="call" /></button>

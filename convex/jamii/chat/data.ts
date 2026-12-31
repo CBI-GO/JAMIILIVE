@@ -68,6 +68,8 @@ export async function blocked(ctx: QueryCtx, a: Uid, b: Uid) {
   return { iBlocked: !!x, blockedMe: !!y };
 }
 export const presenceOf = (ctx: QueryCtx, userId: Uid) => ctx.db.query("ttChatPresence").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+/** Somebody called me and I did not answer. */
+export const isMissed = (c: Doc<"ttChatCalls">, me: Uid) => c.byId !== me && !c.declined.includes(me) && (c.status === "missed" || (c.status === "ended" && !c.answeredAt));
 /** People I have a one-to-one chat with count as my contacts (for "last seen: my contacts"). */
 async function isContact(ctx: QueryCtx, a: Uid, b: Uid) { return !!(await ctx.db.query("ttChats").withIndex("by_key", (q) => q.eq("key", pairKey(a, b))).first()); }
 
@@ -398,20 +400,22 @@ export const handlers: Handlers = {
     if (p) await ctx.db.patch("ttChatPresence", p._id, { onlineAt: t, ...((p.typingAt ?? 0) < t - TYPING_MS ? { typingIn: undefined, recording: undefined } : {}) });
     else await ctx.db.insert("ttChatPresence", { userId: r.userId, onlineAt: t });
     const mine = await ctx.db.query("ttChatMembers").withIndex("by_userId_and_lastAt", (q) => q.eq("userId", r.userId)).order("desc").take(60);
-    const changed = [], calls = [];
+    const changed = [], calls = [], quiet: number[] = []; // quiet: calls nobody took
     for (const x of mine) {
       if (x.left) continue;
       if (x.gotAt < x.lastAt) await ctx.db.patch("ttChatMembers", x._id, { gotAt: t });
       const c = await ctx.db.get("ttChats", x.chatId); if (!c || c.status !== "active") continue;
       if (x.lastAt > since && x.role !== "follower" && c.kind !== "community") changed.push(await inboxRow(ctx, c, x, r.userId, who));
       const call = await ctx.db.query("ttChatCalls").withIndex("by_chatId_and_startedAt", (q) => q.eq("chatId", c._id)).order("desc").first();
+      if (call && call.byId !== r.userId && c.kind === "direct" && isMissed(call, r.userId)) quiet.push(call.startedAt);
       if (call && ["ringing", "live"].includes(call.status) && call.lastPing > t - 40_000 && call.byId !== r.userId && !call.inCall.includes(r.userId) && !call.declined.includes(r.userId) && (call.status === "ringing" || c.kind !== "direct") && call.startedAt > t - 60_000) {
         const t2 = await title(ctx, c, r.userId, who), by = await who(call.byId);
-        calls.push({ id: call._id, chat_id: c._id, kind: call.kind, by, chat: t2.name, photo: c.kind === "direct" ? by.photo : t2.photo, group: c.kind !== "direct", started_at: call.startedAt });
+        calls.push({ id: call._id, chat_id: c._id, kind: call.kind, by, chat: t2.name, photo: c.kind === "direct" ? by.photo : t2.photo, group: c.kind !== "direct", started_at: call.startedAt, from: call.from ? showNumber(call.from) : null, to_line: (await lineTag(ctx, c, r.userId)) });
       }
     }
+    const missed = quiet.filter((at) => at > (p?.callsSeenAt ?? 0)).length;
     const unread = mine.filter((x) => !x.left && !x.archived && x.role !== "follower" && (x.unread > 0 || x.markedUnread) && (x.muteUntil ?? 0) < t).length;
-    return { now: t, changed, calls, unread };
+    return { now: t, changed, calls, unread, missed };
   }),
 
   "POST /chat/contacts": read("user", async (ctx, r) => {

@@ -7,6 +7,8 @@ import { askWhy } from './Why.jsx';
 import '../pages/services/services.css';
 
 const seen = new Set(), hit = (run, what) => run && api(`/adverts/hit/${run}`, { method: 'POST', body: { what } }).catch(() => { });
+/** For adverts drawn somewhere else (in a status): counted once, like the cards. */
+export const adSeen = (run) => { if (!seen.has(run)) { seen.add(run); hit(run, 'seen'); } }, adTap = (run) => hit(run, 'tap');
 export function AdCard({ a, where }) {
   const ref = useRef(null), [gone, setGone] = useState('');
   useEffect(() => {

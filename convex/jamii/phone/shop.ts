@@ -18,6 +18,7 @@ import { saveMoney } from "../core/money";
 import { isSimulated } from "../core/olefi";
 import { nameOf } from "../social/core";
 import { endingsFor, FIRST_PACKS, FIRST_SHOP, fullNumber, showNumber, tailOf } from "./rules";
+import { claim } from "../chat/contacts";
 
 type Uid = Id<"ttUsers">;
 const DAY = 86400_000, REST_DAYS = 90, CHANGES = 3;
@@ -110,6 +111,7 @@ export const shopHandlers: Handlers = {
     }
     const old = await ctx.db.query("ttPhoneNumbers").withIndex("by_tail", (q) => q.eq("tail", b.tail)).unique(), row = { tail: b.tail, userId: r.userId, sim: sim.number, restUntil: undefined };
     if (old) await ctx.db.patch("ttPhoneNumbers", old._id, row); else await ctx.db.insert("ttPhoneNumbers", row);
+    await claim(ctx, number, r.userId); if (mine) await claim(ctx, fullNumber(series, mine.tail), undefined);
     return created({ show: showNumber(number) });
   }),
   "POST /phone/want": write("user", async (ctx, r) => { const { on } = r.body(z.object({ on: z.boolean() })); await savePrefs(ctx, r.userId, { want: on || undefined }); return { want: on }; }),

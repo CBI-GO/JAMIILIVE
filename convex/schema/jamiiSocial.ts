@@ -60,7 +60,7 @@ export const jamiiSocialTables = {
     .index("by_userId", ["userId"]),
   ttSocialVotes: defineTable({ postId: v.id("ttSocialPosts"), userId: U, choice: N }).index("by_postId_and_userId", ["postId", "userId"]),
   ttSocialSaves: defineTable({ userId: U, target: S }).index("by_userId_and_target", ["userId", "target"]), // post: or v:
-  ttSocialStories: defineTable({ userId: U, shopId: O(v.id("ttMarketShops")), kind: S, url: O(S), words: O(S), colour: O(S), endsAt: N, views: N, isDemo: O(B) }) // photo | video | words; gone after 24 hours
+  ttSocialStories: defineTable({ userId: U, shopId: O(v.id("ttMarketShops")), merchantId: O(v.id("ttMerchants")), channelId: O(v.id("ttSocialChannels")), kind: S, url: O(S), words: O(S), colour: O(S), endsAt: N, views: N, isDemo: O(B) }) // photo | video | words; gone after 24 hours
     .index("by_endsAt", ["endsAt"])
     .index("by_userId", ["userId"]),
   ttSocialStoryViews: defineTable({ storyId: v.id("ttSocialStories"), userId: U, heart: B }).index("by_storyId_and_userId", ["storyId", "userId"]),

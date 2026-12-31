@@ -5,11 +5,12 @@ import { AppHead, AppHome } from './appmode.jsx';
 import { InstallFromLink } from './components/AppCentre.jsx';
 import JamiiChatHome, { ChatInfo, ChatSettings, ChatWith, CommunityPage, JoinChat, NewThing, Starred } from './pages/jamiichat/Home.jsx';
 import ChatMail, { MailAdmin, MailCompose, MailRead, MailSettings } from './pages/jamiichat/Mail.jsx';
-import Dial, { CallsAdmin, PhoneCall } from './pages/jamiichat/Phone.jsx';
+import { CallsAdmin, PhoneCall } from './pages/jamiichat/Phone.jsx';
 import ChatRoomNew from './pages/jamiichat/Room.jsx';
 import CallScreen, { IncomingCall, MeetLink } from './pages/jamiichat/Call.jsx';
 import { BizChatSettings, BizInbox } from './pages/jamiichat/Biz.jsx';
 import QuickAI from './pages/ai/QuickAI.jsx';
+import Calls, { DialLink } from './pages/jamiichat/Calls.jsx';
 import ChatFab from './pages/jamiichat/ChatFab.jsx';
 import UploadBar from './components/UploadBar.jsx';
 import JamiiStore, { JamiiStoreApp } from './pages/JamiiStore.jsx';
@@ -475,14 +476,14 @@ export default function App() {
             {/* Ji Chat: messages, groups, communities, channels, calls and meetings */}
             <Route path="/chat" element={<Private><JamiiChatHome /></Private>} />
             <Route path="/chat/status" element={<Private><JamiiChatHome tab="status" /></Private>} />
-            <Route path="/chat/calls" element={<Private><JamiiChatHome tab="calls" /></Private>} />
+            <Route path="/chat/calls" element={<Private><Calls /></Private>} />
             <Route path="/chat/channels" element={<Private><JamiiChatHome tab="channels" /></Private>} />
             <Route path="/chat/communities" element={<Private><JamiiChatHome tab="communities" /></Private>} />
             <Route path="/chat/mail" element={<Private><ChatMail /></Private>} />
             <Route path="/chat/mail/write" element={<Private><MailCompose /></Private>} />
             <Route path="/chat/mail/settings" element={<Private><MailSettings /></Private>} />
             <Route path="/chat/mail/m/:id" element={<Private><MailRead /></Private>} />
-            <Route path="/chat/dial" element={<Private><Dial /></Private>} />
+            <Route path="/chat/dial" element={<Private><DialLink /></Private>} />
             <Route path="/chat/phone/:id" element={<Private><PhoneCall /></Private>} />
             <Route path="/admin/calls" element={<Private role="admin"><CallsAdmin /></Private>} />
             <Route path="/admin/mail" element={<Private role="admin"><MailAdmin /></Private>} />

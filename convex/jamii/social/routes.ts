@@ -6,6 +6,7 @@ import type { Id } from "../../_generated/dataModel";
 import type { Handler, Routes } from "../kit";
 import { optionalUser, requireUser } from "../kit";
 import { routesFrom } from "../core/area";
+import * as stories from "./stories";
 import * as data from "./data";
 import * as feed from "./feed";
 import * as front from "./feedManager";
@@ -51,6 +52,7 @@ export const routes: Routes = {
   ...routesFrom(sounds.handlers, N.sounds.get, N.sounds.post),
   ...routesFrom(leaders.handlers, N.leaders.get, N.leaders.post),
   ...routesFrom(media.handlers, N.media.get, N.media.post),
+  ...routesFrom(stories.handlers, N.stories.get, N.stories.post),
   "GET /search/web": web,
   "GET /live/channels/:id": withRadio(page),
   "GET /live/stations/:id": withRadio(station),

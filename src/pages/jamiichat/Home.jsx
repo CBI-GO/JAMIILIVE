@@ -1,5 +1,5 @@
 /**
- * Ji Chat home (/chat): Chats · Status · Calls · Channels · Communities, and the screens around them:
+ * Ji Chat home (/chat): Chats · Status · Mail · Channels · Communities (calls: Calls.jsx, the green button), and the screens around them:
  * new chat / group / community / channel / meeting, chat info (members, admins, invite link, media, mute, disappearing,
  * block, report, export), starred messages, settings and privacy, joining by link.
  */
@@ -11,11 +11,13 @@ import Icon from '../../components/Icon.jsx';
 import { Sheet } from '../../components/Engage.jsx';
 import { Page } from '../../components/ui.jsx';
 import { download } from '../plus/kit.jsx';
-import { Stories } from '../SocialHome.jsx';
+import { StoryView } from '../SocialHome.jsx';
+import { openAI } from '../ai/lib.jsx';
 import { startCall } from './Numbers.jsx';
-import { Avatar, Ticks, chatPrefs, dayLabel, dur, nice, setUnread, useFastPulse, usePulse, when } from './lib.jsx';
+import Status from './Status.jsx';
+import { Avatar, Ticks, chatPrefs, dayLabel, dur, nice, setUnread, useFastPulse, useMoving, usePulse, when } from './lib.jsx';
 
-const TABS = [['chats', 'Chats', 'message'], ['mail', 'Mail', 'mail'], ['status', 'Status', 'status'], ['calls', 'Calls', 'call'], ['channels', 'Channels', 'channel'], ['communities', 'Communities', 'community']];
+const TABS = [['chats', 'Chats', 'message'], ['status', 'Status', 'status'], ['mail', 'Mail', 'mail'], ['channels', 'Channels', 'channel'], ['communities', 'Community', 'community']];
 const lastLine = (c) => {
   if (c.typing?.length) return <i className="typing">{c.kind === 'direct' ? '' : `${c.typing[0].name} `}{c.typing.some((x) => x.recording) ? 'recording audio…' : 'typing…'}</i>;
   const icon = { image: 'image', video: 'video', voice: 'mic', audio: 'headphones', file: 'doc', location: 'mapPin', contact: 'contact', poll: 'poll', money: 'wallet', call: 'call' }[c.last_kind];
@@ -26,55 +28,65 @@ import './phone.css';
 export default function JamiiChatHome({ tab = 'chats' }) {
   const nav = useNavigate();
   const [newOpen, setNewOpen] = useState(false), [q, setQ] = useState(''), [searching, setSearching] = useState(false);
-  useFastPulse();
-  const fab = { chats: ['message', () => setNewOpen(true)], calls: ['video', () => nav('/chat/new?meeting=1')], channels: ['plus', () => nav('/chat/new?channel=1')], communities: ['plus', () => nav('/chat/new?community=1')], status: null }[tab];
+  useFastPulse(); const pulse = usePulse(), moving = useMoving();
+  const fab = { chats: ['message', () => setNewOpen(true)], channels: ['plus', () => nav('/chat/new?channel=1')], communities: ['plus', () => nav('/chat/new?community=1')], status: null }[tab];
   return (
-    <Page title="Ji Chat" subtitle="Messages · calls · groups" action={<div className="tc-top-acts">
+    <Page title="Ji Chat" subtitle="Messages, status and calls" action={<div className="tc-top-acts">
       <button type="button" className="icon-btn" onClick={() => setSearching(!searching)} aria-label="Search"><Icon name="search" size={20} /></button>
+      <button type="button" className="icon-btn" onClick={() => openAI()} aria-label="Quick AI"><Icon name="sparkle" size={20} /></button>
       <Link to="/chat/settings" className="icon-btn" aria-label="Ji Chat settings"><Icon name="settings" size={20} /></Link>
     </div>} icons={false}>
-      <nav className="tc-tabs" aria-label="Ji Chat">{TABS.map(([k, l, ic]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => nav(k === 'chats' ? '/chat' : `/chat/${k}`, { replace: true })}><Icon name={ic} size={18} /><span>{l}</span></button>)}</nav>
-      {searching && <input className="tc-search big" autoFocus placeholder="Search chats and messages" value={q} onChange={(e) => setQ(e.target.value)} />}
+      <nav className="tc-tabs even" aria-label="Ji Chat">{TABS.map(([k, l, ic]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => nav(k === 'chats' ? '/chat' : `/chat/${k}`, { replace: true })}><Icon name={ic} size={20} /><span>{l}</span>{k === 'chats' && pulse.unread > 0 && <i>{pulse.unread > 99 ? '99+' : pulse.unread}</i>}</button>)}</nav>
+      {searching && <input className="tc-search big" autoFocus placeholder="Search chats, contacts, calls and messages" value={q} onChange={(e) => setQ(e.target.value)} />}
       {tab === 'chats' && <Chats q={q} />}
-      {tab === 'status' && <section className="tc-status"><Stories /><p className="small muted">Status updates go away after 24 hours. They are the same as your Onea stories: people who follow you or chat with you see them.</p></section>}
-      {tab === 'calls' && <Calls />}
+      {tab === 'status' && <Status q={q} />}
       {tab === 'channels' && <Channels q={q} />}
       {tab === 'communities' && <Communities />}
-      {fab && <button type="button" className="tc-fab" onClick={fab[1]} aria-label="New"><Icon name={fab[0]} size={24} /></button>}
+      <Link to="/chat/calls" className={`tc-fab call ${moving ? 'away' : ''}`} aria-label={`Calls${pulse.missed ? `, ${pulse.missed} missed` : ''}`}><Icon name="call" size={26} />{pulse.missed > 0 && <i>{pulse.missed}</i>}</Link>
+      {fab && <button type="button" className={`tc-fab ${moving ? 'away' : ''}`} onClick={fab[1]} aria-label="New"><Icon name={fab[0]} size={24} /></button>}
       {newOpen && <NewSheet onClose={() => setNewOpen(false)} />}
     </Page>
   );
 }
 
 function Chats({ q }) {
-  const nav = useNavigate(), pulse = usePulse(), [d, setD] = useState(null), [filter, setFilter] = useState('all'), [archived, setArchived] = useState(false), [hits, setHits] = useState(null), [menu, setMenu] = useState(null), [err, setErr] = useState(''), [line, setLine] = useState(''), [lines, setLines] = useState([]);
+  const nav = useNavigate(), pulse = usePulse(), [d, setD] = useState(null), [filter, setFilter] = useState('all'), [archived, setArchived] = useState(false), [hits, setHits] = useState(null), [menu, setMenu] = useState(null), [err, setErr] = useState(''), [rings, setRings] = useState([]), [view, setView] = useState(-1), [more, setMore] = useState(null), [line, setLine] = useState(''), [lines, setLines] = useState([]);
   useEffect(() => { api('/voice/me').then((r) => setLines(r.lines.map((l) => ({ k: l.primary ? 'main' : l.key, main: l.primary, name: l.name })))).catch(() => { }); }, []);
+  useEffect(() => { api('/social/status').then((r) => setRings([...r.contacts, ...r.people, ...r.businesses].filter((g) => g.items.some((i) => !i.seen)))).catch(() => { }); }, []);
+  const looking = q.trim().length > 1;
+  useEffect(() => { if (looking && !more) Promise.all([api('/contacts'), api('/chat/calls')]).then(([c, l]) => setMore({ people: c.items, calls: l.items })).catch(() => setMore({ people: [], calls: [] })); }, [looking]); // eslint-disable-line react-hooks/exhaustive-deps
+  const w = q.trim().toLowerCase(), found = looking && more ? { people: more.people.filter((c) => c.name.toLowerCase().includes(w) || c.numbers.some((n) => n.show.replace(/ /g, '').includes(w.replace(/ /g, '')))).slice(0, 8), calls: more.calls.filter((c) => c.name.toLowerCase().includes(w)).slice(0, 5) } : null;
   const load = () => api(`/chat/inbox?archived=${archived ? 1 : 0}${line ? `&line=${line}` : ''}${filter !== 'all' ? `&folder=${filter}` : ''}`).then((r) => { setD(r); setUnread(r.unread_chats); }).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [archived, filter, line]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pulse.changed.length) load(); }, [pulse.ver]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (q.trim().length < 2) { setHits(null); return undefined; } const t = setTimeout(() => api(`/chat/search?q=${encodeURIComponent(q.trim())}`).then((r) => setHits(r.items)).catch(() => setHits([])), 300); return () => clearTimeout(t); }, [q]);
   const items = useMemo(() => (d?.items || []).filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase())), [d, q]);
   const prefs = async (c, body) => { setMenu(null); try { await api(`/chat/${c.id}/prefs`, { method: 'POST', body }); load(); } catch (e) { alert(e.message); } };
+  const ringOf = (c) => rings.findIndex((g) => (c.other && g.key === `u:${c.other}`) || (c.kind === 'business' && g.who.name === c.name && !g.key.startsWith('u:')));
   if (err) return <p className="bad-text">{err}</p>;
   return <>
-    <div className="chips scroll tc-filters">{[['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ...(d?.folders || []).map((f) => [f, f])].map(([k, l]) => <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setArchived(false); }}>{l}{k === 'unread' && d?.unread_chats ? ` ${d.unread_chats}` : ''}</button>)}</div>
-    {lines.length > 1 && <div className="chips scroll tc-filters" aria-label="Which number">{[{ k: '', name: 'All numbers' }, ...lines].map((l) => <button key={l.k} type="button" className={`chip ${line === l.k ? 'on' : ''}`} onClick={() => setLine(l.k)}>{l.name}</button>)}</div>}
-    {!archived && d?.archived > 0 && <button type="button" className="tc-arch" onClick={() => setArchived(true)}><Icon name="archive" size={20} /><span className="grow">Archived</span><small>{d.archived}</small></button>}
+    <div className="chips scroll tc-filters">{[['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ...(d?.folders || []).map((f) => [f, f])].map(([k, l]) => <button key={k} type="button" className={`chip ${filter === k && !line && !archived ? 'on' : ''}`} onClick={() => { setFilter(k); setLine(''); setArchived(false); }}>{l}{k === 'unread' && d?.unread_chats ? ` ${d.unread_chats}` : ''}</button>)}
+      {lines.length > 1 && lines.map((l) => <button key={l.k} type="button" className={`chip ${line === l.k ? 'on' : ''}`} onClick={() => { setFilter('all'); setArchived(false); setLine(l.k); }}><Icon name="phone" size={14} /> {l.name}</button>)}
+      {d?.archived > 0 && !archived && <button type="button" className="chip" onClick={() => { setFilter('all'); setLine(''); setArchived(true); }}><Icon name="archive" size={14} /> Archived {d.archived}</button>}</div>
     {archived && <button type="button" className="tc-arch" onClick={() => setArchived(false)}><Icon name="back" size={20} /><span className="grow">Back to chats</span></button>}
     {!d && <div className="tc-skel-list">{[1, 2, 3, 4, 5, 6].map((i) => <div key={i} />)}</div>}
     {d && !items.length && !hits && <div className="tc-empty"><Icon name="message" size={40} /><b>{archived ? 'No archived chats' : filter !== 'all' ? 'Nothing here' : 'Start chatting'}</b><span className="small muted">Message anyone with a Jamii account by their number, a group, or a business.</span><button type="button" className="btn btn-primary" onClick={() => nav('/chat/new')}>New chat</button></div>}
     <div className="tc-inbox">{items.map((c) => (
       <div key={c.id} className="tc-item" onContextMenu={(e) => { e.preventDefault(); setMenu(c); }}>
+        {ringOf(c) >= 0 && <button type="button" className="su-ring new" onClick={() => setView(ringOf(c))} aria-label={`Status of ${c.name}`}><Avatar p={{ id: c.other || c.id, name: c.name, photo: c.photo }} size={44} /></button>}
         <Link to={`/chat/${c.id}`} className="tc-item-main">
-          <Avatar p={{ id: c.other || c.id, name: c.name, photo: c.photo }} size={50} icon={c.kind === 'group' ? 'users' : undefined} />
+          {ringOf(c) < 0 && <Avatar p={{ id: c.other || c.id, name: c.name, photo: c.photo }} size={50} icon={c.kind === 'group' ? 'users' : undefined} />}
           <span className="tc-item-text"><span className="tc-item-top"><b>{nice(c.name)}</b><small className={c.unread || c.marked_unread ? 'new' : ''}>{when(c.last_at)}</small></span>
             <span className="tc-item-bot"><span className="tc-item-last">{c.last_by === 'You' && c.kind === 'direct' && <Ticks t="got" />}{lastLine(c)}</span>{c.line && <span className="tc-label">{c.line}</span>}
               {c.muted && <Icon name="volume" size={14} className="muted" />}{c.pinned && <Icon name="pinOn" size={14} className="muted" />}{(c.unread > 0 || c.marked_unread) && <span className={`tc-badge ${c.muted ? 'muted' : ''}`}>{c.unread || ''}</span>}</span></span>
         </Link>
         <button type="button" className="tc-item-more" onClick={() => setMenu(c)} aria-label={`Options for ${c.name}`}><Icon name="dots" size={18} /></button>
       </div>))}</div>
+    {found?.people.length > 0 && <><h4 className="tc-h">Contacts</h4><div className="tc-inbox">{found.people.map((c) => <Link key={c.id} to={c.user ? `/chat/with/${c.user.id}` : '/chat/calls?tab=contacts'} className="tc-item-main hit"><Avatar p={{ id: c.user?.id || c.id, name: c.name, photo: c.user?.photo }} size={40} /><span className="tc-item-text"><b>{nice(c.name)}</b><span className="tc-item-last">{c.numbers[0]?.show || 'Ji Chat'}{c.user ? ' · on Jamii' : ''}</span></span></Link>)}</div></>}
+    {found?.calls.length > 0 && <><h4 className="tc-h">Calls</h4><div className="tc-inbox">{found.calls.map((c) => <Link key={c.id} to="/chat/calls" className="tc-item-main hit"><span className="tc-round"><Icon name={c.kind === 'video' ? 'video' : 'call'} size={18} /></span><span className="tc-item-text"><b className={c.missed ? 'bad-text' : ''}>{nice(c.name)}</b><span className="tc-item-last">{c.missed ? 'Missed' : c.out ? 'Outgoing' : 'Incoming'} · {when(c.at)}</span></span></Link>)}</div></>}
     {hits && <><h4 className="tc-h">Messages</h4><div className="tc-inbox">{hits.length ? hits.map((h) => <Link key={h.id} to={`/chat/${h.chat_id}`} className="tc-item-main hit"><Avatar p={{ name: h.chat, photo: h.photo }} size={40} /><span className="tc-item-text"><span className="tc-item-top"><b>{nice(h.chat)}</b><small>{when(h.at)}</small></span><span className="tc-item-last"><b>{h.from}: </b>{h.body}</span></span></Link>) : <p className="small muted">No messages found</p>}</div></>}
     <p className="tc-foot small muted"><Icon name="lockSmall" size={12} /> Your chats are private to the people in them. <Link to="/chat/starred" className="link">Starred messages</Link></p>
+    {view >= 0 && rings[view] && <StoryView list={rings} start={view} onClose={() => { setView(-1); setRings(rings.filter((g) => g.items.some((i) => !i.seen))); }} onChanged={() => { }} />}
     {menu && <Sheet title={nice(menu.name)} onClose={() => setMenu(null)}><div className="tc-sheet-acts">
       <button type="button" onClick={() => prefs(menu, { pinned: !menu.pinned })}><Icon name="pinOn" />{menu.pinned ? 'Unpin chat' : 'Pin chat'}</button>
       <button type="button" onClick={() => prefs(menu, { archived: !menu.archived })}><Icon name="archive" />{menu.archived ? 'Unarchive' : 'Archive'}</button>
@@ -91,9 +103,6 @@ function NewSheet({ onClose }) {
   useEffect(() => { const t = setTimeout(() => api(`/chat/people?q=${encodeURIComponent(q)}`).then((r) => { setList(r.items); setErr(''); }).catch((e) => setErr(e.message)), 250); return () => clearTimeout(t); }, [q]);
   const open = async (body) => { setBusy(true); setErr(''); try { const r = await api('/chat/direct', { method: 'POST', body }); onClose(); nav(`/chat/${r.id}`); } catch (e) { setErr(e.message); } setBusy(false); };
   const phone = /^[+\d\s-]{9,}$/.test(q.trim());
-  const syncContacts = async () => {
-    try { const picked = await navigator.contacts.select(['name', 'tel'], { multiple: true }); const phones = picked.flatMap((c) => c.tel || []).slice(0, 500); const r = await api('/chat/contacts', { method: 'POST', body: { phones } }); setList(r.items); if (!r.items.length) setErr('None of those people are on Jamii yet. Invite them!'); } catch { /* cancelled */ }
-  };
   return <Sheet title="New chat" onClose={onClose}>
     <input className="tc-search" autoFocus placeholder="Name, @username or phone number" value={q} onChange={(e) => setQ(e.target.value)} />
     <div className="tc-sheet-acts">
@@ -103,7 +112,7 @@ function NewSheet({ onClose }) {
       <button type="button" onClick={() => { onClose(); nav('/chat/new?meeting=1'); }}><span className="tc-round"><Icon name="video" /></span>New meeting (video call link)</button>
       <button type="button" onClick={() => { onClose(); nav('/chat/new?list=1'); }}><span className="tc-round"><Icon name="megaphone" /></span>New broadcast list</button>
       <button type="button" onClick={() => open({ userId: user.id })}><span className="tc-round"><Icon name="user" /></span>Message yourself (notes, links, files)</button>
-      {'contacts' in navigator && <button type="button" onClick={syncContacts}><span className="tc-round"><Icon name="contact" /></span>Find my phone contacts on Jamii</button>}
+      <button type="button" onClick={() => { onClose(); nav('/chat/calls?tab=contacts'); }}><span className="tc-round"><Icon name="contact" /></span>My contacts</button>
     </div>
     {phone && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => open({ phone: q.trim() })}>Chat with {q.trim()}</button>}
     {err && <p className="small bad-text">{err} {err.includes('Invite') && navigator.share && <button type="button" className="link" onClick={() => navigator.share({ text: `Chat with me on Ji Chat: ${location.origin}/chat` })}>Invite</button>}</p>}
@@ -153,23 +162,6 @@ export function NewThing() {
       <button type="button" className="btn btn-primary btn-lg" disabled={!ready || busy} onClick={make}>{busy ? 'Creating…' : kind === 'meeting' ? 'Start meeting' : 'Create'}</button>
     </Page>
   );
-}
-
-function Calls() {
-  const [d, setD] = useState(null), [shop, setShop] = useState(null), nav = useNavigate(), num = shop?.number;
-  useEffect(() => { api('/phone/shop').then(setShop).catch(() => { }); }, []);
-  useEffect(() => { api('/chat/calls').then(setD).catch(() => setD({ items: [] })); }, []);
-  const again = async (c, kind) => { try { await startCall(c.chat_id, kind, nav); } catch (e) { alert(e.message); } };
-  return <>
-    <Link to="/chat/number" className="nb-row"><Icon name="call" size={24} /><span className="grow"><b>{num ? num.show : 'Get a free number'}</b><small>{num ? 'My number, call credit and minutes' : `Your own number, from ${shop?.series || '0910'}`}</small></span><Icon name="chevron" size={18} /></Link>
-    <button type="button" className="tc-arch" onClick={() => nav('/chat/dial')}><span className="tc-round"><Icon name="call" /></span><span className="grow"><b>Call a number</b><small>Free to anybody on Jamii</small></span></button>
-    <button type="button" className="tc-arch" onClick={() => nav('/chat/numbers')}><span className="tc-round"><Icon name="mic" /></span><span className="grow"><b>Numbers and voicemail</b><small>Voice status, switchboard, messages people left</small></span></button>
-    <button type="button" className="tc-arch" onClick={() => nav('/chat/new?meeting=1')}><span className="tc-round"><Icon name="link" /></span><span className="grow"><b>Create a call link</b><small>Share a link to your Ji Chat video call</small></span></button>
-    {!d ? <div className="tc-skel-list">{[1, 2, 3].map((i) => <div key={i} />)}</div> : !d.items.length ? <div className="tc-empty"><Icon name="call" size={40} /><b>No calls yet</b><span className="small muted">Open a chat and tap the phone or the camera. Group calls take up to 16 people.</span></div>
-      : <div className="tc-inbox">{d.items.map((c) => <div key={c.id} className="tc-item"><Link to={`/chat/${c.chat_id}`} className="tc-item-main"><Avatar p={{ id: c.user_id || c.chat_id, name: c.name, photo: c.photo }} size={46} icon={c.group ? 'users' : undefined} />
-        <span className="tc-item-text"><b className={c.missed ? 'bad-text' : ''}>{nice(c.name)}</b><span className="tc-item-last"><Icon name={c.out ? 'send' : 'reply'} size={13} /> {c.missed ? 'Missed' : c.out ? 'Outgoing' : 'Incoming'} · {when(c.at)}{c.seconds ? ` · ${dur(c.seconds)}` : ''}</span></span></Link>
-        <button type="button" className="tc-item-more" onClick={() => again(c, c.kind)} aria-label={`Call ${c.name} again`}><Icon name={c.kind === 'video' ? 'video' : 'call'} size={20} /></button></div>)}</div>}
-  </>;
 }
 
 function Channels({ q }) {

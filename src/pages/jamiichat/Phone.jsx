@@ -1,6 +1,6 @@
 /**
  * Calls by number.
- *   /chat/dial        dial pad: somebody on Jamii is called free in Ji Chat, any other phone is paid by the minute from the wallet
+ *   DialPad           on the calling page (/chat/calls?tab=keypad): somebody on Jamii is called free in Ji Chat, any other phone is paid by the minute from the wallet
  *   /chat/phone/:id   a call to a normal phone: time, cost, end
  *   /admin/calls      the owner: prices, phone companies, the practice line
  */
@@ -18,7 +18,8 @@ import './phone.css';
 const KEYS = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['+', ''], ['0', ''], ['⌫', '']];
 const post = (path, body, method = 'POST') => api(path, { method, body });
 
-export default function Dial() {
+/** The keypad of the calling page. from: the line to call from. */
+export function DialPad({ from }) {
   const nav = useNavigate(), [sp, setSp] = useSearchParams(), me = useAsync(() => api('/phone/me'), []), [n, setN] = useState(sp.get('n') || ''), [at, setAt] = useState(null), [err, setErr] = useState(null), [busy, setBusy] = useState(false), [set, setSet] = useState(!!sp.get('settings')), d = me.data;
   const digits = n.replace(/\D/g, '');
   useEffect(() => {
@@ -32,12 +33,12 @@ export default function Dial() {
     try {
       const to = at || await api(`/phone/look?number=${encodeURIComponent(n)}`); setAt(to);
       if (to.where === 'jamii') { const c = await post('/chat/direct', { phone: n }); await startCall(c.id, 'voice', nav); }
-      else if (to.where === 'phone') nav(`/chat/phone/${(await post('/phone/calls', { number: n })).id}`);
+      else if (to.where === 'phone') nav(`/chat/phone/${(await post('/phone/calls', { number: n, from: from || undefined })).id}`);
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
-  const close = () => { setSet(false); if (sp.get('settings')) setSp({}, { replace: true }); me.reload(); };
+  const close = () => { setSet(false); if (sp.get('settings')) setSp({ tab: 'keypad' }, { replace: true }); me.reload(); };
   const sim = digits.length >= 3 && at?.where === 'none' && at.code !== 'ME' && at.code !== 'BAD_NUMBER';
-  return <Page title="Call a number" subtitle="Free to anybody on Jamii" back="/chat/calls" action={<button type="button" className="icon-btn" onClick={() => setSet(true)} aria-label="Call settings"><Icon name="settings" size={20} /></button>}>
+  return <>
     <div className="ph">
       <section className="card ph-pad">
         <input className="ph-n" inputMode="tel" autoComplete="off" value={n} onChange={(e) => setN(e.target.value.replace(/[^\d+\s()-]/g, '').slice(0, 22))} onKeyDown={(e) => { if (e.key === 'Enter' && at && at.where !== 'none') call(); }} placeholder="0712 345 678" aria-label="Phone number" />
@@ -58,7 +59,7 @@ export default function Dial() {
       </section>
     </div>
     {set && d && <Settings d={d} onClose={close} reload={me.reload} />}
-  </Page>;
+  </>;
 }
 
 function Settings({ d, onClose, reload }) {

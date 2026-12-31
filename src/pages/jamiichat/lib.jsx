@@ -9,7 +9,7 @@ let prefsP = null;
 export const chatPrefs = (fresh = false) => { if (!prefsP || fresh) prefsP = api('/chat/settings').catch(() => ({})); return prefsP; };
 
 // ---------------- the pulse: one /chat/sync loop for the whole app ----------------
-const state = { since: 0, changed: [], calls: [], unread: 0, ver: 0, fast: 0 };
+const state = { since: 0, changed: [], calls: [], unread: 0, missed: 0, ver: 0, fast: 0 };
 const subs = new Set();
 const emit = () => { state.ver++; subs.forEach((f) => f()); };
 let timer = null, running = false;
@@ -20,6 +20,7 @@ async function tick() {
     const r = await api('/chat/sync', { method: 'POST', body: { since: state.since } });
     state.since = r.now - 1; state.calls = r.calls || [];
     if (typeof r.unread === 'number' && r.unread !== state.unread) { state.unread = r.unread; try { navigator.setAppBadge?.(r.unread || undefined); } catch { /* not supported */ } }
+    if (typeof r.missed === 'number') state.missed = r.missed;
     if (r.changed?.length) state.changed = r.changed;
     emit();
   } catch { /* offline or signed out: try again soon */ }
@@ -30,6 +31,13 @@ export function startPulse() { if (running) return; running = true; tick(); addE
 /** Pages that show chats ask for quicker updates while they are open. */
 export function useFastPulse() { useEffect(() => { state.fast++; schedule(300); return () => { state.fast--; }; }, []); }
 export function usePulse() { useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state.ver); return state; }
+export const clearMissed = () => { if (state.missed) { state.missed = 0; emit(); } };
+/** True while the page moves, and until it has been still for a moment: the floating buttons go away then. */
+export function useMoving() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { let t = 0, y = window.scrollY; const f = () => { if (Math.abs(window.scrollY - y) < 6) return; y = window.scrollY; setOn(true); clearTimeout(t); t = setTimeout(() => setOn(false), 450); }; addEventListener('scroll', f, { passive: true }); return () => { clearTimeout(t); removeEventListener('scroll', f); }; }, []);
+  return on;
+}
 export const kickPulse = () => schedule(100);
 export function setUnread(n) { if (state.unread !== n) { state.unread = n; emit(); try { navigator.setAppBadge?.(n || undefined); } catch { /* not supported */ } } }
 

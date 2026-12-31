@@ -99,7 +99,7 @@ export function GetAppOffer() {
   const area = appForPath(pathname), inst = useInstalled();
   const [gone, setGone] = useState(() => !area || hidden(area.id));
   useEffect(() => { setGone(!area || hidden(area.id)); }, [area?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!area || gone || app.inApp || pathname !== area.start || (area.role && !has(area.role)) || inst.here(area.id)) return null;
+  if (!area || area.id === 'chat' || gone || app.inApp || pathname !== area.start || (area.role && !has(area.role)) || inst.here(area.id)) return null;
   return (
     <section className="get-app" style={{ '--app-color': area.color }} aria-label={`Get ${area.name}`}>
       <img src={iconOf(area.id)} alt="" width={40} height={40} />

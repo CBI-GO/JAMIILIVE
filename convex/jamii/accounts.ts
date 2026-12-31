@@ -10,6 +10,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { noRealMoney } from "./core/olefi";
 import { jsonOr } from "./kit";
+import { claim } from "./chat/contacts";
 import { ACCOUNTS_PER_PHONE, accountNumber, capsName, inMs, newClientQrCode, networkOf, normalizePhone, nowIso, randomCode, realPhone } from "./lib";
 
 const fail = (status: number, message: string, code: string) => new ConvexError({ status, message, code });
@@ -319,6 +320,7 @@ export const setup = internalMutation({
         }
       }
       if (a.campaign) await ctx.db.patch("ttUsers", id, { campaignCode: a.campaign.toUpperCase() });
+      await claim(ctx, realPhone(phone), id);
       await audit(ctx, id, "register", { channel: "app" });
       user = await ctx.db.get("ttUsers", id);
     } else {

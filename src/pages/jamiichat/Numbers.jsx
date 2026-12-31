@@ -15,8 +15,11 @@ import { Avatar, dur, nice, useRecorder, when } from './lib.jsx';
 
 const post = (path, body = {}, method = 'POST') => api(path, { method, body });
 /** Start a call from a chat. A switchboard or "not taking calls" opens its own screen instead of ringing. */
+/** The line I call from: one of my numbers, chosen on the calling page and remembered on this phone. */
+export const lineNow = () => { try { return localStorage.getItem('tt_line') || ''; } catch { return ''; } };
+export const setLineNow = (k) => { try { if (k) localStorage.setItem('tt_line', k); else localStorage.removeItem('tt_line'); } catch { /* private mode */ } };
 export async function startCall(chatId, kind, nav, o = {}) {
-  try { const r = await post(`/chat/${chatId}/calls`, { kind, direct: o.direct || undefined }); nav(`/chat/call/${r.id}`, { replace: !!o.replace }); }
+  try { const r = await post(`/chat/${chatId}/calls`, { kind, direct: o.direct || undefined, from: lineNow() || undefined }); nav(`/chat/call/${r.id}`, { replace: !!o.replace }); }
   catch (e) { if (e.code === 'MENU') nav(`/chat/menu/${chatId}?kind=${kind}`, { replace: !!o.replace }); else if (e.code === 'AWAY') nav(`/chat/leave/${chatId}`, { replace: !!o.replace }); else throw e; }
 }
 /** Record, listen, record again. onDone gets { url, secs, type, size } when it is sent. */
@@ -31,6 +34,10 @@ function Recorder({ max = 60, label, onDone, busy }) {
     {err && <Alert>{err}</Alert>}</div>;
 }
 
+/** Messages people left when nobody answered. */
+export function VoiceMails({ mails, go }) {
+  return <section className="card">{!mails.length && <Empty>No voicemail</Empty>}{mails.map((m) => <div key={m.id} className="sv-row" style={{ flexWrap: 'wrap' }}><Avatar p={m.from} size={40} /><span className="grow"><b>{nice(m.from.name)}{!m.heard && <> <Tag tone="ok">New</Tag></>}</b><small>{when(m.at)} · {dur(m.secs)}{m.line ? ` · to ${m.line}` : ''}</small></span><audio src={m.url} controls preload="none" onPlay={() => { if (!m.heard) post(`/voice/mails/${m.id}/heard`).catch(() => { }); }} style={{ flex: '1 1 100%', order: 9, height: 40 }} /><Link className="icon-btn" to={`/chat/${m.chat_id}`} aria-label="Open the chat"><Icon name="message" size={18} /></Link><button type="button" className="icon-btn" aria-label="Delete" onClick={() => go(() => api(`/voice/mails/${m.id}`, { method: 'DELETE' }))}><Icon name="trash" size={17} /></button></div>)}</section>;
+}
 export default function Numbers() {
   const d = useAsync(() => api('/voice/me'), []), [sp, setSp] = useSearchParams(), tab = sp.get('tab') || 'numbers', go = useDo(d.reload), [ed, setEd] = useState(null), [st, setSt] = useState(null), x = d.data, set = (l, b) => go(() => post('/voice/line', { key: l.key, ...b }, 'PUT'));
   const line = (l, biz) => <section key={l.key} className="card stack"><div className="row-between"><span><b>{l.name}</b> {!biz && l.primary && l.name !== 'Main' && <Tag tone="ok">Main</Tag>}<span className="small muted" style={{ display: 'block' }}>{l.show}</span></span><Tag tone={l.away ? 'bad' : 'ok'}>{l.away ? 'Calls off' : 'Calls on'}</Tag></div>
@@ -40,7 +47,7 @@ export default function Numbers() {
   return <Page title="My numbers" subtitle="Ji Chat" back="/chat/calls"><div className="sv">
     <div className="chips"><button type="button" className={`chip ${tab === 'numbers' ? 'on' : ''}`} onClick={() => setSp({}, { replace: true })}>My numbers</button><button type="button" className={`chip ${tab === 'mail' ? 'on' : ''}`} onClick={() => setSp({ tab: 'mail' }, { replace: true })}>Voicemail{x?.unheard ? ` ${x.unheard}` : ''}</button></div><Alert>{d.error}</Alert>{!ed && !st && go.ui}{!x && !d.error && <div className="lv-skel"><div /><div /></div>}
     {x && tab === 'numbers' && <>{x.lines.map((l) => line(l))}{x.businesses.map((l) => line(l, true))}<div className="sv-acts"><Link to="/chat/number" className="btn btn-primary">{x.lines.some((l) => l.free) ? 'My free number' : 'Get a free number'}</Link><Link to="/chat/dial?settings=1" className="btn btn-ghost"><Icon name="plus" size={17} /> Add a SIM number</Link></div><small className="muted">Chats and calls to each number keep its name, so you see who wanted the shop and who wanted you. When you do not answer, the caller hears your voice status and can leave a message.</small></>}
-    {x && tab === 'mail' && <section className="card">{!x.mails.length && <Empty>No voicemail</Empty>}{x.mails.map((m) => <div key={m.id} className="sv-row" style={{ flexWrap: 'wrap' }}><Avatar p={m.from} size={40} /><span className="grow"><b>{nice(m.from.name)}{!m.heard && <> <Tag tone="ok">New</Tag></>}</b><small>{when(m.at)} · {dur(m.secs)}{m.line ? ` · to ${m.line}` : ''}</small></span><audio src={m.url} controls preload="none" onPlay={() => { if (!m.heard) post(`/voice/mails/${m.id}/heard`).catch(() => { }); }} style={{ flex: '1 1 100%', order: 9, height: 40 }} /><Link className="icon-btn" to={`/chat/${m.chat_id}`} aria-label="Open the chat"><Icon name="message" size={18} /></Link><button type="button" className="icon-btn" aria-label="Delete" onClick={() => go(() => api(`/voice/mails/${m.id}`, { method: 'DELETE' }))}><Icon name="trash" size={17} /></button></div>)}</section>}
+    {x && tab === 'mail' && <VoiceMails mails={x.mails} go={go} />}
   </div>
     {st && <Sheet title={`Voice status: ${st.l.name}`} onClose={() => setSt(null)}><div className="stack"><p className="small muted">Callers hear this when you do not answer or calls are off. For example: “I am in a meeting, back at 4. Leave me a message.”</p><Field label="How long?"><select value={st.hours} onChange={(e) => setSt({ ...st, hours: e.target.value })}><option value="">Until I change it</option>{[[1, '1 hour'], [3, '3 hours'], [8, '8 hours'], [24, '1 day'], [168, '1 week']].map(([h, l]) => <option key={h} value={h}>{l}</option>)}</select></Field>
       <Recorder max={60} label="Use this recording" onDone={async (v) => { await go(() => post('/voice/line', { key: st.l.key, status: { url: v.url, secs: v.secs, hours: Number(st.hours) || undefined } }, 'PUT'), { done: () => { setSt(null); d.reload(); } }); }} /><Field label="Or write it"><input value={st.text} onChange={(e) => setSt({ ...st, text: e.target.value })} maxLength={200} /></Field>{go.ui}

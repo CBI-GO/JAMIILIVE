@@ -15,8 +15,8 @@ const ID = '[0-9a-z-]{20,40}';
 const ALLOWED = [
   /^\/(owner|admin|moderation|dashboards|account-security|notifications|messages|login|auth|welcome|explore|discover|terms|privacy|legal|status|security|developers|pilot|map|compare)(\/|$)/,
   /^\/(p|n|t|v|o|b|s|qd|table|bill|trip|credit-report|portal|watch|price|supplier|revenue|bus|sticker)(\/|$)/,          // public links anyone can open
-  /^\/chat\/(call|dial|phone|numbers|menu|leave)(\/|$)/,
-  /^\/(news|podcasts|pros|bookings|market\/ads)(\/|$)/,                                                                                           // answer a call, call a number
+  /^\/chat(\/|$)/,
+  /^\/(news|podcasts|pros|bookings|market\/ads)(\/|$)/,                                                                                           // their own chats and calls
   new RegExp(`^/(market(/(browse|auctions|(item|shop)/${ID}))?|events(/${ID})?|jobs(/${ID})?|profiles(/${ID})?|(social|onea)(/(reels|groups|pages|people|[upg]/${ID}|t/[^/]+))?|sounds(/${ID})?|netiplay(/t/${ID})?|live(/(all|swipe|videos|[cvsu]/${ID}))?|(travel|getgo)(/(trip|op)/${ID})?|search)/?$`),  // checking what users see
 ];
 const BUSINESS = /^\/(merchant|erp|inst|county|serve|coop|settings\/integrations)(\/|$)/;                                // only while viewing a business (read-only)

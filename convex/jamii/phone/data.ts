@@ -23,6 +23,8 @@ import { nameOf } from "../social/core";
 import { FIRST_RATES, NETWORKS, pickTrunk, potRate, priceOf, rateFor, readNumber, showNumber } from "./rules";
 import type { Rate } from "./rules";
 import { allTrunks, bundlesOf, creditOf, jamiiNumberOf, jamiiWallet, linkOf, ownerOf, ownerOfJamii, prefsOf, savePrefs, shopHandlers, shopOf } from "./shop";
+import { claim } from "../chat/contacts";
+import { numbersOf } from "../voice/data";
 
 type Uid = Id<"ttUsers">;
 type Call = Doc<"ttPhoneCalls">;
@@ -89,7 +91,7 @@ export const handlers: Handlers = {
   }),
   "GET /phone/look": read("user", async (ctx, r) => { const { rate: _r, trunk: _t, network: _n, ...x } = (await look(ctx, r.query(z.object({ number: NUMBER })).number, r.userId)) as Record<string, unknown>; return x; }),
   "POST /phone/calls": write("user", async (ctx, r) => {
-    const u = r.user, x = await look(ctx, r.body(z.object({ number: NUMBER })).number, r.userId), t = Date.now();
+    const u = r.user, b = r.body(z.object({ number: NUMBER, from: z.string().max(24).optional() })), x = await look(ctx, b.number, r.userId), t = Date.now(), from = b.from && (await numbersOf(ctx, u)).includes(b.from) ? b.from : undefined;
     if (x.where === "jamii") throw fail(400, "This person is on Jamii: call them free in Ji Chat", "ON_JAMII");
     if (x.where === "none") throw fail(400, x.message, x.code);
     if (u.frozenAt) throw fail(400, "Your Jamii account is frozen", "FROZEN");
@@ -108,7 +110,7 @@ export const handlers: Handlers = {
       throw fail(400, `Add money first. One minute is ${formatKes(rate)}.`, "LOW_BALANCE");
     }
     const practice = x.trunk.kind === "practice", mode = modeNow();
-    const id = await ctx.db.insert("ttPhoneCalls", { userId: r.userId, number: x.number, place: x.place, trunkId: x.trunk._id, practice: practice || undefined, status: "ringing", rateCents: rate, costCents: x.trunk.costCents, holdCents: hold, mode, account: u.waasAccount, startedAt: t, seconds: 0, cents: 0, lastPing: t, ...(hold && fromCredit ? { fromCredit } : {}), ...(freeSecs ? { bundleId: pot!.b._id, freeSecs, freeRate: pot!.per! } : {}) });
+    const id = await ctx.db.insert("ttPhoneCalls", { userId: r.userId, from, number: x.number, place: x.place, trunkId: x.trunk._id, practice: practice || undefined, status: "ringing", rateCents: rate, costCents: x.trunk.costCents, holdCents: hold, mode, account: u.waasAccount, startedAt: t, seconds: 0, cents: 0, lastPing: t, ...(hold && fromCredit ? { fromCredit } : {}), ...(freeSecs ? { bundleId: pot!.b._id, freeSecs, freeRate: pot!.per! } : {}) });
     if (freeSecs) await ctx.db.patch("ttPhoneBundles", pot!.b._id, { left: pot!.b.left - Math.ceil(freeSecs * pot!.per!) });
     if (hold && fromCredit) await savePrefs(ctx, r.userId, { creditCents: credit - hold });
     else if (hold && (await move(ctx, { ref: `call:${id}:hold`, from: u.waasAccount, to: "ESCROW", cents: hold, kind: "call", note: `Call to ${x.show}`, mode })) !== "done") throw fail(400, "There is not enough money in your wallet", "LOW_BALANCE");
@@ -136,13 +138,14 @@ export const handlers: Handlers = {
   "POST /phone/link/save#": write("user", async (ctx, r) => {
     const number = realPhone(normalizePhone(r.body(z.object({ number: NUMBER })).number)), before = await ownerOf(ctx, number), old = await linkOf(ctx, number);
     if (old) await ctx.db.patch("ttPhoneLinks", old._id, { userId: r.userId }); else await ctx.db.insert("ttPhoneLinks", { number, userId: r.userId });
+    await claim(ctx, number, r.userId);
     if (before && before._id !== r.userId) await ctx.db.insert("ttNotices", { userId: before._id, title: "Your number now rings another account", body: `Somebody proved ${showNumber(number)} with a code, so Ji Chat calls to it go to their account. Not you? Link it again.`, link: "/chat/dial?settings=1" });
     return { ok: true, show: showNumber(number) };
   }),
   "DELETE /phone/links/:id": write("user", async (ctx, r) => {
     const id = ctx.db.normalizeId("ttPhoneLinks", r.params.id), l = id ? await ctx.db.get("ttPhoneLinks", id) : null;
     if (!l || l.userId !== r.userId) throw fail(404, "Number not found", "NOT_FOUND");
-    await ctx.db.delete("ttPhoneLinks", l._id); return { ok: true };
+    await ctx.db.delete("ttPhoneLinks", l._id); await claim(ctx, l.number, (await ownerOf(ctx, l.number))?._id); return { ok: true };
   }),
   "POST /phone/limit#": write("user", async (ctx, r) => {
     const dailyCents = Math.round(r.body(z.object({ daily: z.number().min(0).max(5000) })).daily * 100), p = await prefsOf(ctx, r.userId);
