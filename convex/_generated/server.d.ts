@@ -47,6 +47,13 @@ type Env = {
   readonly GOOGLE_CSE_CX: string | undefined;
   readonly GOOGLE_CSE_KEY: string | undefined;
   readonly JAMII_MERCHANT_ID: string | undefined;
+  readonly MAIL_DOMAIN: string | undefined;
+  readonly MAIL_HOST: string | undefined;
+  readonly MAIL_HOUR_LIMIT: string | undefined;
+  readonly MAIL_IMAP_PORT: string | undefined;
+  readonly MAIL_PASSWORD: string | undefined;
+  readonly MAIL_SMTP_PORT: string | undefined;
+  readonly MAIL_USER: string | undefined;
   readonly NVIDIA_API_KEY: string | undefined;
   readonly NVIDIA_BASE_URL: string | undefined;
   readonly NVIDIA_GENAI_URL: string | undefined;

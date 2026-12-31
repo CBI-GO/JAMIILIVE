@@ -263,5 +263,16 @@ async function sendMedia(file, onProgress) {
   return { url: j.url, type: j.type || kind, mime: j.mime || type, size: j.size || file.size, name: file.name };
 }
 
+/** Any file, straight to storage: { storageId, name, mime, size }. Used for the files of an email. */
+export async function uploadRaw(file, onProgress) {
+  const { url } = await api('/media/upload-url', { method: 'POST' }), type = file.type || 'application/octet-stream';
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open('POST', url); x.setRequestHeader('Content-Type', type);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    x.onload = () => { try { const j = JSON.parse(x.responseText); if (x.status < 300 && j.storageId) return ok({ storageId: j.storageId, name: file.name || 'file', mime: type, size: file.size }); } catch { /* below */ } no(new ApiError('The upload failed. Try again.', 'UPLOAD')); };
+    x.onerror = () => no(new ApiError('The upload stopped. Check your internet and try again.', 'NETWORK')); x.send(file);
+  });
+}
+
 /** v15 a date-only value (YYYY-MM-DD) shown without a time and without time-zone shifts */
 export const fmtDay = (d) => { if (!d) return ''; const s = String(d).slice(0, 10); const x = new Date(`${s}T12:00:00`); return isNaN(x) ? s : x.toLocaleDateString('en-KE', { weekday: 'short', day: 'numeric', month: 'short' }); };

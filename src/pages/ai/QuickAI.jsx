@@ -35,13 +35,13 @@ export default function QuickAI() {
   const [pos, setPos] = useState(() => { try { return JSON.parse(localStorage.getItem(POS)) || null; } catch { return null; } }), drag = useRef(null), moved = useRef(false);
   useEffect(() => { const f = (e) => { if (!user) { askSignIn(); return; } setSeed(e.detail || null); setOpen(true); }; addEventListener('tt:ai', f); return () => removeEventListener('tt:ai', f); }, [user]);
   const close = useBackClose(open, () => setOpen(false));   // phone Back closes Quick AI
-  if (/^\/(chat\/call|netiplay\/watch)\//.test(pathname)) return null;   // not over calls or films
+  if (/^\/(chat\/(call|mail)|netiplay\/watch)(\/|$)/.test(pathname)) return null;   // not over calls, films, or email (it has its own Quick AI)
   const hidden = getPrefs().quick === false;
   const down = (e) => { moved.current = false; drag.current = { x: e.clientX, y: e.clientY, sx: pos?.x ?? innerWidth - 76, sy: pos?.y ?? innerHeight - 170 }; e.currentTarget.setPointerCapture(e.pointerId); };
   const move = (e) => { const d = drag.current; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved.current = true; if (moved.current) setPos({ x: Math.max(6, Math.min(innerWidth - 66, d.sx + dx)), y: Math.max(60, Math.min(innerHeight - 80, d.sy + dy)) }); };
   const up = () => { drag.current = null; if (moved.current && pos) { try { localStorage.setItem(POS, JSON.stringify(pos)); } catch { /* private mode */ } } };
   return <>
-    {!open && !hidden && <button type="button" className="qa-fab" style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up}
+    {!open && !hidden && <button type="button" className="qa-fab" style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : pathname === '/chat' ? { bottom: 'calc(166px + var(--safe-b, 0px))' } : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up}
       onClick={() => { if (moved.current) return; if (!user) { askSignIn(); return; } setSeed(null); setOpen(true); }} aria-label="Quick AI: ask anything">
       <span className="qa-fab-glow" /><Icon name="sparkle" size={24} /><b>AI</b>
     </button>}

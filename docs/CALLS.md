@@ -1,0 +1,69 @@
+# Ji Chat calls to and from normal phones
+
+Looked into on 31 December 2026. Nothing is built yet. Prices come from search results, not from a signed offer: ask for a written price before deciding.
+
+## How it works
+
+    Ji Chat (internet) <-> gateway <-> licensed phone company <-> any mobile or landline
+
+- Ji Chat already makes internet calls. What is missing is the **gateway** and a **phone company** behind it.
+- **Out:** the person types a number, the gateway calls it, and joins the two. The other side sees a number that we rent.
+- **In:** somebody dials a number that we rent. The phone company tells our server, and the server rings the right person in Ji Chat.
+- We cannot do it with software alone. Only a licensed company can put a call on the phone network. A box full of SIM cards (a "SIM box") is illegal in Kenya.
+
+## The three ways
+
+| | What | Good | Bad |
+|---|---|---|---|
+| **1. An API** (start here) | A supplier gives numbers, calls and a browser kit | Weeks, not months. Pay as you use | Price per minute is theirs |
+| **2. Our own gateway** | FreeSWITCH or Asterisk on our server, with a line (SIP trunk) from Safaricom, Airtel or Telkom | Cheaper per minute with many calls | A server to run day and night, contracts, fraud |
+| **3. Our own licence and numbers** | We are the phone company | Full control | Licence, interconnection, staff |
+
+## Suppliers
+
+| | Kenya out, per minute | In | Number | Browser calls |
+|---|---|---|---|---|
+| Africa's Talking | KES 2.50 on its price page (a competitor says 4.50 since July 2026) | KES 0.50 (or 1.00) | KES 5,000 once + 2,000 a month, plus VAT | Yes: `africastalking-client`, last updated September 2026 |
+| Sautikit | KES 3.00 (another of its pages says 2.50) | free | KES 500 a month plus VAT (another page says 116) | Yes |
+| Twilio | USD 0.39 to mobiles | USD 0.024 | USD 16 a month | Yes: `@twilio/voice-sdk` |
+| DIDWW, Telnyx | ask | ask | from USD 12 a month | Telnyx: yes |
+
+So: Kenyan numbers through a Kenyan supplier, other countries through Twilio or Telnyx. Our server picks the cheaper one for each number.
+
+## How a person gets calls
+
+A number costs money every month, so not everybody can have one for free.
+
+1. **Free: a Jamii number and a code.** Everybody shares one Jamii number. The caller dials it, types the person's 6-digit code, and Ji Chat rings.
+2. **Paid: an own number**, for example KES 700 to 3,000 a month, depending on the supplier.
+3. **Business number:** a welcome menu, several staff ringing at once, opening hours, recordings with a warning, missed calls as chats.
+4. **Keep the SIM number:** the person turns on call divert at their network to their Jamii number. The network charges them for the divert.
+
+## Ringing when the app is closed
+
+This is the hard part. Jamii is a website that can be installed. A website cannot ring like a phone on a locked iPhone, and not reliably on Android. For real ringing we need small Android and iPhone apps around Jamii. Until then: a notification, then voicemail, or pass the call on to the person's SIM (that costs one more call).
+
+## Money
+
+- Prepaid from the Jamii Wallet. The price per minute is shown before the call, and the call stops when the credit ends.
+- Example: cost 2.50 + 0.25 for the browser side = KES 2.75. Sold at KES 4 this leaves KES 1.25 a minute, before tax.
+
+## Fraud
+
+Criminals use such services to call expensive numbers that pay them. From day one: verified people only, a daily limit, only countries that we switched on, expensive numbers blocked, one call at a time, and an automatic stop with a message to the owner.
+
+## The law (ask an advocate)
+
+- A guideline of the Communications Authority says a local company that offers calls from a smartphone or computer to phone networks needs an **Application Service Provider licence**.
+- Its yearly fee is 0.4% of the income from it, at least KES 80,000. A private guide says KES 5,000 to apply and KES 100,000 for 15 years. Check this with the Authority.
+- Ask whether we may start under the supplier's licence.
+- The app cannot replace a phone for emergency calls (999, 112). It must say so.
+
+## Order of work
+
+1. Choose the supplier, get a written price and one test number.
+2. Calls out to Kenya, paid from the wallet, for verified people. About all of it fits what Ji Chat has now.
+3. The shared number with codes. Then own numbers for businesses, which will pay for them first.
+4. Other countries.
+5. Android and iPhone apps that ring.
+6. Our own gateway, when the calls are many enough to pay for it.

@@ -14,7 +14,7 @@ import { download } from '../plus/kit.jsx';
 import { Stories } from '../SocialHome.jsx';
 import { Avatar, Ticks, chatPrefs, dayLabel, dur, nice, setUnread, useFastPulse, usePulse, when } from './lib.jsx';
 
-const TABS = [['chats', 'Chats', 'message'], ['status', 'Status', 'status'], ['calls', 'Calls', 'call'], ['channels', 'Channels', 'channel'], ['communities', 'Communities', 'community']];
+const TABS = [['chats', 'Chats', 'message'], ['mail', 'Mail', 'mail'], ['status', 'Status', 'status'], ['calls', 'Calls', 'call'], ['channels', 'Channels', 'channel'], ['communities', 'Communities', 'community']];
 const lastLine = (c) => {
   if (c.typing?.length) return <i className="typing">{c.kind === 'direct' ? '' : `${c.typing[0].name} `}{c.typing.some((x) => x.recording) ? 'recording audio…' : 'typing…'}</i>;
   const icon = { image: 'image', video: 'video', voice: 'mic', audio: 'headphones', file: 'doc', location: 'mapPin', contact: 'contact', poll: 'poll', money: 'wallet', call: 'call' }[c.last_kind];

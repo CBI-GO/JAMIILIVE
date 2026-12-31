@@ -14,7 +14,15 @@ const app = defineApp({
     OWNER_PHONE: v.optional(v.string()),
     OWNER_EMAILS: v.optional(v.string()), // Google emails that are Jamii admins, comma separated
     ADMIN_PHONES: v.optional(v.string()), // phones that get the admin role, after a WhatsApp code
-    // Reawap (WhatsApp): sign-in codes, receipts, notices
+    // Ji Mail: name@jiichat.com. One mailbox at the mail host (HostAfrica) that receives everything for the domain.
+    MAIL_DOMAIN: v.optional(v.string()), // jiichat.com unless you say otherwise
+    MAIL_HOST: v.optional(v.string()), // mail.jiichat.com
+    MAIL_USER: v.optional(v.string()), // the full address of that one mailbox
+    MAIL_PASSWORD: v.optional(v.string()),
+    MAIL_SMTP_PORT: v.optional(v.string()), // 465 (default) or 587
+    MAIL_IMAP_PORT: v.optional(v.string()), // 993 (default)
+    MAIL_HOUR_LIMIT: v.optional(v.string()), // how many the host lets out in an hour; the rest waits (default 200)
+    // Reawap (WhatsApp): codes only
     REAWAP_API_KEY: v.optional(v.string()),
     REAWAP_WEBHOOK_SECRET: v.optional(v.string()),
     REAWAP_NUMBER_ID: v.optional(v.string()), // only when the key has more than one number

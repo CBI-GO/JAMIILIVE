@@ -4,6 +4,7 @@ import { useAuth } from './auth.jsx';
 import { AppHead, AppHome } from './appmode.jsx';
 import { InstallFromLink } from './components/AppCentre.jsx';
 import JamiiChatHome, { ChatInfo, ChatSettings, ChatWith, CommunityPage, JoinChat, NewThing, Starred } from './pages/jamiichat/Home.jsx';
+import JiMail, { MailAdmin, MailCompose, MailRead, MailSettings } from './pages/jamiichat/Mail.jsx';
 import ChatRoomNew from './pages/jamiichat/Room.jsx';
 import CallScreen, { IncomingCall, MeetLink } from './pages/jamiichat/Call.jsx';
 import { BizChatSettings, BizInbox } from './pages/jamiichat/Biz.jsx';
@@ -448,6 +449,11 @@ export default function App() {
             <Route path="/chat/calls" element={<Private><JamiiChatHome tab="calls" /></Private>} />
             <Route path="/chat/channels" element={<Private><JamiiChatHome tab="channels" /></Private>} />
             <Route path="/chat/communities" element={<Private><JamiiChatHome tab="communities" /></Private>} />
+            <Route path="/chat/mail" element={<Private><JiMail /></Private>} />
+            <Route path="/chat/mail/write" element={<Private><MailCompose /></Private>} />
+            <Route path="/chat/mail/settings" element={<Private><MailSettings /></Private>} />
+            <Route path="/chat/mail/m/:id" element={<Private><MailRead /></Private>} />
+            <Route path="/admin/mail" element={<Private role="admin"><MailAdmin /></Private>} />
             <Route path="/chat/new" element={<Private><NewThing /></Private>} />
             <Route path="/chat/settings" element={<Private><ChatSettings /></Private>} />
             <Route path="/chat/starred" element={<Private><Starred /></Private>} />

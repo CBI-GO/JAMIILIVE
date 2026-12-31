@@ -14,7 +14,9 @@ How this was checked: every fixed page was opened on a phone screen as a member 
 5. **Own web address** (domain), then save it in Google sign-in, Reawap and Olefi.
 6. **Database backups.** No backup is set up in the code; switch on Convex backups.
 7. ~~Error alerts~~ **Done.** When a screen breaks or the server fails, the owner gets a notice and it is listed in Owner, Error alerts. Jobs that run on a timer are not covered yet.
-8. **Kiswahili.** Only the first customer screens have it, and a native speaker has not checked it.
+8. **Kiswahili.** The common words are on every screen; long texts are still English. A native speaker has not checked it.
+9. **Ji Mail** needs the domain and the mail host: [JIMAIL.md](JIMAIL.md).
+10. **Android and iPhone apps.** Jamii is a website that can be installed. Calls cannot ring properly on a locked phone without real apps.
 
 ## 2. People (roles)
 
@@ -82,7 +84,34 @@ Rules for all of them, old and new:
 ## 5. Order of work
 
 1. **Safe to open**: section 1. The report button everywhere, the moderator role and error alerts are done.
-2. **Easy to find and share**: pictures on shared links, pages for Google, Kiswahili.
+2. ~~Easy to find and share~~ **Done**: pictures on shared links, pages for Google, Kiswahili. Ji Mail is built and waits for its host.
 3. **Daily money**: airtime, bank withdrawal, chama and SACCO member page, rent.
 4. **New earners**: creator tips, fundi booking, loads for trucks.
 5. **Health and learning**: patient page, online lessons.
+6. **Calls to normal phones**: [CALLS.md](CALLS.md).
+
+## 6. Ideas to beat the big apps
+
+First the three things nobody else in Kenya can copy quickly, because they need everything in one app:
+
+1. **Pay inside everything.** A price in a chat, an email, a video or a live show has a JiTap button, and the receipt lands in the same place.
+2. **One trust score.** Paid orders, kept bookings and verified ID make one score that a landlord, an employer, a SACCO or a buyer can ask to see, only with the person's yes.
+3. **Pay when it arrives, for everybody.** Market, jobs, fundis, rent and rides hold the money until both sides say it is done. This needs a licensed partner who holds it.
+
+| Against | What they do well | What would beat them |
+|---|---|---|
+| WhatsApp, Telegram | Everybody is there, light | Bring chats in with one file, group kitty with a clear list of who paid, chat orders that become real orders, works on very slow internet, Kiswahili and Sheng voice notes turned into text |
+| M-Pesa, Airtel Money, banks | Agents everywhere, trusted | Take back a wrong payment within a minute, show the full cost before paying, split a bill, automatic saving from each payment, one list of all subscriptions with a stop button, a warning before paying a reported number |
+| TikTok, YouTube, Facebook | The feed, creators earn | Tips from the first follower, buy what is in the video, pay-per-lesson videos, data-saving mode that shows how much a video costs in bundles, free TV beside the feed |
+| Jumia, Kilimall, Jiji | Range, delivery | Real nearby stock from the shops' own tills, compare price per kilo, neighbours buy together for a lower price, inspection by a rider before paying, video call with the seller |
+| Uber, Bolt, inDrive, SafeBoda | Fast pick-up | Matatu and boda in one trip and one payment, women-only choice, share the trip with family by itself, lower commission shown openly to drivers, fuel and insurance paid by the day |
+| Glovo, Uber Eats | Delivery in minutes | Table, kitchen and delivery from the same till, office lunch orders where each pays their part, kibandas included |
+| Ticketsasa, Mookh | Ticket sales | Resale at the same price or less so that nobody cheats, pay in small parts before the day, transport to the event with the ticket |
+| LinkedIn, BrighterMonday, Fuzu | Companies, CVs | Work for today near you, paid the same evening; CV from real work done in Jamii; fake jobs that ask for money are blocked |
+| Netflix, Showmax, Citizen, DStv | Films, sport | Pay per match or per day, watch together with chat, local producers get their share the same week |
+| Gmail, Outlook | Reliable, big storage | One name for mail, chat and money; the sender's ID is checked; pay an invoice in the mail; team mailbox without extra price |
+| Booking.com, Airbnb | Trust, choice | Pay in parts, bus and room together, small lodges that are on no other app |
+| QuickBooks, Odoo, Square | Books, till | Works without internet and catches up later, eTIMS receipts, tax and payroll in the price, stock ordered from the supplier with one tap |
+| Schools and hospitals systems | Depth | The parent pays, reads the results and gets the bus time in the app they already use |
+
+What decides it in the end is not the number of functions: opens in under three seconds on a cheap phone, never loses money, a person who answers when something goes wrong, and one town where everybody uses it before going to the next one.

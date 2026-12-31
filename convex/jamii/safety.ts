@@ -4,6 +4,7 @@
  */
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
+import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { jsonOr, kes, nairobiDay } from "./kit";
@@ -196,6 +197,8 @@ export const deleteAccount = internalMutation({
     for (const s of sessions) await ctx.db.delete("ttSessions", s._id);
     for (const d of await ctx.db.query("ttDrafts").withIndex("by_userId_and_key", (q) => q.eq("userId", u._id)).take(500)) await ctx.db.delete("ttDrafts", d._id);
     for (const x of await ctx.db.query("ttAppInstalls").withIndex("by_userId_and_deviceId_and_app", (q) => q.eq("userId", u._id)).take(200)) await ctx.db.delete("ttAppInstalls", x._id);
+    // their own Ji Mail: the address stays taken (nobody else may get their mail), what was in it is erased. A business keeps its addresses.
+    for (const b of await ctx.db.query("ttMailBoxes").withIndex("by_ownerId", (q) => q.eq("ownerId", u._id)).take(60)) if (b.kind === "person") { await ctx.db.patch("ttMailBoxes", b._id, { status: "off", name: "Deleted user", signature: undefined, awayText: undefined, awayOn: false }); await ctx.scheduler.runAfter(0, internal.jamii.mail.data.wipe, { boxId: b._id }); }
     await audit(ctx, u._id, "client.delete");
     return { ok: true };
   },

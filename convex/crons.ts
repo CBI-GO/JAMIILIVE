@@ -32,4 +32,6 @@ crons.daily("daily automation rules", { hourUTC: 4, minuteUTC: 3 }, internal.jam
 // money and messages
 crons.interval("whatsapp messages that got stuck", { minutes: 1 }, internal.jamii.core.reawap.tidy, {});
 crons.daily("does the Jamii Wallet book add up", { hourUTC: 22, minuteUTC: 23 }, internal.jamii.core.ledger.check, {}); // 01:23 in Nairobi
+crons.interval("ji mail: fetch new mail, send what waits", { minutes: 1 }, internal.jamii.mail.data.tick, {});
+crons.daily("ji mail: empty old spam and trash", { hourUTC: 0, minuteUTC: 53 }, internal.jamii.mail.data.sweep, {});
 export default crons;

@@ -28,6 +28,7 @@ export const TOOLS = {
   integrations: { to: '/merchant/integrations', icon: 'settings', tone: 'slate', label: 'Integrations', sub: 'API & webhooks to your system', owner: true },
   reviews: { to: '/merchant/reviews', icon: 'eye', tone: 'amber', label: 'Reviews', sub: 'Ratings & complaints' },
   staff: { to: '/merchant/team', icon: 'users', tone: 'blue', label: 'Staff & roles', sub: 'Add by Gmail, roles, pause', manage: true },
+  mail: { to: '/chat/mail?biz=1', icon: 'mail', tone: 'orange', label: 'Ji Mail', sub: 'Email for the whole team' },
   // v14
   team: { to: '/merchant/team', icon: 'users', tone: 'blue', label: 'Staff & roles', sub: 'Add by Gmail, roles, pause', manage: true },
   enforce: { to: '/county/enforce', icon: 'shield', tone: 'orange', label: 'Check a vehicle', sub: 'Paid or not, in seconds' },
@@ -62,7 +63,7 @@ export const PERM_GROUPS = [['Money', ['pay', 'refund', 'fees', 'fees_manage', '
 ['People', ['people', 'people_edit', 'kyc', 'staff', 'shifts']], ['Teaching', ['timetable', 'lessons', 'marks', 'announce']],
 ['Daily work', ['gate', 'canteen', 'stock_view', 'stock_edit', 'reports', 'post', 'settings']]];
 export const SCOPE_WORDS = { all: 'Whole business', branch: 'Own branch', shift: 'Own shift', own: 'Own work only' };
-const COMMON = ['wallet', 'team', 'grow', 'paybills', 'reviews', 'printer', 'kit', 'integrations'];
+const COMMON = ['wallet', 'team', 'mail', 'grow', 'paybills', 'reviews', 'printer', 'kit', 'integrations'];
 const h = (to, icon, label, sub) => ({ to, icon, label, sub });
 
 export const CATEGORIES = {

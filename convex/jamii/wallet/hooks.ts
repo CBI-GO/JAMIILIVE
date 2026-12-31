@@ -118,6 +118,7 @@ export const onOnboarding = internalMutation({
       userId: u._id, title: a.approved ? "Your Jamii Wallet is verified" : "We could not verify your ID",
       body: a.approved ? "Your name now has the blue tick." : "Open Wallet and send clearer ID photos.", link: "/wallet",
     });
+    if (a.approved && !u.verifiedAt) await ctx.db.insert("ttNotices", { userId: u._id, title: "Choose your own email address", body: "You are verified, so you can have one free Ji Mail address. Choose it before somebody else takes it.", link: "/chat/mail" });
     await tellPhone(ctx, u.phone, a.approved ? "Jamii: your Jamii Wallet is verified." : "Jamii: we could not verify your ID photos. Open Jamii > Wallet to try again.");
     return null;
   },
