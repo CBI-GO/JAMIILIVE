@@ -43,7 +43,7 @@ export default function HomeTv() {
   if (!c) return <section className="htv htv-skel" aria-hidden><div /></section>;
   const pick = (x) => { mine.current = true; setId(x.id); try { localStorage.setItem(KEY, x.id); } catch { /* private mode */ } playTv(tvItem(x), !!tvNow()?.sound, true); };
   const step = (n) => { const next = list[(list.indexOf(c) + n + list.length) % list.length]; pick(next); chips.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); };
-  const full = () => { playTv(tvItem(c), true); nav(`/live/c/${c.id}`); };
+  const full = () => { playTv(tvItem(c), true); nav(`/live/swipe?only=tv&at=${c.id}`); };   // whole screen: swipe up for the next TV station
   return (
     <section className="htv" aria-label="Live TV" style={{ '--b': c.brand_color || '#F26A12' }}>
       <div className="htv-set">
@@ -55,7 +55,7 @@ export default function HomeTv() {
           <span className="htv-keys">
             <button type="button" onClick={() => step(-1)} aria-label="Station before"><Icon name="chevron" size={18} className="flip" /></button>
             <button type="button" className={on && t.sound ? 'on' : ''} onClick={() => (on && t.sound ? playTv(tvItem(c), false, true) : on ? soundOn() : playTv(tvItem(c), true))} aria-label={on && t.sound ? 'Sound off' : 'Sound on'} aria-pressed={!!(on && t.sound)}><Icon name={on && t.sound ? 'volume' : 'volumeOff'} size={18} /></button>
-            <button type="button" onClick={full} aria-label={`Open ${c.name}`}><Icon name="expand" size={18} /></button>
+            <button type="button" onClick={full} aria-label={`${c.name} on the whole screen`}><Icon name="expand" size={18} /></button>
             <button type="button" onClick={() => step(1)} aria-label="Next station"><Icon name="chevron" size={18} /></button>
           </span>
         </div>
@@ -63,7 +63,7 @@ export default function HomeTv() {
       <div className="htv-chips" ref={chips} role="group" aria-label="Free TV stations">{list.map((x) => (
         <button key={x.id} type="button" data-id={x.id} className={x.id === c.id ? 'on' : ''} aria-pressed={x.id === c.id} onClick={() => pick(x)} style={{ '--b': x.brand_color || '#F26A12' }}>
           <span>{x.logo_url ? <img src={x.logo_url} alt="" /> : (x.short_name || x.name).slice(0, 5)}</span><small>{plain(x)}</small></button>))}</div>
-      <Link to="/live/all?kind=tv" className="htv-all"><Icon name="tv" size={19} />Open free TV stations<b>{list.length}</b><Icon name="chevron" size={16} /></Link>
+      <Link to="/live" className="htv-all"><Icon name="tv" size={22} /><span>Open your favourite<b>TV, radio, podcasts and channels</b></span><Icon name="chevron" size={20} /></Link>
     </section>
   );
 }

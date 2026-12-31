@@ -1002,7 +1002,8 @@ function Card({ x, on, sound, setSound }) {
 
 export function LiveSwipe() {
   const { h, error } = useLive(), nav = useNavigate(), [q] = useSearchParams(), box = useRef(null), idle = useRef(0), [i, setI] = useState(0), [play, setPlay] = useState(0), [turns, setTurns] = useState(1), [sound, setSound] = useState(() => !!tvNow()?.sound || playerNow().playing), [hint, setHint] = useState(() => !localStorage.getItem('tt_swipe'));
-  const at = q.get('at'), list = useMemo(() => { if (!h) return []; const l = mix(h), k = at ? l.findIndex((x) => x.k === at || x.k === `s${at}`) : 0; return k > 0 ? [...l.slice(k), ...l.slice(0, k)] : l; }, [!h, at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const at = q.get('at'), only = ['tv', 'radio', 'stream', 'clip'].includes(q.get('only')) ? q.get('only') : '', list = useMemo(() => { if (!h) return []; const l = mix(h).filter((x) => !only || x.type === only), k = at ? l.findIndex((x) => x.k === at || x.k === `s${at}`) : 0; return k > 0 ? [...l.slice(k), ...l.slice(0, k)] : l; }, [!h, at, only]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setI(0); setPlay(0); setTurns(1); box.current?.scrollTo(0, 0); }, [only]);
   useEffect(() => { closeTv(); loadLive().catch(() => { }); const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; document.title = 'Swipe mode · Jamii'; return () => { document.body.style.overflow = old; clearTimeout(idle.current); }; }, []);
   useEffect(() => { const k = (e) => { const b = box.current; if (!b) return; if (e.key === 'Escape') nav(-1); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); b.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * b.clientHeight, behavior: 'smooth' }); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [nav]);
   const n = list.length * turns, onScroll = () => { const b = box.current, k = Math.round(b.scrollTop / b.clientHeight); if (k !== i) { setI(k); if (k > 0 && hint) { setHint(false); try { localStorage.setItem('tt_swipe', '1'); } catch { /* private mode */ } } } if (k > n - 4) setTurns(turns + 1); clearTimeout(idle.current); idle.current = setTimeout(() => setPlay(k), 220); };
@@ -1010,7 +1011,7 @@ export function LiveSwipe() {
     <div className="cp swp" role="dialog" aria-label="Swipe mode">
       {h ? list.length > 0 ? <div className="cp-list" ref={box} tabIndex={-1} onScroll={onScroll}>{Array.from({ length: n }, (_, k) => <div key={k} className="cp-one">{Math.abs(k - i) < 3 && <Card x={list[k % list.length]} on={k === play} sound={sound} setSound={setSound} />}</div>)}</div> : <p className="swp-none">Nothing plays right now.</p> : <p className="swp-none">{error || 'Loading…'}</p>}
       <button type="button" className="cp-x swp-x" onClick={() => goBack(nav, '/live')} aria-label="Close"><Icon name="close" size={22} /></button>
-      <Link to="/live/all" className="swp-all"><Icon name="grid" size={18} />All stations</Link>
+      <nav className="swp-only" aria-label="What to swipe">{[['', 'All'], ['tv', 'TV'], ['radio', 'Radio'], ['stream', 'People'], ['clip', 'Videos']].filter(([k]) => !k || !h || k === only || mix(h).some((x) => x.type === k)).map(([k, l]) => <Link key={k} replace to={`/live/swipe${k ? `?only=${k}` : ''}`} className={k === only ? 'on' : ''} aria-current={k === only || undefined}>{l}</Link>)}</nav>
       {hint && h && <p className="swp-hint" aria-hidden><Icon name="chevron" size={20} />Swipe up for the next live</p>}
     </div>
   );

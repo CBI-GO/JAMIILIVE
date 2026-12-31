@@ -94,17 +94,18 @@ const Foot = () => <footer className="gx-foot"><Link to="/terms">Terms</Link><Li
 // ---------------- clips of the stations (they always play in YouTube's own player) ----------------
 export const TOPIC = { top: ['Trending', '#C2410C'], breaking: ['Breaking', '#C81E1E'], foryou: ['For you', '#C2410C'], news: ['News', '#1D5FBF'], politics: ['Politics', '#8A1538'], business: ['Business', '#17713F'], sports: ['Sports', '#0B7285'], entertainment: ['Entertainment', '#B8276F'], comedy: ['Comedy', '#9A6200'], drama: ['Drama', '#6B3FC4'], movies: ['Movies', '#A61B1B'], education: ['Education', '#1D5FBF'], technology: ['Technology', '#475569'], farming: ['Farming', '#17713F'], health: ['Health', '#0B7285'], faith: ['Faith', '#6B3FC4'], world: ['World', '#15213B'], talks: ['Talks', '#9A6200'] };
 const RAILS = { politics: 'Politics today', sports: 'Sports', comedy: 'Laugh a little', drama: 'Drama', movies: 'New movies and trailers', entertainment: 'Entertainment', business: 'Money and business', world: 'Around the world', talks: 'Talks and ideas', education: 'Learn something new', technology: 'Technology', farming: 'Farming', news: 'News today', health: 'Health news', faith: 'Faith', foryou: 'Picked for you', top: 'Trending videos' };
-const clipUrl = (topic, n, page, short = '0') => `/cbi/wire?topic=${topic}&n=${n}&page=${page}${short ? `&short=${short}` : ''}`;
+export const clipUrl = (topic, n, page, short = '0') => `/cbi/wire?topic=${topic}&n=${n}&page=${page}${short ? `&short=${short}` : ''}`;
 const plays = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : n);
 /** "Breaking" is only said while it is new. */
-const tagOf = (c) => (['news', 'politics', 'world', 'business'].includes(c.topic) && Date.now() - c.at < 3 * 36e5 ? ['Breaking', '#C81E1E'] : TOPIC[c.topic] || TOPIC.top);
+export const tagOf = (c) => (['news', 'politics', 'world', 'business'].includes(c.topic) && Date.now() - c.at < 3 * 36e5 ? ['Breaking', '#C81E1E'] : TOPIC[c.topic] || TOPIC.top);
 const saw = (user, id, what) => { if (user) api(`/cbi/clip/${id}/saw`, { method: 'POST', body: { what } }).catch(() => { }); };
-export const playClip = (c) => { solo(c.id); dispatchEvent(new CustomEvent('tt:clip', { detail: c })); };
+/** Opens a clip on the whole screen. list: what comes when you swipe up (the row it stood in); without one, more like it. */
+export const playClip = (c, list) => { solo(c.id); dispatchEvent(new CustomEvent('tt:clip', { detail: { c, list: list || [] } })); };
 const Frame = ({ id, title }) => <iframe src={`https://www.youtube.com/embed/${id}?rel=0&playsinline=1&autoplay=1`} title={title} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />;
-const Meta = ({ c }) => <small>{[c.by, ago(c.at), c.views > 0 && `${plays(c.views)} views`].filter(Boolean).join(' · ')}</small>;
-export function ClipCard({ c, look = '' }) {
+export const Meta = ({ c }) => <small>{[c.by, ago(c.at), c.views > 0 && `${plays(c.views)} views`].filter(Boolean).join(' · ')}</small>;
+export function ClipCard({ c, look = '', list }) {
   const [t, color] = tagOf(c);
-  return <button type="button" className={`gx-clip ${look}`} onClick={() => playClip(c)}><span className="gx-pic"><img src={c.image} alt="" loading="lazy" /><i className="gx-badge" style={{ background: color }}>{t}</i><em><Icon name="play" size={18} /></em></span><span className="gx-text"><b className="gx-title">{c.title}</b><Meta c={c} /></span></button>;
+  return <button type="button" className={`gx-clip ${look}`} onClick={() => playClip(c, list)}><span className="gx-pic"><img src={c.image} alt="" loading="lazy" /><i className="gx-badge" style={{ background: color }}>{t}</i><em><Icon name="play" size={18} /></em></span><span className="gx-text"><b className="gx-title">{c.title}</b><Meta c={c} /></span></button>;
 }
 /** One clip, what it is, what to do with it, and more like it. Used in the sheet and on its own page (for shared links). */
 export function ClipView({ c, more, onPick }) {
@@ -127,27 +128,42 @@ export function useClip(id) {
   useEffect(() => { let on = true; setD(null); if (id) api(`/cbi/clip/${id}`).then((r) => on && setD(r)).catch((e) => on && setD({ error: e.message })); return () => { on = false; }; }, [id]);
   return d;
 }
-/** Stands once in the app. */
+/** One clip of the full-screen player. Only the one in front plays; the YouTube picture is never covered, so swipe on the words or use Next. */
+function Reel({ c, on, near, onNext, last }) {
+  const { user } = useAuth(), [share, setShare] = useState(false), [note, setNote] = useState('');
+  useEffect(() => { if (!on) return undefined; saw(user, c.id, 'open'); const t = setTimeout(() => saw(user, c.id, 'watch'), 25000); return () => clearTimeout(t); }, [on, c.id, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const say = (what, text) => { if (!user) { askSignIn(); return; } saw(user, c.id, what); setNote(text); }, [t, color] = tagOf(c);
+  return <article className={`cs-one ${c.short ? 'tall' : ''}`}>
+    <div className="cs-v">{on ? <Frame id={c.id} title={c.title} /> : near && <img src={c.image} alt="" />}</div>
+    <div className="cs-t"><i style={{ background: color }}>{t}</i><h2>{c.title}</h2><Meta c={c} />{!c.short && c.text && <p>{c.text}</p>}{note && <p role="status">{note}</p>}
+      <div className="cs-a"><button type="button" onClick={() => say('like', 'You will see more like this.')} aria-label="More like this"><Icon name="heart" size={22} /></button><button type="button" onClick={() => say('hide', 'You will see less like this.')} aria-label="Less like this"><Icon name="thumbDown" size={22} /></button><button type="button" onClick={() => setShare(true)} aria-label="Share"><Icon name="share" size={22} /></button>{!last && <button type="button" className="cs-next" onClick={onNext}>Next<Icon name="chevron" size={18} /></button>}</div></div>
+    {share && <ShareSheet title={c.title} text={`${c.title} · ${c.by}`} url={`${location.origin}/news/v/${c.id}`} onClose={() => setShare(false)} />}
+  </article>;
+}
+/** Stands once in the app: clips on the whole screen, swipe up for the next one of the same subject. It never ends while there is more. */
 export function ClipHost() {
-  const [c, setC] = useState(null), d = useClip(c?.id), box = useRef(null);
-  useEffect(() => { const on = (e) => setC(e.detail); addEventListener('tt:clip', on); return () => removeEventListener('tt:clip', on); }, []);
-  const open = !!c;
-  useEffect(() => { box.current?.scrollTo(0, 0); }, [c?.id]);
+  const [q, setQ] = useState(null), [l, setL] = useState([]), [at, setAt] = useState(0), box = useRef(null), idle = useRef(0), asked = useRef(0), open = !!q;
+  const add = (more) => setL((o) => [...o, ...more.filter((x) => x && !o.some((y) => y.id === x.id))]);
+  useEffect(() => { const on = (e) => { const { c, list } = e.detail, k = list.findIndex((x) => x.id === c.id); asked.current = 0; setAt(0); setL(k < 0 ? [c, ...list] : [...list.slice(k), ...list.slice(0, k)]); setQ(c); }; addEventListener('tt:clip', on); return () => removeEventListener('tt:clip', on); }, []);
+  // near the end: first what is like the one that was opened, then the next pages of its subject
+  useEffect(() => { if (!q || at < l.length - 3 || asked.current > 12) return; const n = asked.current++; get(n ? clipUrl(q.topic, 10, n - 1, q.short ? '1' : '0') : `/cbi/clip/${q.id}`).then((r) => { const m = (n ? r?.items : r?.more) || []; if (m.length) add(m.filter((x) => !!x.short === !!q.short)); }); }, [q, at, l.length]);
   // the phone's Back button closes it and stays on the page
   useEffect(() => {
     if (!open) return undefined;
-    const close = () => setC(null), key = (e) => e.key === 'Escape' && history.back(), root = document.documentElement; root.style.overflow = 'hidden'; box.current?.focus();
+    const close = () => setQ(null), key = (e) => { const b = box.current; if (e.key === 'Escape') history.back(); if (b && /^Arrow(Down|Up)$/.test(e.key)) { e.preventDefault(); b.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * b.clientHeight, behavior: 'smooth' }); } }, root = document.documentElement; root.style.overflow = 'hidden'; box.current?.focus();
     history.pushState({ ...history.state, clip: 1 }, ''); addEventListener('keydown', key); addEventListener('popstate', close);
-    return () => { root.style.overflow = ''; removeEventListener('keydown', key); removeEventListener('popstate', close); };
+    return () => { root.style.overflow = ''; clearTimeout(idle.current); removeEventListener('keydown', key); removeEventListener('popstate', close); };
   }, [open]);
-  if (!c) return null;
-  return createPortal(<div className="yc-bg" role="presentation" onClick={() => history.back()}><div className="yc-box" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={c.title} onClick={(e) => { e.stopPropagation(); if (e.target.closest('a')) setC(null); }}>
-    <button type="button" className="yc-x" aria-label="Close" onClick={() => history.back()}><Icon name="close" size={20} /></button><ClipView c={c} more={d?.more} onPick={setC} /></div></div>, document.body);
+  if (!q) return null;
+  const onScroll = () => { clearTimeout(idle.current); idle.current = setTimeout(() => { const b = box.current; if (b) setAt(Math.round(b.scrollTop / b.clientHeight)); }, 160); };
+  return createPortal(<div className="cs" role="dialog" aria-modal="true" aria-label="Videos" onClick={(e) => { if (e.target.closest('a')) setQ(null); }}>
+    <div className="cs-l" ref={box} tabIndex={-1} onScroll={onScroll}>{l.map((c, i) => <Reel key={c.id} c={c} on={i === at} near={Math.abs(i - at) < 3} last={i === l.length - 1} onNext={() => box.current?.scrollBy({ top: box.current.clientHeight, behavior: 'smooth' })} />)}</div>
+    <button type="button" className="cs-x" aria-label="Close" onClick={() => history.back()}><Icon name="close" size={22} /></button></div>, document.body);
 }
 /** A clip is shown once on a page: the first block that takes it keeps it. */
 const taken = new Map();
 const free = (l, by) => l.filter((c) => (taken.get(c.id) ?? by) === by);
-const take = (l, by) => { for (const c of l) taken.set(c.id, by); return l; };
+export const take = (l, by) => { for (const c of l) taken.set(c.id, by); return l; };
 /** Only one picture plays at a time: a clip that starts stops the TV, the radio and the other clips. */
 const solo = (id) => { closeTv(); stopPlayer(); dispatchEvent(new CustomEvent('tt:solo', { detail: id })); };
 /** A big clip that plays right here, and two small ones about the same. */
@@ -169,7 +185,7 @@ function Wire({ topic, page }) {
   const [l, setL] = useState(null), short = topic === 'shorts';
   useEffect(() => { let on = true; get(clipUrl(short ? 'foryou' : topic, 8, page, short ? '1' : '0')).then((r) => { if (!on) return; const by = `${topic}-${page}`; setL(take(free(r?.items || [], by), by)); }); return () => { on = false; }; }, [topic, page, short]);
   if (l && l.length < 2) return null;
-  return <section className="gx-sec"><div className="gx-h"><h2>{short ? 'Short videos' : RAILS[topic]}</h2><Link to={['news', 'politics', 'world'].includes(topic) ? '/news' : topic === 'movies' || topic === 'drama' ? '/netiplay' : topic === 'talks' ? '/podcasts' : '/live'}>See more</Link></div><div className={`gx-l ${short ? 'tall' : 'wide'}`}>{l ? l.map((c) => <ClipCard key={c.id} c={c} look={short ? 'gx-card' : ''} />) : [1, 2, 3].map((i) => <i key={i} className="gx-wait" />)}</div></section>;
+  return <section className="gx-sec"><div className="gx-h"><h2>{short ? 'Short videos' : RAILS[topic]}</h2><Link to={['news', 'politics', 'world'].includes(topic) ? '/news' : topic === 'movies' || topic === 'drama' ? '/netiplay' : topic === 'talks' ? '/podcasts' : '/live'}>See more</Link></div><div className={`gx-l ${short ? 'tall' : 'wide'}`}>{l ? l.map((c) => <ClipCard key={c.id} c={c} list={l} look={short ? 'gx-card' : ''} />) : [1, 2, 3].map((i) => <i key={i} className="gx-wait" />)}</div></section>;
 }
 
 // ---------------- posts from the feed ----------------

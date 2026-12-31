@@ -123,3 +123,4 @@ html.dark .setup-nudge { background: linear-gradient(135deg, color-mix(in srgb, 
 html body .bottomnav, html body .bk-bar { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* tabs with an icon and long words: the words win, the icon is never squashed */
 @media (max-width: 480px) { .seg > .on > svg, .seg > .active > svg, .hub-switch > .on > svg { display: none; } }
+html.dark .alert.alert-info { background: #14233F; color: #C9DAFF; border-color: #27406E; }

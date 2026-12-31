@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CollectButton } from './plus/Social.jsx';
 import { api, uploadMedia } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -183,11 +183,11 @@ export default function SocialHome() {
 
 // ---------------- reels ----------------
 export function SocialReels() {
-  const nav = useNavigate(), { user } = useAuth(), [sp] = useSearchParams(), at = sp.get('at'), [tab, setTab] = useState('all'), [s, setS] = useState({ items: [], next: 0 }), [err, setErr] = useState(''), [make, setMake] = useState(false), seed = useRef(Math.floor(Math.random() * 9e5)), busy = useRef(false), turn = useRef(0);
+  const nav = useNavigate(), first = useLocation().state?.first, { user } = useAuth(), [sp] = useSearchParams(), at = sp.get('at'), [tab, setTab] = useState('all'), [s, setS] = useState({ items: [], next: 0 }), [err, setErr] = useState(''), [make, setMake] = useState(false), seed = useRef(Math.floor(Math.random() * 9e5)), busy = useRef(false), turn = useRef(0);
   const more = useCallback(async () => {
     if (busy.current || s.next === null) return; busy.current = true;
-    try { const r = await api(`/social/reels?tab=${tab}&page=${s.next}&s=${seed.current}`); setS((o) => { let items = r.items.map((x) => ({ ...x, key: turn.current ? `${x.key}~${turn.current}` : x.key })); if (!o.items.length && at) { const k = items.findIndex((x) => x.key === at); if (k > 0) items = [items[k], ...items.filter((_, j) => j !== k)]; } const all = [...o.items, ...items.filter((x) => !o.items.some((y) => y.key === x.key))]; if (r.next === null && all.length) { turn.current += 1; seed.current += 1; } return { items: all, next: r.next === null ? (all.length ? 0 : null) : r.next }; }); } catch (e) { setErr(e.message); } finally { busy.current = false; }
-  }, [s.next, tab, at]);
+    try { const r = await api(`/social/reels?tab=${tab}&page=${s.next}&s=${seed.current}`); setS((o) => { let items = r.items.map((x) => ({ ...x, key: turn.current ? `${x.key}~${turn.current}` : x.key })); if (!o.items.length && at) { const f = items.find((x) => x.key === at) || (first?.key === at ? first : null); if (f) items = [f, ...items.filter((x) => x.key !== at)]; } const all = [...o.items, ...items.filter((x) => !o.items.some((y) => y.key === x.key))]; if (r.next === null && all.length) { turn.current += 1; seed.current += 1; } return { items: all, next: r.next === null ? (all.length ? 0 : null) : r.next }; }); } catch (e) { setErr(e.message); } finally { busy.current = false; }
+  }, [s.next, tab, at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!s.items.length && s.next === 0) more(); }, [s, more]);
   useEffect(() => { document.title = 'Reels · Jamii'; }, []);
   const top = <div className="rl-t"><button type="button" className={tab === 'all' ? 'on' : ''} onClick={() => { if (tab !== 'all') { setTab('all'); setS({ items: [], next: 0 }); } }}>For you</button><button type="button" className={tab === 'following' ? 'on' : ''} onClick={() => { if (!user) { askSignIn(); return; } if (tab !== 'following') { setTab('following'); setS({ items: [], next: 0 }); } }}>Following</button><button type="button" className="rl-new" onClick={() => (user ? setMake(true) : askSignIn())} aria-label="Post a reel"><Icon name="plus" size={22} /></button></div>;

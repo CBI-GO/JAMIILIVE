@@ -1,6 +1,6 @@
 /**
- * Home: live TV on top (NTV Kenya is already on), the two pay buttons, the big icon cards, live TV and offers, then your feed.
- * The look follows the style the person chose (home/styles.js); scan and QR always stand first.
+ * Home: live TV on top, the poster to open a business, four big icons and the moving bar, then what is trending, reels and your feed.
+ * The look follows the style the person chose (home/styles.js); pay is the middle button of the footer (SHOW_PAY brings the two big buttons back).
  * People who are not signed in see Guest.jsx.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +13,7 @@ import { HomeFeed } from '../components/Feed.jsx';
 import Icon from '../components/Icon.jsx';
 import Spotlight, { useSpotlight } from '../components/Spotlight.jsx';
 import HomeTv from '../components/HomeTv.jsx';
+import { HomeReels, MoreBar, StartPoster, Trending, Trust } from '../home/top.jsx';
 import { firstPage, markLanded } from '../components/StartPage.jsx';
 import { Alert, Page, VerifiedTick, useAsync } from '../components/ui.jsx';
 import { useApp } from '../appmode.jsx';
@@ -41,17 +42,20 @@ const TILES = {
   cover: ['/cover', 'shield', 'green', 'Insurance', 'Cover for you and your things'], more: ['/more', 'apps', 'slate', 'All services', 'Everything in Jamii'],
   netiplay: ['/netiplay', 'film', 'red', 'Netiplay', 'Films and shows, watch or download'],
 };
-const FIRST = ['live', 'market', 'bookings', 'travel', 'events', 'bills', 'business', 'social', 'netiplay', 'parcel', 'auctions', 'wallet', 'collect', 'family', 'jobs', 'profiles', 'cover', 'more'];
-/** The big icon cards. What this person uses most comes first; the rest keeps its place, so the eye finds it again. */
-function Tiles({ learned, biz, facts }) {
-  const [all, setAll] = useState(false), keys = [...(learned || []).filter((k) => TILES[k] && k !== 'business').slice(0, 2), ...FIRST].filter((k, i, a) => a.indexOf(k) === i);
-  return <>
-    <nav className="big-tiles" aria-label="Services">{(all ? keys : keys.slice(0, 8)).map((k) => {
+/** The first four are always seen. Jamii Live is last: its TV already plays on top. */
+const FIRST = ['social', 'market', 'bookings', 'travel', 'events', 'bills', 'business', 'netiplay', 'parcel', 'auctions', 'wallet', 'collect', 'family', 'jobs', 'profiles', 'cover', 'more', 'live'];
+/** The two big buttons "Show my QR" and "Scan to pay", with the wallet line under them. Taken off for now, on trial: true brings them back. */
+const SHOW_PAY = false;
+/** Four big icon cards, and one bar that says what else there is and opens the rest. */
+function Tiles({ biz, facts }) {
+  const [all, setAll] = useState(false);
+  return <div className="ht-tiles">
+    <nav className="big-tiles" aria-label="Services">{(all ? FIRST : FIRST.slice(0, 4)).map((k) => {
       const mine = k === 'business' && biz, [to, ic, tone, label, sub] = mine ? ['/merchant', 'store', 'green', 'My business', 'Sales, till, stock and staff'] : TILES[k];
       return <Link key={k} to={to} className={`big-tile tone-${tone}`}><span className="big-ico" aria-hidden="true"><Icon name={ic} /></span>{k === 'live' && <span className="tile-live">Live</span>}<b>{label}</b><span>{facts[k] || sub}</span></Link>;
     })}</nav>
-    <button type="button" className="tiles-more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'More services'}</button>
-  </>;
+    <MoreBar open={all} onOpen={() => setAll(!all)} />
+  </div>;
 }
 /** Short true facts for the cards, from what is on Jamii right now. */
 const factsOf = (fy, st) => {
@@ -93,17 +97,21 @@ function Member() {
   return (
     <Page title={<span className="home-name" title={user?.name}>{first ? first[0] + first.slice(1).toLowerCase() : 'Welcome'} {user?.verified && <VerifiedTick size={18} />}</span>} subtitle={hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}>
       <Approvals items={approvals} onDone={() => { home.reload(); api('/w/approvals').then((r) => setApprovals(r.items)).catch(() => { }); }} />
-      <QuickPay bal={c?.waas_status === 'active' ? home.data?.balance : null} />
+      {SHOW_PAY && <QuickPay bal={c?.waas_status === 'active' ? home.data?.balance : null} />}
+      {mix && <HomeTv />}
+      {mix && <StartPoster />}
       {user?.unread > 0 && <Notices key={approvals?.length || 0} />}
       {has('admin') && <Link to="/dashboards" className="owner-link"><Icon name="grid" size={20} /><span className="grow"><b>All dashboards</b><span className="small">Admin, businesses, agents and counties</span></span><Icon name="chevron" size={18} /></Link>}
       {home.error && <Alert>{home.error}</Alert>}
       {c && !c.prompts_enabled && <Alert kind="info">Payment prompts are off, so shops cannot send you a payment request. Turn them on in Settings.</Alert>}
       {!asked && <section className="hz-ask"><b>Make this Home yours</b><p>Choose what you like and how it looks. It takes a minute.</p><span><Link to="/my-home" className="btn">Choose</Link><button type="button" className="btn" onClick={noAsk}>Keep it like this</button></span></section>}
       {!mix && <Styled key={`style-${style.id}`} s={style} biz={has('merchant')} />}
-      {mix && <HomeTv />}
-      {mix && <Tiles learned={fy.data?.tiles} biz={has('merchant')} facts={factsOf(fy.data, sp.stations)} />}
+      {mix && <Tiles biz={has('merchant')} facts={factsOf(fy.data, sp.stations)} />}
       {mix && <Spotlight items={sp.items} loading={sp.loading} pics={fy.data?.items} seller={has('merchant')} />}
+      {mix && <Trust />}
       <DemoStats />
+      {mix && <Trending />}
+      {mix && <HomeReels />}
       <NewTicketPrompt />
       {bills.length > 0 && <section className="card hm-bills"><div className="section-head"><h3>Your bills</h3><Link to="/bills" className="link small">All bills</Link></div>
         {bills.slice(0, 3).map((b) => <button key={b.id} className="bill-row" onClick={() => nav(`/bills?pay=${b.id}`)}><span className="bill-ico"><Icon name={b.kind === 'utility' ? 'bolt' : b.kind === 'jamii' ? 'store' : 'receipt'} size={20} /></span><span className="grow"><b>{b.nickname}</b><span className="small muted">{b.kind === 'jamii' ? b.business_name : b.account_ref}</span></span><span className="amt">{b.last_amount || b.default_amount ? kes(b.last_amount || b.default_amount) : 'Pay'}</span><Icon name="chevron" size={18} /></button>)}</section>}
