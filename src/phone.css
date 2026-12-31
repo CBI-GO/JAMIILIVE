@@ -113,3 +113,5 @@ html.dark .bk-bar .on { color: #FDBA74; }
 html.larger-text .btn { white-space: normal; }
 @media (max-width: 999px) { html body .np-filters select { font-size: 16px; } .js-cats button, [class*="-cats"] > button, .np-tabs a { min-height: 40px; } }
 html.dark .setup-nudge { background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 22%, var(--card)), var(--card)); color: var(--ink); } html.dark .setup-nudge .small { color: var(--muted); }
+/* the words of the page never shine through the footer */
+html body .bottomnav, html body .bk-bar { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
