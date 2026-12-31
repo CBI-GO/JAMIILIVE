@@ -19,6 +19,7 @@ import { internalMutation, internalQuery } from "../../_generated/server";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { fail, jsonOr } from "../kit";
+import { ownerOfJamii } from "../phone/shop";
 import { normalizePhone, randomCode, realPhone } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Handlers } from "../core/area";
@@ -425,7 +426,7 @@ export const handlers: Handlers = {
   "GET /chat/people": read("user", async (ctx, r) => {
     const { q } = r.query(z.object({ q: z.string().trim().max(60).default("") })), who = peopleCache(ctx), out: Awaited<ReturnType<People>>[] = [], seen = new Set<string>();
     // a phone number finds the person; otherwise the people I chat with, then people I follow
-    if (/^[+\d\s-]{9,}$/.test(q)) { try { const phone = normalizePhone(q), u = await ctx.db.query("ttUsers").withIndex("by_phone", (x) => x.eq("phone", phone)).first(); if (u && u.status === "active" && u._id !== r.userId) return { items: [{ ...(await who(u._id)), about: (await presenceOf(ctx, u._id))?.about ?? null }] }; } catch { /* not a phone */ } return { items: [] }; }
+    if (/^[+\d\s-]{9,}$/.test(q)) { const ours = await ownerOfJamii(ctx, q); if (ours) return { items: ours.user && ours.user._id !== r.userId ? [await who(ours.user._id)] : [] }; try { const phone = normalizePhone(q), u = await ctx.db.query("ttUsers").withIndex("by_phone", (x) => x.eq("phone", phone)).first(); if (u && u.status === "active" && u._id !== r.userId) return { items: [{ ...(await who(u._id)), about: (await presenceOf(ctx, u._id))?.about ?? null }] }; } catch { /* not a phone */ } return { items: [] }; }
     if (q.startsWith("@") && q.length > 2) { const u = await ctx.db.query("ttUsers").withIndex("by_usernameLower", (x) => x.eq("usernameLower", q.slice(1).toLowerCase())).first(); if (u && u.status === "active") return { items: [await who(u._id)] }; }
     for (const x of await ctx.db.query("ttChatMembers").withIndex("by_userId_and_lastAt", (z2) => z2.eq("userId", r.userId)).order("desc").take(200)) {
       const c = await ctx.db.get("ttChats", x.chatId); if (!c || c.kind !== "direct") continue;
@@ -444,6 +445,8 @@ export const handlers: Handlers = {
     const b = r.body(z.object({ userId: ID.optional(), phone: z.string().max(24).optional() }));
     let other: Uid | null = b.userId ? ctx.db.normalizeId("ttUsers", b.userId) : null;
     let line: string | undefined;
+    const ours = !other && b.phone ? await ownerOfJamii(ctx, b.phone) : undefined;
+    if (ours) { if (!ours.user) throw fail(404, "Nobody has this Jamii number yet", "NOT_ON_JAMII"); other = ours.user._id; if (other !== r.userId) line = ours.number; }
     if (!other && b.phone) { const phone = normalizePhone(b.phone), linked = await ctx.db.query("ttPhoneLinks").withIndex("by_number", (q) => q.eq("number", realPhone(phone))).unique(), u = linked ? await ctx.db.get("ttUsers", linked.userId) : await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first(); if (u && linked && realPhone(u.phone) !== linked.number && u._id !== r.userId) line = linked.number; if (!u) throw fail(404, "This number is not on Jamii yet. Invite them!", "NOT_ON_JAMII"); other = u._id; }
     if (!other) throw fail(400, "Pick a person", "BAD_REQUEST");
     return { id: (await directChat(ctx, r.userId, other, line))._id };

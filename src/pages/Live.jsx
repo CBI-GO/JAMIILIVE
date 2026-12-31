@@ -604,7 +604,7 @@ export function Board({ h, cur, onPick, onGo, start = 'all' }) {
   const mine = h.following.filter((c) => c.kind !== 'podcast'), part = (title, l) => l.length > 0 && <section className="sl-sec" key={title}><div className="sl-h"><h3>{title}</h3></div>{grid(l)}</section>, found = t.length > 1 ? [...tv, ...radio, ...world].filter(hit) : null;
   return <>
     <TopLive h={h} onGo={onGo} />
-    <label className="brd-q"><Icon name="search" size={19} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a station or a programme" aria-label="Find a station or a programme" /></label>
+    <div className="pin-top"><label className="brd-q"><Icon name="search" size={19} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a station or a programme" aria-label="Find a station or a programme" /></label></div>
     {!found && <div className="brd-k" role="tablist">{KINDS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>}
     {found ? found.length ? grid(found) : <p className="sl-none">No station matches “{q}”.</p> : <>
       {kind === 'all' && <>{part('My stations', mine)}{part('Kenyan TV', tv)}{part('Kenyan radio', radio)}{part('World', world)}</>}

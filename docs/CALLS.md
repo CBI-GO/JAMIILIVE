@@ -5,6 +5,11 @@ Looked into on 31 December 2026. Nothing is built yet. Prices come from search r
 ## What is built
 - **Linked numbers.** A person's Jamii number, and up to 5 more SIM numbers proved with a WhatsApp code. One number rings one account. Anybody in Ji Chat who dials it calls free over the internet. Calls from normal phones still ring the SIM card.
 - **Dial pad** (`/chat/dial`): somebody on Jamii is a free Ji Chat call; any other phone is paid by the second from the Jamii Wallet. The caller first allows a daily limit with the PIN. Money for the longest call is put aside, and what was not used goes straight back.
+- **Free Jamii number** (`/chat/number`): a person types any SIM number of theirs, proves it with a WhatsApp code (the number they signed up with needs none), and chooses a free number from our own series that looks like it: 0712 345 678 becomes 0910 345 678. One for each account. It works in Ji Chat at once. A number that was given back rests 90 days. People can change it 3 times in 90 days.
+- **The series is not ours yet.** The first digits (0910 to begin with) are only a choice on `/admin/calls`. The Communications Authority gives ranges to licensed companies, so the partner must confirm the range in writing before the numbers can ring on normal phones. If it is another range, change it there: everybody keeps the last 6 digits.
+- **Call credit:** money put aside from the wallet with the PIN. What is left can go back to the wallet at any time.
+- **Minutes:** packages the owner sets (price, minutes to the same network, or minutes to others, days). It is one pot: 20 minutes to the same network, or 10 to others, or a mix. A person can buy for somebody else. A call uses minutes first, then credit, then the wallet when a daily limit is allowed.
+- **Nothing is sold while no phone company (or the practice line) is on.** People tap "Tell me", and the owner sees how many wait.
 - **Owner page** (`/admin/calls`): prices by country, phone companies with their cost, the last 30 days, and a practice line that pretends calls with test money.
 - **No phone company is connected**, so normal phones do not ring yet, and calls from them do not come in. There is no shared number, and nobody pays a monthly fee.
 
@@ -14,6 +19,8 @@ Looked into on 31 December 2026. Nothing is built yet. Prices come from search r
 3. Set `JAMII_MERCHANT_ID`, so the price of calls goes to Jamii's own wallet.
 4. Calls from normal phones: ring the owner of the number (`ownerOf` in `phone/data.ts`). With a diverted SIM the company must send the number that was first called (Diversion header).
 5. Ask whether people may show their own proved SIM number when they call out.
+
+6. When it is on, write to the people who tapped "Tell me" (`want` in `ttPhonePrefs`).
 
 ## How it works
 

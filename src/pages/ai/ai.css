@@ -273,7 +273,7 @@ html.qa-open { overflow: hidden; }
 
 /* ---------- documents ---------- */
 .de { display: flex; flex-direction: column; gap: 10px; }
-.de-bar { position: sticky; top: 56px; z-index: 3; display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .06); }
+.de-bar { position: sticky; top: var(--bar); z-index: 3; display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .06); }
 .de-bar button, .de-bar label { min-width: 34px; height: 34px; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 15px var(--body); cursor: pointer; padding: 0 6px; position: relative; }
 .de-bar button:hover, .de-bar label:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .de-bar select { width: auto; flex: none; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }

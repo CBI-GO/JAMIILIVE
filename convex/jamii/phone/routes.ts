@@ -15,6 +15,13 @@ const P = internal.jamii.phone.data;
 const step = async (ctx: ActionCtx, key: string, userId: Id<"ttUsers">, body: unknown): Promise<Record<string, unknown>> => JSON.parse(await ctx.runMutation(P.post, { key, params: {}, query: {}, bodyJson: JSON.stringify(body), appUrl: "", userId }));
 const purpose = (userId: string) => `link_phone:${userId}`;
 
+/** Credit and minutes always ask for the PIN. */
+const paid = (key: string): Routes[string] => async (ctx, req) => {
+  const userId = await requireUser(ctx, req), { pin, ...b } = parse(z.object({ pin: z.string().max(8).optional() }).passthrough(), req.body);
+  await checkMyPin(ctx, userId, 0, pin, true);
+  return { json: await step(ctx, key, userId, b) };
+};
+
 export const phoneRoutes: Routes = {
   ...routesFrom(data.handlers, P.get, P.post),
   "POST /phone/link/start": async (ctx, req) => {
@@ -27,6 +34,8 @@ export const phoneRoutes: Routes = {
     await checkCode(ctx, realPhone(normalizePhone(b.number)), purpose(userId), b.code);
     return { json: await step(ctx, "POST /phone/link/save#", userId, { number: b.number }) };
   },
+  "POST /phone/credit/load": paid("POST /phone/credit/load#"),
+  "POST /phone/packs/buy": paid("POST /phone/packs/buy#"),
   "POST /phone/limit": async (ctx, req) => {
     const userId = await requireUser(ctx, req), b = parse(z.object({ daily: z.number().min(0).max(5000), pin: z.string().max(8).optional() }), req.body);
     if (b.daily > 0) await checkMyPin(ctx, userId, 0, b.pin, true); // turning it off is always allowed

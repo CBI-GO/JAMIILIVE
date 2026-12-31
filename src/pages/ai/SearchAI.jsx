@@ -6,11 +6,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { api } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
 import { Markdown, openAI } from './lib.jsx';
 
 const cache = new Map();
 /** One AI search per query (waits until typing stops; the answer counts towards today's searches). */
-export function useAiSearch(q, on) {
+export function useAiSearch(q, wanted) {
+  const { user } = useAuth(), on = wanted && !!user; // a guest is never stopped by a sign-in box while searching
   const [d, setD] = useState(null), [busy, setBusy] = useState(false), run = useRef(0);
   useEffect(() => {
     const t = q.trim(); if (!on || t.length < 3) { setD(null); return undefined; }

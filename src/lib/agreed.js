@@ -15,7 +15,7 @@ const MONEY = [
   /^\/(w|mw|v6\/me)\/bills\/[^?]+\/pay(-split)?$/, /^\/w\/send$/, /^\/(w|me)\/wallet\/topup$/, /^\/bills\/(public\/[bt]\/[^/]+|bills\/[^/]+)\/pay$/,
   /^\/pay\/(start|card\/start|lot\/[^/]+|penalty\/[^/]+|season\/[^/]+|zone\/[^/]+|repeat\/[^/]+\/approve)$/, /^\/p2\/season-ticket\//, /^\/payfor$/, /^\/portal\/[^/]+\/pay$/,
   /^\/market\/(checkout|orders\/checkout|auctions\/[^/]+\/(bid|pay-balance))$/, /^\/store\/[^/]+\/order$/, /^\/v6\/public\/cart\/[^/]+\/[^/]+\/pay$/,
-  /^\/(rides|parcels|adverts|adverts\/deals|voice\/plans|cover\/plans)$/, /^\/cover\/plans\/[^/]+\/pay$/, /^\/travel\/trips\/[^/]+\/book$/, /^\/social\/events\/[^/]+\/(join|group-pay)$/,
+  /^\/(rides|parcels|adverts|adverts\/deals|voice\/plans|cover\/plans)$/, /^\/phone\/(packs\/buy|credit\/load)$/, /^\/cover\/plans\/[^/]+\/pay$/, /^\/travel\/trips\/[^/]+\/book$/, /^\/social\/events\/[^/]+\/(join|group-pay)$/,
 ];
 export const movesMoney = (method, path) => method === 'POST' && MONEY.some((r) => r.test(path.split('?')[0]));
 

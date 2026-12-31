@@ -56,7 +56,7 @@ export function ProfilesHome() {
       </Link>
       <div className="tabs scroll" role="tablist">{[['people', 'People'], ['companies', 'Companies'], ['jobs', 'Jobs'], ['mine', 'My connections']].map(([k, v]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}</div>
       {(tab === 'people' || tab === 'companies') && <>
-        <div className="search-row with-ico"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tab === 'people' ? 'Search names, skills, towns…' : 'Search companies…'} aria-label="Search" /></div>
+        <div className="search-row with-ico pin-top"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tab === 'people' ? 'Search names, skills, towns…' : 'Search companies…'} aria-label="Search" /></div>
         {tab === 'people' && <label className="check small"><input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> <span>Only people open to work</span></label>}
         {s.error && <Alert>{s.error}</Alert>}
         {tab === 'people' && <div className="stack">{(s.data?.people || []).map((p) => <PersonRow key={p.user_id} p={p} />)}{s.data && !s.data.people.length && <p className="muted center">No one found.</p>}</div>}
@@ -243,7 +243,7 @@ export function JobsList({ embedded }) {
   const { user } = useAuth();
   const d = useAsync(() => api(`/profiles/jobs?q=${encodeURIComponent(q)}${following ? '&following=1' : ''}`), [q, following]);
   const body = <>
-    <div className="search-row with-ico"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search jobs, companies, towns…" aria-label="Search jobs" /></div>
+    <div className="search-row with-ico pin-top"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search jobs, companies, towns…" aria-label="Search jobs" /></div>
     {user && <label className="check small"><input type="checkbox" checked={following} onChange={(e) => setFollowing(e.target.checked)} /> <span>Only companies I follow</span></label>}
     {d.error && <Alert>{d.error}</Alert>}
     <div className="stack">{(d.data?.jobs || []).map((j) => (

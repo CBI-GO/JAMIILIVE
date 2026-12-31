@@ -7,7 +7,15 @@ export const jamiiPhoneTables = {
   /** A SIM number its owner proved with a WhatsApp code. One number rings one account. */
   ttPhoneLinks: defineTable({ number: S, userId: U }).index("by_number", ["number"]).index("by_userId", ["userId"]),
   /** What a person allows: how much calls may take from the wallet in a day (set with the PIN; 0 = off). */
-  ttPhonePrefs: defineTable({ userId: U, dailyCents: N, askDay: O(S), asks: O(N) }).index("by_userId", ["userId"]),
+  ttPhonePrefs: defineTable({ userId: U, dailyCents: N, askDay: O(S), asks: O(N), creditCents: O(N), creditMode: O(S), want: O(B) }).index("by_userId", ["userId"]).index("by_want", ["want"]),
+  /** One row: the first digits of every free Jamii number, and which network counts as "the same". The owner sets it. */
+  ttPhoneShop: defineTable({ series: S, network: S }),
+  /** A person's free Jamii number: the series + these 6 digits. A number that was given back rests before somebody else can take it. */
+  ttPhoneNumbers: defineTable({ tail: S, userId: O(U), sim: O(S), restUntil: O(N) }).index("by_tail", ["tail"]).index("by_sim", ["sim"]).index("by_userId", ["userId"]),
+  /** Minutes for sale. One pot: `same` minutes to the same network, or `other` minutes to the others. */
+  ttPhonePacks: defineTable({ name: S, cents: N, same: N, other: N, days: N, on: B }),
+  /** Minutes a person has. `left` is in seconds to the same network. */
+  ttPhoneBundles: defineTable({ userId: U, ref: S, name: S, same: N, other: N, left: N, until: N, mode: S, by: O(U) }).index("by_userId_and_until", ["userId", "until"]).index("by_ref", ["ref"]),
   /** What people pay for a minute. The longest prefix that fits is used. */
   ttPhoneRates: defineTable({ prefix: S, name: S, cents: N, on: B }).index("by_prefix", ["prefix"]),
   /** Phone companies. "practice" pretends (test money only); "sip" is a real one and works after its connector is added. */
@@ -16,6 +24,7 @@ export const jamiiPhoneTables = {
     userId: U, number: S, place: S, trunkId: v.id("ttPhoneTrunks"), practice: O(B),
     status: S, // ringing | live | ended | missed
     rateCents: N, costCents: N, holdCents: N, mode: S, account: S,
+    fromCredit: O(B), bundleId: O(v.id("ttPhoneBundles")), freeSecs: O(N), freeRate: O(N),
     startedAt: N, answeredAt: O(N), endedAt: O(N), seconds: N, cents: N, lastPing: N,
   }).index("by_userId_and_startedAt", ["userId", "startedAt"]).index("by_status_and_startedAt", ["status", "startedAt"]).index("by_startedAt", ["startedAt"]),
 };

@@ -14,7 +14,7 @@ import { normalizePhone, realPhone } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Handlers } from "../core/area";
 import { MEDIA, nameOf } from "../social/core";
-import { ownerOf } from "../phone/data";
+import { jamiiNumberOf, ownerOf } from "../phone/shop";
 import { showNumber } from "../phone/rules";
 import { blocked, chatOf, mustMember, peopleCache, send } from "../chat/data";
 
@@ -27,6 +27,7 @@ const fresh = (l: Line | null) => (l?.status && (!l.status.until || l.status.unt
 export async function numbersOf(ctx: QueryCtx, u: Doc<"ttUsers">) {
   const own = realPhone(u.phone), list = (await ctx.db.query("ttPhoneLinks").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(20)).map((l) => l.number);
   if (!list.includes(own) && (await ownerOf(ctx, own))?._id === u._id) list.unshift(own);
+  const free = await jamiiNumberOf(ctx, u._id); if (free) list.push(free);
   return list;
 }
 /** The line somebody reaches when they call in this chat. */
@@ -49,7 +50,7 @@ async function businesses(ctx: QueryCtx, userId: Uid) { const out = []; for (con
 
 export const handlers: Handlers = {
   "GET /voice/me": read("user", async (ctx, r) => {
-    const nums = await numbersOf(ctx, r.user), saved = await ctx.db.query("ttVoiceLines").withIndex("by_userId", (q) => q.eq("userId", r.userId)).take(40), who = peopleCache(ctx), lines = nums.map((n, i) => lineOut(saved.find((l) => l.key === n) ?? null, n, showNumber(n), i ? `Number ${i + 1}` : "Main"));
+    const nums = await numbersOf(ctx, r.user), saved = await ctx.db.query("ttVoiceLines").withIndex("by_userId", (q) => q.eq("userId", r.userId)).take(40), who = peopleCache(ctx), free = await jamiiNumberOf(ctx, r.userId), lines = nums.map((n, i) => ({ free: n === free, ...lineOut(saved.find((l) => l.key === n) ?? null, n, showNumber(n), n === free ? "Jamii number" : i ? `Number ${i + 1}` : "Main") }));
     if (lines.length && !lines.some((l) => l.primary)) lines[0].primary = true;
     const biz = []; for (const m of await businesses(ctx, r.userId)) biz.push(lineOut(await lineOf(ctx, `biz:${m._id}`), `biz:${m._id}`, "Business chat", m.name));
     const mails = []; for (const m of await ctx.db.query("ttVoiceMails").withIndex("by_toId", (q) => q.eq("toId", r.userId)).order("desc").take(50)) mails.push({ id: m._id, from: await who(m.fromId), chat_id: m.chatId, url: m.url, secs: m.secs, heard: m.heard, at: m._creationTime, line: lines.find((l) => l.key === m.line)?.name ?? null });

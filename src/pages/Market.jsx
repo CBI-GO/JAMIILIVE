@@ -139,7 +139,7 @@ export function MarketHome() {
   return (
     <Page title="Jamii Market" subtitle="Trusted & verified" back="/" action={<CartBtn n={h?.cartCount} />}>
       <HubSwitch on="market" />
-      <div className="mk-search">
+      <div className="mk-search pin-top">
         <div className="search-row with-ico grow"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search products, shops, fundis, houses…" aria-label="Search Jamii Market" /></div>
         <button className={`chip near ${coords ? 'on' : ''}`} onClick={coords ? clear : ask} aria-pressed={!!coords}><Icon name="pin" size={16} /> Near me</button>
       </div>
@@ -215,7 +215,7 @@ export function MarketBrowse() {
   const title = kind === 'rental' ? 'Houses for rent' : kind === 'service' ? 'Professionals & fundis' : category ? ITEM_CAT[category] : followed ? 'Your trusted shops' : 'Jamii Market';
   return (
     <Page title={title} subtitle="Jamii Market" back="/market">
-      <div className="search-row with-ico"><Icon name="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search" /></div>
+      <div className="search-row with-ico pin-top"><Icon name="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search" /></div>
       <div className="chips scroll nowrap">
         {[['new', 'Newest'], ['trending', 'Trending'], ['popular', 'Popular'], ['near', 'Near me'], ['price_asc', 'Price ↑'], ['price_desc', 'Price ↓']].map(([k, v]) => (
           <button key={k} className={`chip ${sort === k ? 'on' : ''}`} onClick={() => { if (k === 'near' && !coords) ask(); set('sort', k); }}>{v}</button>

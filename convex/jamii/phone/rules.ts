@@ -40,3 +40,31 @@ export const pickTrunk = <T extends { on: boolean; serves: string[]; costCents: 
   trunks.filter((t) => t.on && t.serves.includes(network)).sort((a, b) => a.costCents - b.costCents)[0] ?? null;
 /** By the second, rounded up to a whole cent, never more than was put aside. */
 export const priceOf = (seconds: number, rateCents: number, holdCents: number) => Math.min(holdCents, Math.ceil((Math.max(0, seconds) * rateCents) / 60));
+
+// ---------------- free Jamii numbers and minutes ----------------
+export const FIRST_SHOP = { series: "0910", network: "telkom" };
+export type Pack = { name: string; cents: number; same: number; other: number; days: number; on: boolean };
+/** Until the owner saves others. */
+export const FIRST_PACKS: Pack[] = [
+  { name: "Day", cents: 2000, same: 20, other: 10, days: 1, on: true },
+  { name: "Week", cents: 5000, same: 50, other: 25, days: 7, on: true },
+  { name: "Month", cents: 10000, same: 100, other: 50, days: 30, on: true },
+];
+export const fullNumber = (series: string, tail: string) => "254" + series.slice(1) + tail;
+/** "0910 345 678", "+254910345678" → "345678" when it starts with our series, else null. */
+export function tailOf(series: string, input: string): string | null {
+  const d = input.replace(/[\s\-().]/g, "").replace(/^(\+|00)/, "").replace(/^254/, "").replace(/^0/, "");
+  return d.length === 9 && d.startsWith(series.slice(1)) && /^\d+$/.test(d) ? d.slice(3) : null;
+}
+/** Endings that look like the person's own number, the closest first. want: digits it must end with. */
+export function endingsFor(sim: string, want = ""): string[] {
+  const n = sim.slice(-9), a = n.slice(3, 6), b = n.slice(6), out: string[] = [];
+  if (want.length === 6) return [want];
+  if (!want) out.push(a + b, b + a, b + b, n.slice(0, 3) + b, a + a, n.slice(-4) + n.slice(-2), n.slice(-2) + n.slice(-4), n.slice(2, 5) + b);
+  else for (const x of [n, b + a, a + b, b + b, n.slice(0, 3) + a]) out.push(x.slice(-(6 - want.length)) + want);
+  const room = 10 ** (6 - want.length), start = Number(n.slice(-(6 - want.length)));
+  for (let i = 1; i <= 40; i++) out.push(String((start + i * 7) % room).padStart(6 - want.length, "0") + want);
+  return [...new Set(out)];
+}
+/** How many seconds of the pot one second of this call takes. Calls abroad never use minutes. */
+export const potRate = (p: { same: number; other: number }, shopNetwork: string, network: Network): number | null => (network === "abroad" ? null : network === shopNetwork ? 1 : p.other > 0 ? p.same / p.other : null);

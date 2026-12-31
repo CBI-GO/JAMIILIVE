@@ -43,7 +43,7 @@ describe("calls to normal phones", () => {
   test("a call puts money aside, takes the price by the second and gives the rest back; the book adds up", async () => {
     const { t, amina } = await ready(); await fund(t, "2000000001", 10_000);
     const start = () => ask(t, "POST /phone/calls", amina, { number: OUTSIDE });
-    await expect(start()).rejects.toThrow(/how much/); await ask(t, "POST /phone/limit#", amina, { daily: 50 });
+    await expect(start()).rejects.toThrow(/call credit/); await ask(t, "POST /phone/limit#", amina, { daily: 50 });
     const { id } = await start(); expect(await wallet(t, "2000000001")).toBe(5_000); // the day's limit, not the whole wallet
     await expect(start()).rejects.toThrow(/already in a call/);
     await t.mutation(internal.jamii.phone.data.answered, { id }); vi.setSystemTime(Date.now() + 90_000);
@@ -77,5 +77,36 @@ describe("calls to normal phones", () => {
     await ask(t, "POST /phone/link/save#", amina, { number: "0733 555 666" }); expect(await look(john, "+254733555666")).toBe(amina); expect((await ask(t, "GET /phone/me", amina)).numbers.map((n: { show: string }) => n.show)).toEqual(["0712 000 001", "0733 555 666"]);
     await ask(t, "POST /phone/link/save#", john, { number: "0733555666" }); expect(await look(amina, "0733555666")).toBe(john); expect(await t.run((ctx) => ctx.db.query("ttNotices").collect())).toMatchObject([{ userId: amina }]);
     const mine = (await ask(t, "GET /phone/me", john)).numbers.find((n: { id: string | null }) => n.id); await expect(ask(t, "DELETE /phone/links/:id", amina, {}, { id: mine.id })).rejects.toThrow(/not found/); await ask(t, "DELETE /phone/links/:id", john, {}, { id: mine.id }); expect(await look(amina, "0733555666")).toBeUndefined();
+  });
+
+  test("a free number: made from an own SIM, one for each person, found when dialled, and it rests after a change", async () => {
+    const { t, owner, amina } = await ready(), me = "0712 000 001";
+    const x = await ask(t, "GET /phone/ideas", amina, { sim: me }); expect(x).toMatchObject({ proved: true, series: "0910" }); expect(x.ideas[0]).toEqual({ tail: "000001", show: "0910 000 001" }); expect(x.ideas).toHaveLength(6);
+    expect((await ask(t, "GET /phone/ideas", amina, { sim: me, want: "77" })).ideas.every((i: { tail: string }) => i.tail.endsWith("77"))).toBe(true);
+    await expect(ask(t, "POST /phone/number", amina, { sim: "0722 111 222", tail: "111222" })).rejects.toThrow(/code/);
+    expect(await ask(t, "POST /phone/number", amina, { sim: me, tail: "000001" })).toEqual({ show: "0910 000 001" });
+    for (const n of ["0910 000 001", "+254910000001"]) expect(await ask(t, "GET /phone/look", owner, { number: n })).toMatchObject({ where: "jamii", user: { id: amina } });
+    expect(await ask(t, "GET /phone/look", owner, { number: "0910 999 999" })).toMatchObject({ where: "none", code: "NOBODY" }); expect(await ask(t, "GET /phone/look", owner, { number: "0900 123 456" })).toMatchObject({ code: "PREMIUM" });
+    await expect(ask(t, "POST /phone/number", owner, { sim: "0712 000 009", tail: "000001" })).rejects.toThrow(/just taken/);
+    await ask(t, "POST /phone/number", amina, { sim: me, tail: "123456" }); await expect(ask(t, "POST /phone/number", owner, { sim: "0712 000 009", tail: "000001" })).rejects.toThrow(/just taken/);
+    vi.setSystemTime(Date.now() + 91 * 86400_000); expect(await ask(t, "POST /phone/number", owner, { sim: "0712 000 009", tail: "000001" })).toEqual({ show: "0910 000 001" });
+    await ask(t, "POST /phone/admin/shop", owner, { series: "0915", network: "telkom" }); expect(await ask(t, "GET /phone/look", owner, { number: "0915 123 456" })).toMatchObject({ where: "jamii", user: { id: amina } });
+  });
+  test("minutes are used first, then credit; what is left goes back; the book adds up", async () => {
+    const { t, owner, amina } = await ready(); await fund(t, "2000000001", 10_000);
+    const packs = (await ask(t, "GET /phone/shop", amina)).packs; expect(packs[0]).toMatchObject({ price: 20, same: 20, other: 10 });
+    const buy = { id: packs[0].id, key: "key-00000001" }; await ask(t, "POST /phone/packs/buy#", amina, buy); await ask(t, "POST /phone/packs/buy#", amina, buy); expect(await wallet(t, "2000000001")).toBe(8_000);
+    await ask(t, "POST /phone/credit/load#", amina, { amount: 10, key: "key-00000002" }); expect(await ask(t, "GET /phone/shop", amina)).toMatchObject({ credit: 10, bundles: [{ same: 20, other: 10 }] });
+    // another network: 10 minutes from the pot, then credit
+    const a = await ask(t, "POST /phone/calls", amina, { number: OUTSIDE }); expect(await ask(t, "GET /phone/shop", amina)).toMatchObject({ credit: 0, bundles: [] });
+    await t.mutation(internal.jamii.phone.data.answered, { id: a.id }); vi.setSystemTime(Date.now() + 5 * 60_000);
+    expect(await ask(t, "POST /phone/calls/:id/end", amina, {}, { id: a.id })).toMatchObject({ seconds: 300, cost: 0 }); expect(await ask(t, "GET /phone/shop", amina)).toMatchObject({ credit: 10, bundles: [{ same: 10, other: 5 }] });
+    const b = await ask(t, "POST /phone/calls", amina, { number: OUTSIDE }); await t.mutation(internal.jamii.phone.data.answered, { id: b.id }); vi.setSystemTime(Date.now() + 6 * 60_000);
+    expect(await ask(t, "POST /phone/calls/:id/end", amina, {}, { id: b.id })).toMatchObject({ seconds: 360, cost: 4 }); expect(await ask(t, "GET /phone/shop", amina)).toMatchObject({ credit: 6, bundles: [] });
+    // the same network takes one minute for one minute
+    await ask(t, "POST /phone/packs/buy#", amina, { ...buy, key: "key-00000003" }); const c = await ask(t, "POST /phone/calls", amina, { number: "0770 111 222" }); await t.mutation(internal.jamii.phone.data.answered, { id: c.id }); vi.setSystemTime(Date.now() + 5 * 60_000);
+    await ask(t, "POST /phone/calls/:id/end", amina, {}, { id: c.id }); expect(await ask(t, "GET /phone/shop", amina)).toMatchObject({ credit: 6, bundles: [{ same: 15 }] });
+    expect(await ask(t, "POST /phone/credit/back", amina)).toEqual({ back: 6 }); expect(await wallet(t, "2000000001")).toBe(5_600); expect(await book(t)).toEqual({ all: 0, escrow: 0 });
+    await ask(t, "POST /phone/admin/practice", owner, { on: false }); await expect(ask(t, "POST /phone/packs/buy#", amina, { ...buy, key: "key-00000004" })).rejects.toThrow(/not open yet/);
   });
 });

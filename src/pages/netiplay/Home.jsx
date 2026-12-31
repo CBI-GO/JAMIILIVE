@@ -97,7 +97,7 @@ export function NetiplayBrowse({ kind: fixed = '' }) {
   return (
     <Page title={kind === 'movie' ? 'Movies' : kind === 'show' ? 'Shows' : genre || 'Browse'} subtitle="Netiplay" back="/netiplay">
       <div className="np">
-        <label className="np-search"><Icon name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search films and shows" autoFocus={!kind && !genre} /></label>
+        <div className="pin-top"><label className="np-search"><Icon name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search films and shows" autoFocus={!kind && !genre} /></label></div>
         <div className="np-filters">
           {!fixed && [['', 'All'], ['movie', 'Movies'], ['show', 'Shows']].map(([k, l]) => <button key={k || 'all'} type="button" className={kind === k ? 'on' : ''} onClick={() => set('kind', k)}>{l}</button>)}
           <select value={genre} onChange={(e) => set('genre', e.target.value)} aria-label="Genre"><option value="">Any genre</option>{genres.map((g) => <option key={g}>{g}</option>)}</select>

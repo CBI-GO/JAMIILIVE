@@ -39,7 +39,7 @@ const FEATURES = [
   ['Pilot dashboard', '/admin/pilot', 'trend', 'pilot dashboard stats numbers olefi'],
   ['My calendar', '/calendar', 'calendar', 'calendar schedule agenda upcoming reminders dates diary'], ['Devices signed in', '/settings#devices', 'settings', 'devices sessions sign out logout phone security'],
   ['TV & radio programme guide', '/live/guide', 'clock', 'guide programme schedule tv radio remind'], ['Jamii apps (install)', '/apps', 'grid', 'apps install home screen pwa download'],
-  ['My chats', '/chat', 'message', 'chat jamiichat messages inbox'], ['Jamii Hub (tasks, notes, reminders)', '/hub', 'check', 'hub tasks todo notes reminders planner kanban'],
+  ['My free number, credit and minutes', '/chat/number', 'call', 'free number airtime credit bundles minutes package telkom safaricom airtel sim nambari'], ['My chats', '/chat', 'message', 'chat jamiichat messages inbox'], ['Jamii Hub (tasks, notes, reminders)', '/hub', 'check', 'hub tasks todo notes reminders planner kanban'],
   ['Admin Centre (tasks, incidents, testing, releases)', '/admin/centre', 'check', 'admin incidents releases testing knowledge base tasks centre']
 ];
 const featureHits = (q) => { const t = q.trim().toLowerCase(); if (t.length < 2) return []; return FEATURES.filter(([l, , , k]) => l.toLowerCase().includes(t) || k.split(' ').some((w) => w.startsWith(t) || t.split(' ').some((x) => x.length > 2 && w.startsWith(x)))).slice(0, 5); };
@@ -141,7 +141,7 @@ export default function SearchPage() {
           <div className="gs-tiles">{SHORTCUTS.map(([l, to, ic]) => <Link key={to} to={to} className="gs-tile"><span><Icon name={ic} size={22} /></span><span>{l}</span></Link>)}</div>
         </div>
       ) : (
-        <div className="search-sticky"><SearchBox value={q} onChange={setQ} onSubmit={submit} placeholder="Global search" /></div>
+        <div className="search-sticky pin-top"><SearchBox value={q} onChange={setQ} onSubmit={submit} placeholder="Global search" /></div>
       )}
       {q.trim().length >= 2 && (
         <div className="gs-tabs" role="tablist">

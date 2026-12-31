@@ -6900,11 +6900,6 @@ html.dark .chat-input {
   display: flex;
   gap: 8px;
   align-items: center;
-  position: sticky;
-  top: 64px;
-  z-index: 5;
-  background: var(--paper);
-  padding: 6px 0;
 }
 
 .chip.near {
@@ -10407,16 +10402,6 @@ html.scrolled .topbar {
   color: var(--muted);
   display: grid;
   place-items: center;
-}
-
-.search-sticky {
-  position: sticky;
-  top: 70px;
-  z-index: 4;
-}
-
-html.bars-hidden .search-sticky {
-  top: 8px;
 }
 
 .sr {

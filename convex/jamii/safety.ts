@@ -2,6 +2,7 @@
  * Jamii Home quick buttons, payment choices and Safety (freeze, trusted contact, export, delete).
  * Same rules as server/src/routes/me.js, foryou.js and v5.js (v18). Wallet parts answer zero until Wallet and payments moves.
  */
+import { creditBack } from "./phone/shop";
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { internal } from "../_generated/api";
@@ -200,6 +201,8 @@ export const deleteAccount = internalMutation({
     // their own Chat Mail: the address stays taken (nobody else may get their mail), what was in it is erased. A business keeps its addresses.
     for (const b of await ctx.db.query("ttMailBoxes").withIndex("by_ownerId", (q) => q.eq("ownerId", u._id)).take(60)) if (b.kind === "person") { await ctx.db.patch("ttMailBoxes", b._id, { status: "off", name: "Deleted user", signature: undefined, awayText: undefined, awayOn: false }); await ctx.scheduler.runAfter(0, internal.jamii.mail.data.wipe, { boxId: b._id }); }
     for (const l of await ctx.db.query("ttPhoneLinks").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(20)) await ctx.db.delete("ttPhoneLinks", l._id);
+    await creditBack(ctx, u);
+    for (const n of await ctx.db.query("ttPhoneNumbers").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.patch("ttPhoneNumbers", n._id, { userId: undefined, sim: undefined, restUntil: Date.now() + 90 * 86400_000 });
     for (const p of await ctx.db.query("ttPhonePrefs").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(5)) await ctx.db.delete("ttPhonePrefs", p._id);
     await audit(ctx, u._id, "client.delete");
     return { ok: true };

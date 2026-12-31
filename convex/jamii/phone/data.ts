@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { v } from "convex/values";
-import { env, internalMutation, internalQuery } from "../../_generated/server";
+import { internalMutation, internalQuery } from "../../_generated/server";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { internal } from "../../_generated/api";
@@ -20,29 +20,24 @@ import { balanceCents, modeNow, move } from "../core/ledger";
 import { saveMoney } from "../core/money";
 import { isSimulated } from "../core/olefi";
 import { nameOf } from "../social/core";
-import { FIRST_RATES, NETWORKS, pickTrunk, priceOf, rateFor, readNumber, showNumber } from "./rules";
+import { FIRST_RATES, NETWORKS, pickTrunk, potRate, priceOf, rateFor, readNumber, showNumber } from "./rules";
 import type { Rate } from "./rules";
+import { allTrunks, bundlesOf, creditOf, jamiiNumberOf, jamiiWallet, linkOf, ownerOf, ownerOfJamii, prefsOf, savePrefs, shopHandlers, shopOf } from "./shop";
 
 type Uid = Id<"ttUsers">;
 type Call = Doc<"ttPhoneCalls">;
 const RING_MS = 45_000, GONE_MS = 40_000, MAX_MIN = 60, MAX_LINKS = 5, ASKS_A_DAY = 10;
 const ID = z.string().min(5).max(64), NUMBER = z.string().trim().min(3).max(24);
 
-const prefsOf = (ctx: QueryCtx, userId: Uid) => ctx.db.query("ttPhonePrefs").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
-const linkOf = (ctx: QueryCtx, number: string) => ctx.db.query("ttPhoneLinks").withIndex("by_number", (q) => q.eq("number", number)).unique();
 const allRates = async (ctx: QueryCtx): Promise<Array<Rate & { _id?: Id<"ttPhoneRates"> }>> => { const rows = await ctx.db.query("ttPhoneRates").take(500); return [...rows, ...FIRST_RATES.filter((f) => !rows.some((r) => r.prefix === f.prefix))]; };
-/** The practice line never works next to real money. */
-const allTrunks = async (ctx: QueryCtx) => (await ctx.db.query("ttPhoneTrunks").take(100)).map((t) => ({ ...t, on: t.on && t.kind === "practice" && isSimulated() }));
-/** Who rings when this SIM number is dialled: the account that proved it, else the account that signed up with it. */
-export async function ownerOf(ctx: QueryCtx, number: string): Promise<Doc<"ttUsers"> | null> {
-  const l = await linkOf(ctx, number), u = l ? await ctx.db.get("ttUsers", l.userId) : await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", number)).first();
-  return u?.status === "active" && !u.isDemo ? u : null; // example people cannot answer
-}
+export { ownerOf } from "./shop";
 const today = (ctx: QueryCtx, userId: Uid) => ctx.db.query("ttPhoneCalls").withIndex("by_userId_and_startedAt", (q) => q.eq("userId", userId).gte("startedAt", Date.parse(nairobiDay() + "T00:00:00+03:00"))).order("desc").take(500);
 const isOpen = (c: Call) => c.status === "ringing" || c.status === "live";
 
 /** Where a dialled number leads, and what it costs. */
 async function look(ctx: QueryCtx, input: string, me: Uid) {
+  const ours = await ownerOfJamii(ctx, input);
+  if (ours) return ours.user?._id === me ? { where: "none" as const, code: "ME", message: "This is your own number", show: showNumber(ours.number) } : ours.user ? { where: "jamii" as const, show: showNumber(ours.number), user: { id: ours.user._id, name: nameOf(ours.user) } } : { where: "none" as const, code: "NOBODY", message: "Nobody has this Jamii number yet", show: showNumber(ours.number) };
   const d = readNumber(input);
   if (!d.ok) return { where: "none" as const, code: d.code, message: d.message };
   const show = showNumber(d.number), owner = await ownerOf(ctx, d.number);
@@ -51,22 +46,23 @@ async function look(ctx: QueryCtx, input: string, me: Uid) {
   const rate = rateFor(await allRates(ctx), d.number), trunk = pickTrunk(await allTrunks(ctx), d.network);
   if (!rate) return { where: "none" as const, code: "COUNTRY", message: "Ji Chat does not call this country yet", show };
   if (!trunk) return { where: "none" as const, code: "NO_LINE", message: "This person is not on Jamii. Calls to normal phones open soon.", show, place: rate.name, price: kes(rate.cents) };
-  return { where: "phone" as const, show, number: d.number, place: rate.name, price: kes(rate.cents), practice: trunk.kind === "practice", rate, trunk };
+  return { where: "phone" as const, show, number: d.number, place: rate.name, price: kes(rate.cents), practice: trunk.kind === "practice", network: d.network, rate, trunk };
 }
-const out = (c: Call) => ({ id: c._id, show: showNumber(c.number), place: c.place, status: c.status, practice: !!c.practice, price: kes(c.rateCents), started_at: c.startedAt, answered_at: c.answeredAt ?? null, seconds: c.seconds, cost: kes(c.cents), max_seconds: Math.floor((c.holdCents * 60) / c.rateCents) });
+/** Minutes first, then the money that was put aside. */
+const longestOf = (c: Call) => (c.freeSecs ?? 0) + Math.floor((c.holdCents * 60) / c.rateCents);
+const out = (c: Call) => ({ id: c._id, show: showNumber(c.number), place: c.place, status: c.status, practice: !!c.practice, price: kes(c.rateCents), started_at: c.startedAt, answered_at: c.answeredAt ?? null, seconds: c.seconds, cost: kes(c.cents), free_seconds: c.freeSecs ?? 0, credit: !!c.fromCredit, max_seconds: longestOf(c) });
 
-async function jamiiWallet(ctx: QueryCtx) {
-  const id = env.JAMII_MERCHANT_ID ? ctx.db.normalizeId("ttMerchants", env.JAMII_MERCHANT_ID) : null, m = id ? await ctx.db.get("ttMerchants", id) : null;
-  return m?.status === "active" ? m.waasAccount ?? null : null;
-}
 /** Ends a call once: takes the price, gives back the rest. */
 async function end(ctx: MutationCtx, c: Call, at = Date.now()) {
   if (!isOpen(c)) return c;
-  const longest = Math.floor((c.holdCents * 60) / c.rateCents), seconds = c.answeredAt ? Math.min(longest, Math.max(0, Math.ceil((at - c.answeredAt) / 1000))) : 0, cents = priceOf(seconds, c.rateCents, c.holdCents), ref = `call:${c._id}`;
+  const longest = longestOf(c), free = c.freeSecs ?? 0, seconds = c.answeredAt ? Math.min(longest, Math.max(0, Math.ceil((at - c.answeredAt) / 1000))) : 0, cents = priceOf(seconds - free, c.rateCents, c.holdCents), ref = `call:${c._id}`;
   const to = await jamiiWallet(ctx); // without Jamii's own business (test mode only) the price stays in ESCROW
   if (cents > 0 && to) await move(ctx, { ref: `${ref}:price`, from: "ESCROW", to, cents, kind: "call", note: showNumber(c.number), mode: c.mode });
-  if (c.holdCents > cents) await move(ctx, { ref: `${ref}:back`, from: "ESCROW", to: c.account, cents: c.holdCents - cents, kind: "call", note: "Not used", mode: c.mode });
-  if (cents > 0) await saveMoney(ctx, { ref, dir: "out", kind: "call", title: `Call to ${showNumber(c.number)}`, cents, status: "success", userId: c.userId, wallet: true, payeeName: "Jamii calls", code: String(c._id).slice(-10).toUpperCase() });
+  if (c.bundleId && free > seconds) { const b = await ctx.db.get("ttPhoneBundles", c.bundleId); if (b) await ctx.db.patch("ttPhoneBundles", b._id, { left: b.left + Math.ceil(free * (c.freeRate ?? 1)) - Math.ceil(seconds * (c.freeRate ?? 1)) }); }
+  if (c.fromCredit) { if (c.holdCents > cents) await savePrefs(ctx, c.userId, { creditCents: ((await prefsOf(ctx, c.userId))?.creditCents ?? 0) + c.holdCents - cents }); }
+  else if (c.holdCents > cents) await move(ctx, { ref: `${ref}:back`, from: "ESCROW", to: c.account, cents: c.holdCents - cents, kind: "call", note: "Not used", mode: c.mode });
+  // credit was written down when it was loaded
+  if (cents > 0 && !c.fromCredit) await saveMoney(ctx, { ref, dir: "out", kind: "call", title: `Call to ${showNumber(c.number)}`, cents, status: "success", userId: c.userId, wallet: true, payeeName: "Jamii calls", code: String(c._id).slice(-10).toUpperCase() });
   const done = { status: c.answeredAt ? "ended" : "missed", endedAt: at, seconds, cents };
   await ctx.db.patch("ttPhoneCalls", c._id, done);
   return { ...c, ...done };
@@ -79,17 +75,19 @@ async function mine(ctx: QueryCtx, id: string, userId: Uid): Promise<Call> {
 
 const SERVES = z.array(z.enum(NETWORKS)).min(1).max(NETWORKS.length), MONEY = z.number().min(0.01).max(1000);
 export const handlers: Handlers = {
+  ...shopHandlers,
   "GET /phone/me": read("user", async (ctx, r) => {
     const own = realPhone(r.user.phone), links = await ctx.db.query("ttPhoneLinks").withIndex("by_userId", (q) => q.eq("userId", r.userId)).take(MAX_LINKS), p = await prefsOf(ctx, r.userId), calls = await today(ctx, r.userId);
     const numbers = links.map((l) => ({ id: l._id as string | null, number: l.number, show: showNumber(l.number) }));
     if ((await ownerOf(ctx, own))?._id === r.userId && !numbers.some((n) => n.number === own)) numbers.unshift({ id: null, number: own, show: showNumber(own) });
+    const free = await jamiiNumberOf(ctx, r.userId); if (free) numbers.unshift({ id: null, number: free, show: showNumber(free) });
     return {
-      numbers, own: { show: showNumber(own), mine: numbers.some((n) => n.number === own) }, max_links: MAX_LINKS, daily: kes(p?.dailyCents), spent_today: kes(calls.reduce((n, c) => n + c.cents, 0)),
+      numbers, own: { show: showNumber(own), mine: numbers.some((n) => n.number === own) }, max_links: MAX_LINKS, daily: kes(p?.dailyCents), spent_today: kes(calls.reduce((n, c) => n + (c.fromCredit ? 0 : c.cents), 0)),
       verified: !!r.user.verifiedAt, balance: kes(r.user.waasStatus === "active" ? await balanceCents(ctx, r.user.waasAccount) : 0), open: (await allTrunks(ctx)).some((t) => t.on),
       recent: (await ctx.db.query("ttPhoneCalls").withIndex("by_userId_and_startedAt", (q) => q.eq("userId", r.userId)).order("desc").take(30)).map(out),
     };
   }),
-  "GET /phone/look": read("user", async (ctx, r) => { const { rate: _r, trunk: _t, ...x } = (await look(ctx, r.query(z.object({ number: NUMBER })).number, r.userId)) as Record<string, unknown>; return x; }),
+  "GET /phone/look": read("user", async (ctx, r) => { const { rate: _r, trunk: _t, network: _n, ...x } = (await look(ctx, r.query(z.object({ number: NUMBER })).number, r.userId)) as Record<string, unknown>; return x; }),
   "POST /phone/calls": write("user", async (ctx, r) => {
     const u = r.user, x = await look(ctx, r.body(z.object({ number: NUMBER })).number, r.userId), t = Date.now();
     if (x.where === "jamii") throw fail(400, "This person is on Jamii: call them free in Ji Chat", "ON_JAMII");
@@ -100,13 +98,20 @@ export const handlers: Handlers = {
     const calls = await today(ctx, r.userId);
     for (const c of calls.filter(isOpen)) { if (t - c.lastPing < GONE_MS) throw fail(400, "You are already in a call", "BUSY"); await end(ctx, c, c.lastPing); }
     if (calls.filter((c) => c.startedAt > t - 600_000).length >= 15) throw fail(429, "Too many calls. Wait 10 minutes.", "THROTTLED");
-    const daily = (await prefsOf(ctx, r.userId))?.dailyCents ?? 0, left = daily - (await today(ctx, r.userId)).reduce((n, c) => n + c.cents, 0), has = await balanceCents(ctx, u.waasAccount);
-    if (!daily) throw fail(400, "Choose how much calls may take from your wallet in a day", "NO_LIMIT");
-    if (left < x.rate.cents) throw fail(400, `You reached your limit for today (${formatKes(daily)})`, "DAY_LIMIT");
-    if (has < x.rate.cents) throw fail(400, `Add money first. One minute is ${formatKes(x.rate.cents)}.`, "LOW_BALANCE");
-    const hold = Math.min(left, has, x.rate.cents * MAX_MIN), practice = x.trunk.kind === "practice", mode = modeNow();
-    const id = await ctx.db.insert("ttPhoneCalls", { userId: r.userId, number: x.number, place: x.place, trunkId: x.trunk._id, practice: practice || undefined, status: "ringing", rateCents: x.rate.cents, costCents: x.trunk.costCents, holdCents: hold, mode, account: u.waasAccount, startedAt: t, seconds: 0, cents: 0, lastPing: t });
-    if ((await move(ctx, { ref: `call:${id}:hold`, from: u.waasAccount, to: "ESCROW", cents: hold, kind: "call", note: `Call to ${x.show}`, mode })) !== "done") throw fail(400, "There is not enough money in your wallet", "LOW_BALANCE");
+    const p = await prefsOf(ctx, r.userId), daily = p?.dailyCents ?? 0, credit = creditOf(p), rate = x.rate.cents, spent = (await today(ctx, r.userId)).reduce((n, c) => n + (c.fromCredit ? 0 : c.cents), 0), left = daily - spent, has = await balanceCents(ctx, u.waasAccount), shop = await shopOf(ctx);
+    // 1. minutes from a package, 2. call credit, 3. the wallet, when the person allowed it
+    const pot = (await bundlesOf(ctx, r.userId)).map((b) => ({ b, per: potRate(b, shop.network, x.network) })).find((y) => y.per && y.b.left / y.per >= 1), freeSecs = pot ? Math.min(MAX_MIN * 60, Math.floor(pot.b.left / pot.per!)) : 0;
+    const fromCredit = credit >= rate, hold = fromCredit ? Math.min(credit, rate * MAX_MIN) : Math.min(left, has) >= rate ? Math.min(left, has, rate * MAX_MIN) : 0;
+    if (!freeSecs && !hold) {
+      if (!daily) throw fail(400, "Load call credit, buy minutes, or allow calls to use your wallet", "NO_LIMIT");
+      if (left < rate) throw fail(400, `You reached your limit for today (${formatKes(daily)}). Call credit and minutes still work.`, "DAY_LIMIT");
+      throw fail(400, `Add money first. One minute is ${formatKes(rate)}.`, "LOW_BALANCE");
+    }
+    const practice = x.trunk.kind === "practice", mode = modeNow();
+    const id = await ctx.db.insert("ttPhoneCalls", { userId: r.userId, number: x.number, place: x.place, trunkId: x.trunk._id, practice: practice || undefined, status: "ringing", rateCents: rate, costCents: x.trunk.costCents, holdCents: hold, mode, account: u.waasAccount, startedAt: t, seconds: 0, cents: 0, lastPing: t, ...(hold && fromCredit ? { fromCredit } : {}), ...(freeSecs ? { bundleId: pot!.b._id, freeSecs, freeRate: pot!.per! } : {}) });
+    if (freeSecs) await ctx.db.patch("ttPhoneBundles", pot!.b._id, { left: pot!.b.left - Math.ceil(freeSecs * pot!.per!) });
+    if (hold && fromCredit) await savePrefs(ctx, r.userId, { creditCents: credit - hold });
+    else if (hold && (await move(ctx, { ref: `call:${id}:hold`, from: u.waasAccount, to: "ESCROW", cents: hold, kind: "call", note: `Call to ${x.show}`, mode })) !== "done") throw fail(400, "There is not enough money in your wallet", "LOW_BALANCE");
     if (practice) await ctx.scheduler.runAfter(4000, internal.jamii.phone.data.answered, { id });
     return created({ id });
   }),
@@ -185,7 +190,7 @@ export const answered = internalMutation({
   handler: async (ctx, a): Promise<null> => {
     const c = await ctx.db.get("ttPhoneCalls", a.id); if (c?.status !== "ringing") return null;
     await ctx.db.patch("ttPhoneCalls", c._id, { status: "live", answeredAt: Date.now() });
-    await ctx.scheduler.runAfter(Math.floor((c.holdCents * 60_000) / c.rateCents), internal.jamii.phone.data.finish, { id: c._id }); return null;
+    await ctx.scheduler.runAfter(longestOf(c) * 1000, internal.jamii.phone.data.finish, { id: c._id }); return null;
   },
 });
 export const finish = internalMutation({ args: { id: v.id("ttPhoneCalls") }, handler: async (ctx, a): Promise<null> => { const c = await ctx.db.get("ttPhoneCalls", a.id); if (c) await end(ctx, c); return null; } });

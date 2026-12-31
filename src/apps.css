@@ -1360,19 +1360,19 @@ html.dark .de-ed mark.de-comment {
   }
 }
 
-.sticky-search {
-  position: sticky;
-  top: 70px;
-  z-index: 4;
-  transition: top .3s cubic-bezier(.2, .7, .2, 1);
-  background: var(--bg);
-  padding: 6px 0;
-}
+/* What stays on top while you scroll (search, filters): just under the header, and right at the top when the header slides away.
+   Every sticky part uses --bar, so none is left hanging in the middle. */
+:root { --bar: calc(66px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 1000px) { :root { --bar: 80px; } }
+@media (max-width: 999px) { html.bars-hidden { --bar: calc(10px + env(safe-area-inset-top, 0px)); } }
+.page .pin-top { position: sticky; top: var(--bar); z-index: 8; transition: top .3s cubic-bezier(.2, .7, .2, 1); }
+/* the strip behind it, from edge to edge: a very wide shadow, cut to the strip */
+.page .pin-top { background: var(--paper); box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(calc(-10px - env(safe-area-inset-top, 0px)) -16px -8px); }
+/* a page with its own search does not need the other one floating over it */
+body:has(.pin-top, .page.own-bar) .float-search { display: none; }
 
-html.bars-hidden .sticky-search,
-html.bars-hidden .search-sticky {
-  top: calc(6px + env(safe-area-inset-top, 0px));
-}
+/* the "Get the app" card steps aside while you scroll */
+html.bars-hidden .inst-float { opacity: 0; pointer-events: none; }
 
 /* nothing floats over an open sheet, menu, dialog, full-screen player or Quick AI */
 body:has(.pay-sheet-bg, .sheet-backdrop, .drawer-bg, .drawer, .cp-list, .sl-present, [aria-modal="true"]) :is(.qa-fab, .chat-fab, .fab, .lv-fab, .evx-fab, .quick-fab, .float-search, .mini-player),

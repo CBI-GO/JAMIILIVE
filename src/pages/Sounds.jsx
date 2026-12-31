@@ -61,7 +61,7 @@ export default function Sounds() {
   const [p, setP] = useSearchParams(), sort = p.get('sort') || 'trending', [q, setQ] = useState(''), [up, setUp] = useState(false), [key, setKey] = useState(0), { user } = useAuth();
   return (
     <Page title="Sounds" subtitle={`Songs, beats and voices for your videos · up to ${MAX_SECONDS}s`} back="/live">
-      <div className="snd-search sticky-search"><Icon name="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sounds" aria-label="Search sounds" /></div>
+      <div className="pin-top"><div className="snd-search"><Icon name="search" size={18} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sounds" aria-label="Search sounds" /></div></div>
       <div className="seg">{[['trending', 'Trending'], ['new', 'New'], ['mine', 'Mine']].map(([k, n]) => <button key={k} type="button" className={sort === k ? 'on' : ''} onClick={() => setP({ sort: k }, { replace: true })}>{n}</button>)}</div>
       <button type="button" className="btn btn-primary snd-share" onClick={() => (user ? setUp(true) : askSignIn())}><Icon name="plus" size={16} /> Share a sound</button>
       <SoundList sort={sort} q={q} reloadKey={key} />

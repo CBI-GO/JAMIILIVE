@@ -199,7 +199,7 @@ export function SocialPeople() {
   const line = (p, right) => <div key={p.user_id || p.id}><Link to={`/onea/u/${p.user_id || p.id}`}><Face p={{ id: p.user_id || p.id, name: p.name, photo: p.photo_url ?? p.photo }} size={50} /><span><b>{nice(p.name)}{p.verified && <VerifiedTick size={14} />}</b><small>{p.headline || (p.followers > 0 ? `${num(p.followers)} followers` : p.location || 'On Jamii')}</small></span></Link>{right}</div>;
   return (
     <Frame title="People">
-      <label className="brd-q"><Icon name="search" size={19} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, skill or town" aria-label="Find people" /></label>
+      <div className="pin-top"><label className="brd-q"><Icon name="search" size={19} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, skill or town" aria-label="Find people" /></label></div>
       <Alert>{err}</Alert>
       {found ? <div className="so-l">{found.map((p) => line(p, <Follow kind="u" id={p.user_id} big />))}{!found.length && <p className="sl-none">Nobody found for “{q}”.</p>}</div> : <>
         {c.data?.received.length > 0 && <section><h3 className="so-h">They want to connect</h3><div className="so-l">{c.data.received.map((p) => line(p, <span className="row gap"><Btn className="btn-small" onClick={() => answer(p.user_id, true)}>Accept</Btn><Btn variant="ghost" className="btn-small" onClick={() => answer(p.user_id, false)}>No</Btn></span>))}</div></section>}
@@ -250,7 +250,7 @@ export function SocialPages() {
   useEffect(() => { const h = setTimeout(() => setT(q.trim()), 280); return () => clearTimeout(h); }, [q]);
   return (
     <Frame title="Pages" action={<Link to="/market/my" className="btn"><Icon name="plus" size={16} /> New</Link>}>
-      <label className="brd-q"><Icon name="search" size={19} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Company, school or shop" aria-label="Find a page" /></label>
+      <div className="pin-top"><label className="brd-q"><Icon name="search" size={19} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Company, school or shop" aria-label="Find a page" /></label></div>
       <div className="brd-k" role="tablist">{[['all', 'All'], ['companies', 'Companies'], ['schools', 'Schools'], ['shops', 'Shops'], ['clubs', 'Clubs and groups']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>
       {d.error && <Alert>{d.error}</Alert>}{!d.data && !d.error && <Wait />}
       <div className="pgs">{(d.data?.items || []).map((s) => <article key={s.id}><Link to={`/market/shop/${s.id}?tab=posts`}><Img src={s.cover_url} alt="" seed={s.id} /><Face p={{ id: s.id, name: s.name, photo: s.logo_url }} size={58} /><b>{s.name}{s.verified && <VerifiedTick size={15} />}</b><small>{[s.area, s.followers > 0 && `${num(s.followers)} followers`, s.example && 'Example'].filter(Boolean).join(', ')}</small></Link><Follow kind="shop" id={s.id} on={s.following} big /></article>)}</div>

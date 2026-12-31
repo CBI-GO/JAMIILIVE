@@ -21,6 +21,7 @@ const lastLine = (c) => {
   const icon = { image: 'image', video: 'video', voice: 'mic', audio: 'headphones', file: 'doc', location: 'mapPin', contact: 'contact', poll: 'poll', money: 'wallet', call: 'call' }[c.last_kind];
   return <>{c.last_by && c.kind !== 'direct' && <b>{c.last_by}: </b>}{icon && <Icon name={icon} size={14} />} {c.last_text}</>;
 };
+import './phone.css';
 
 export default function JamiiChatHome({ tab = 'chats' }) {
   const nav = useNavigate();
@@ -155,10 +156,12 @@ export function NewThing() {
 }
 
 function Calls() {
-  const [d, setD] = useState(null), nav = useNavigate();
+  const [d, setD] = useState(null), [shop, setShop] = useState(null), nav = useNavigate(), num = shop?.number;
+  useEffect(() => { api('/phone/shop').then(setShop).catch(() => { }); }, []);
   useEffect(() => { api('/chat/calls').then(setD).catch(() => setD({ items: [] })); }, []);
   const again = async (c, kind) => { try { await startCall(c.chat_id, kind, nav); } catch (e) { alert(e.message); } };
   return <>
+    <Link to="/chat/number" className="nb-row"><Icon name="call" size={24} /><span className="grow"><b>{num ? num.show : 'Get a free number'}</b><small>{num ? 'My number, call credit and minutes' : `Your own number, from ${shop?.series || '0910'}`}</small></span><Icon name="chevron" size={18} /></Link>
     <button type="button" className="tc-arch" onClick={() => nav('/chat/dial')}><span className="tc-round"><Icon name="call" /></span><span className="grow"><b>Call a number</b><small>Free to anybody on Jamii</small></span></button>
     <button type="button" className="tc-arch" onClick={() => nav('/chat/numbers')}><span className="tc-round"><Icon name="mic" /></span><span className="grow"><b>Numbers and voicemail</b><small>Voice status, switchboard, messages people left</small></span></button>
     <button type="button" className="tc-arch" onClick={() => nav('/chat/new?meeting=1')}><span className="tc-round"><Icon name="link" /></span><span className="grow"><b>Create a call link</b><small>Share a link to your Ji Chat video call</small></span></button>
