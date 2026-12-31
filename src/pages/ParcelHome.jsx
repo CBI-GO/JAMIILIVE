@@ -72,7 +72,7 @@ export default function ParcelHome() {
       <Alert>{err}</Alert>
       {(q || useTrusted) && <div className="pay-bar sticky"><div><span className="small muted">{q ? `${q.km} km · ${useTrusted ? 'your trusted person' : q.couriersNear ? `courier ${q.etaMin} min away` : 'no courier online now'}` : ''}</span>
         <b>{kes(fee + (kind === 'errand' ? Number(f.budget || 0) : 0))}</b></div><Btn className="btn-lg" loading={busy} disabled={!ok} onClick={send}>Pay into escrow</Btn></div>}
-      <p className="small muted center">Held by Jamii escrow until delivery. Cancel before pick-up = full refund. Jamii never holds your money.</p>
+      <p className="small muted center">Held by Jamii escrow until delivery. Cancel before pick-up = full refund.</p>
       {(mine.data?.items || []).length > 0 && <section className="inst-sec"><h3>History</h3>{mine.data.items.slice(0, 10).map((j) => <Link key={j.id} to={`/getgo/parcel/${j.id}`} className="list-row"><span className="small"><b>{j.kind === 'errand' ? 'Errand' : 'Parcel'} {j.ref}</b> · {ST[j.status]}{j.as === 'helper' ? ' · you helped' : ''}</span><b>{kes(j.fee)}</b></Link>)}</section>}
     </Page>
   );

@@ -17,7 +17,7 @@ import { EscrowCheckout } from './MarketOrders.jsx';
 import Feed, { nice } from '../components/Feed.jsx';
 import { ItemQuestions } from './plus/Market.jsx';
 
-export const ITEM_CAT = { phones: 'Phones', electronics: 'Electronics', fashion: 'Fashion', beauty: 'Beauty', home: 'Home', food: 'Food', farm: 'Farm', vehicles: 'Vehicles', houses: 'Houses', land: 'Land', services: 'Services', professionals: 'Professionals', health: 'Health', education: 'Education', art: 'Art', other: 'Other' };
+export const ITEM_CAT = { phones: 'Phones', electronics: 'Electronics', fashion: 'Fashion', beauty: 'Beauty', home: 'Household', food: 'Food', farm: 'Farm', vehicles: 'Vehicles', houses: 'Houses', land: 'Land', services: 'Services', professionals: 'Professionals', health: 'Health', education: 'Education', art: 'Art', other: 'Other' };
 export const SHOP_CAT = { shop: 'General shop', food: 'Food & drinks', fashion: 'Fashion', electronics: 'Electronics', beauty: 'Beauty & salon', home: 'Home & furniture', services: 'Services (fundi, cleaning…)', professional: 'Professional (lawyer, accountant…)', real_estate: 'Real estate (houses, land)', auto: 'Cars & spares', farm: 'Farm produce', health: 'Health', education: 'Education', events: 'Events', auctioneer: 'Auctioneer', other: 'Other' };
 const CAT_ICON = { phones: 'phone', electronics: 'laptop', fashion: 'shirt', beauty: 'sparkle', home: 'house', food: 'utensils', farm: 'leaf', vehicles: 'car', houses: 'house', land: 'map', services: 'wrench', professionals: 'briefcase', health: 'heart', education: 'book', art: 'palette', other: 'grid' };
 /** v15 each category its own colour (gradient tile + white icon) so the strip reads at a glance */

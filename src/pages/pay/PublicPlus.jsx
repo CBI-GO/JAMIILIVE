@@ -296,7 +296,7 @@ function ResaleBuy({ listing }) {
     <form className="stack" onSubmit={async (e) => { e.preventDefault(); setErr(''); try { savePhone(phone); await api(`/p2/resale/${listing.id}`, { method: 'POST', body: { phone } }); setState('waiting'); } catch (e2) { setErr(e2.message); } }}>
       <Field label="Your M-Pesa number"><input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required /></Field>
       <Alert>{err}</Alert><Btn type="submit">Buy for {money(listing.price)}</Btn>
-      <p className="muted small center">You pay the seller directly. Jamii never holds the money.</p>
+      <p className="muted small center">The seller is paid as soon as your payment arrives.</p>
     </form>
   );
 }

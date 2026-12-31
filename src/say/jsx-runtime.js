@@ -14,9 +14,10 @@ export const say = (s) => {
   return w === null ? s : s.replace(k, () => w);
 };
 function swap(type, props) {
-  if (typeof type !== 'string' || !props) return props;
+  if (!props) return props;
   const out = { ...props }, c = props.children;
   if (typeof c === 'string') out.children = say(c); else if (Array.isArray(c)) out.children = c.map(say);
+  if (typeof type !== 'string') return out;   // links and other ready-made parts: only the words between the tags
   if (type === 'option' && props.value === undefined && typeof c === 'string') out.value = c;   // the choice that is saved stays the English word
   for (const k of SHOWN) if (typeof props[k] === 'string') out[k] = say(props[k]);
   return out;

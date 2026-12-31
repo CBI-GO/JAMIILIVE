@@ -34,7 +34,7 @@ export function WalletPrompt() {
       <div className="sheet sp-sheet">
         <span className="sp-ico"><Icon name="wallet" size={28} /></span>
         <h2 id="sp-title">Turn on your Jamii Wallet</h2>
-        <p>Pay shops and bills with one tap, send and receive money, and sell event tickets — all from your own free Jamii Wallet. Jamii never holds your money.</p>
+        <p>Pay shops and bills with one tap, send and receive money, and sell event tickets — all from your own free Jamii Wallet.</p>
         <ul className="sp-steps"><li>Your ID number</li><li>Photos of your ID</li><li>Jamii checks them → verified ✓</li></ul>
         <Link className="btn btn-primary btn-lg" to="/wallet" onClick={close}>Open my Jamii Wallet</Link>
         <button className="link" onClick={close}>Later — it's in the menu</button>

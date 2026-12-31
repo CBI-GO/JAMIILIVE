@@ -566,11 +566,11 @@ export function Developers() {
     <p className="small">{d.data?.info.description}</p><code className="mono small">{d.data?.servers[0].url}</code>
     {d.data && Object.entries(d.data.paths).map(([p, ops]) => Object.entries(ops).map(([m, op]) => <div key={p + m} className="card"><b className="mono">{m.toUpperCase()} {p}</b><div className="small">{op.summary}</div></div>))}
     <p className="small">Webhooks: {d.data && Object.keys(d.data['x-webhooks']).join(', ')} — signed with HMAC-SHA256.</p>
-    <a className="link small" href="/api/v6/openapi.json">Download OpenAPI file</a></Shell>;
+    <a className="link small" href={`${window.__JAMII_API__ || ''}/api/v6/openapi.json`} target="_blank" rel="noopener noreferrer">Download OpenAPI file</a></Shell>;
 }
 export function SecurityPage() {
   return <Shell title="Security at Jamii"><div className="stack small">
-    <p>Jamii never holds your money: payments go straight into the receiver's own Jamii Wallet.</p>
+    <p>Money in Jamii is kept in one collection account at Olefi, our payment company. Your Jamii Wallet shows exactly what is yours, and every payment has a receipt.</p>
     <p>Every money-out action needs a WhatsApp code; business admins can add an authenticator app; large payments are blocked for 3 days after a SIM swap (where the check is connected).</p>
     <p>Found a security problem? Email <b>security@{location.hostname}</b> (see /.well-known/security.txt). Please don't test against real customers' money; we reply within 3 working days and credit responsible reports.</p>
   </div></Shell>;

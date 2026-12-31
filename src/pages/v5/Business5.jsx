@@ -61,7 +61,7 @@ export function BusinessWallet() {
           <div className="card center"><span className="muted small">{x.settlementMode === 'WAAS' ? `Your Jamii Wallet ${x.account || '(being opened)'}` : 'Your own Jamii Wallet'}</span>
             <div className="big-num">{x.walletBalance != null ? kes(x.walletBalance) : '—'}</div>
             <span className="small">Today {kes(x.today)} · all time {kes(x.collected)}</span></div>
-          <p className="muted small">Every prompt you send is paid straight into this wallet. Jamii can see the totals but can't move your money. Jamii's fee comes as a monthly bill in "Bills to pay".</p>
+          <p className="muted small">Every prompt you send is paid into this wallet. Jamii's fee comes as a monthly bill in "Bills to pay".</p>
           {x.settlementMode === 'WAAS' && x.account && (
             <div className="card stack">
               <b>Withdraw</b>

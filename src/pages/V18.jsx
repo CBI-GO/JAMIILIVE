@@ -33,7 +33,7 @@ export function Cover() {
   return (
     <Page title="Insurance & pension" subtitle="From KES 20 a day" back={-1}>
       <section className="cover-hero"><Icon name="shield" size={26} /><div><b>{mine.data?.perDay ? `${kes(mine.data.perDay)} a day protects you` : 'Protect yourself and your family'}</b>
-        <small>Paid from your own Jamii Wallet straight to the insurer or pension fund. Jamii never holds the money.</small></div></section>
+        <small>Paid from your own Jamii Wallet straight to the insurer or pension fund.</small></div></section>
       <Alert>{err}</Alert><Alert kind="ok">{ok}</Alert>
       {mine.data && !mine.data.wallet && <Alert kind="info">Open your Jamii Wallet first (Wallet → Start my wallet).</Alert>}
       {plans.length > 0 && <section className="inst-sec stack"><h3><Icon name="check" size={18} /> My plans</h3>
