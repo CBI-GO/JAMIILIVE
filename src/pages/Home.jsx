@@ -3,7 +3,7 @@
  * Visitors see the same page; pay buttons ask for their number first.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api, kes } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { LangToggle, useT } from '../i18n.jsx';
@@ -15,9 +15,8 @@ import { InstallCard, InstallTop } from '../components/Install.jsx';
 import { loginTo } from '../components/SignIn.jsx';
 import Spotlight, { useSpotlight } from '../components/Spotlight.jsx';
 import HomeTv from '../components/HomeTv.jsx';
-import { Sheet } from '../components/Engage.jsx';
-import { Alert, Page, VerifiedTick, pinnedPages, recentPages, syncPins, useAsync } from '../components/ui.jsx';
-import { getPrefs } from '../prefs.js';
+import { firstPage, markLanded } from '../components/StartPage.jsx';
+import { Alert, Page, VerifiedTick, useAsync } from '../components/ui.jsx';
 import { useApp } from '../appmode.jsx';
 import { Approvals } from './client/Home5.jsx';
 import { WalletPrompt } from './Events.jsx';
@@ -70,9 +69,6 @@ function QuickPay({ guest, bal }) {
   </>;
 }
 function Member() {
-  const app = useApp(), navTo = useNavigate();
-  // Settings → "First page when Jamii opens": go there once per visit (the whole of Jamii only; an app keeps its own first page)
-  useEffect(() => { const to = getPrefs().landing; let seen = true; try { seen = !!sessionStorage.getItem('tt_landed'); sessionStorage.setItem('tt_landed', '1'); } catch { /* private mode */ } if (to && to !== '/' && !seen && !app.inApp) navTo(to, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { user, has } = useAuth(), nav = useNavigate(), home = useAsync(() => api('/w/home'), []), fy = useAsync(() => api('/foryou').catch(() => null), []), sp = useSpotlight(), [approvals, setApprovals] = useState([]);
   useEffect(() => { if (home.data) setApprovals(home.data.approvals || []); }, [home.data]);
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) api('/w/approvals').then((r) => setApprovals(r.items)).catch(() => { }); }, 4000); return () => clearInterval(t); }, []);
@@ -82,7 +78,6 @@ function Member() {
       <Approvals items={approvals} onDone={() => { home.reload(); api('/w/approvals').then((r) => setApprovals(r.items)).catch(() => { }); }} />
       <HomeTv />
       <QuickPay bal={c?.waas_status === 'active' ? home.data?.balance : null} />
-      <MyDashboard uid={user?.id} />
       {user?.unread > 0 && <Notices key={approvals?.length || 0} />}
       {has('admin') && <Link to="/dashboards" className="owner-link"><Icon name="grid" size={20} /><span className="grow"><b>All dashboards</b><span className="small">Admin, businesses, agents and counties</span></span><Icon name="chevron" size={18} /></Link>}
       {home.error && <Alert>{home.error}</Alert>}
@@ -95,75 +90,6 @@ function Member() {
         {bills.slice(0, 3).map((b) => <button key={b.id} className="bill-row" onClick={() => nav(`/bills?pay=${b.id}`)}><span className="bill-ico"><Icon name={b.kind === 'utility' ? 'bolt' : b.kind === 'jamii' ? 'store' : 'receipt'} size={20} /></span><span className="grow"><b>{b.nickname}</b><span className="small muted">{b.kind === 'jamii' ? b.business_name : b.account_ref}</span></span><span className="amt">{b.last_amount || b.default_amount ? kes(b.last_amount || b.default_amount) : 'Pay'}</span><Icon name="chevron" size={18} /></button>)}</section>}
       <HomeFeed slots={{ 4: <InstallCard />, 9: c && c.waas_status !== 'active' ? <WalletPrompt /> : null }} />
     </Page>
-  );
-}
-
-// ---------------- My dashboard: widgets the person chooses and orders; the layout follows them to other devices ----------------
-const WIDGETS = [['pinned', 'Pinned pages', 'star'], ['hub', 'My tasks', 'check'], ['upcoming', 'Coming up', 'calendar'], ['drafts', 'Unfinished work', 'doc'], ['recent', 'Recently viewed', 'clock']];
-const DEFAULT_LAYOUT = WIDGETS.map(([k]) => ({ k, on: true }));
-const LKEY = 'tt_home_layout';
-const DRAFT_PAGES = { 'post:me': ['Onea post', '/onea'], 'profile:cv': ['Profile edit', '/profiles/me/edit'], 'merchant:onboard': ['Business request', '/merchant/join'], 'event:new': ['New event', '/events/new'] };
-const readLayout = () => { try { const l = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (Array.isArray(l)) return [...l.filter((x) => WIDGETS.some(([k]) => k === x.k)), ...DEFAULT_LAYOUT.filter((d) => !l.some((x) => x.k === d.k))]; } catch { /* ignore */ } return DEFAULT_LAYOUT; };
-/** "Make Home yours" pops up once: the first time somebody comes back to Jamii, not on the first visit. */
-const comesBack = () => {
-  try {
-    const seen = localStorage.getItem('tt_home_seen'), visit = sessionStorage.getItem('tt_home_visit'); sessionStorage.setItem('tt_home_visit', '1');
-    if (!seen) { localStorage.setItem('tt_home_seen', 'first'); return false; }
-    if (seen !== 'first' || visit) return false;
-    localStorage.setItem('tt_home_seen', 'asked'); return !localStorage.getItem(LKEY);
-  } catch { return false; }
-};
-function MyDashboard({ uid }) {
-  const [layout, setLayout] = useState(readLayout), [edit, setEdit] = useState(comesBack), [q, setQ] = useSearchParams(), [pins, setPins] = useState(pinnedPages);
-  const hub = useAsync(() => api('/hub').catch(() => null), []), ev = useAsync(() => api('/social/my-events').catch(() => null), []);
-  useEffect(() => { syncPins(); const on = () => setPins(pinnedPages()); addEventListener('tt:pins', on); return () => removeEventListener('tt:pins', on); }, []);
-  // the account's layout wins if it is newer (arranged on another device)
-  useEffect(() => { api('/me/drafts/home:layout').then((r) => { const l = r?.draft?.data; if (Array.isArray(l)) { try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch { /* full */ } setLayout(readLayout()); } }).catch(() => { }); }, []);
-  // the menu: Arrange Home
-  useEffect(() => { if (q.get('arrange')) { setEdit(true); setQ({}, { replace: true }); } }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = (l) => { setLayout(l); try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch { /* full */ } api('/me/drafts/home:layout', { method: 'PUT', body: { data: l, at: Date.now() } }).catch(() => { }); };
-  const move = (i, d) => { const l = [...layout], j = i + d; if (j < 0 || j >= l.length) return;[l[i], l[j]] = [l[j], l[i]]; save(l); };
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const tasks = (hub.data?.items || []).filter((x) => x.kind !== 'note' && x.status !== 'done').sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || b.priority - a.priority).slice(0, 4);
-  const upcoming = [...(ev.data?.items || []).filter((e) => e.starts_at && Date.parse(e.starts_at) > Date.now()).map((e) => ({ id: e.id, title: e.title, at: e.starts_at, to: `/events/${e.id}` })),
-  ...(hub.data?.items || []).filter((x) => x.due && x.status !== 'done' && x.kind === 'reminder').map((x) => ({ id: x.id, title: x.title, at: `${x.due.length > 10 ? x.due : `${x.due}T08:00`}:00+03:00`, to: `/hub?item=${x.id}` }))]
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(0, 3);
-  const drafts = Object.keys(localStorage).filter((k) => k.startsWith(`tt_draft:${uid || 'me'}:`)).map((k) => k.split(':').slice(2).join(':')).filter((k) => DRAFT_PAGES[k]);
-  const recent = recentPages().slice(0, 6);
-  const body = {
-    pinned: pins.length ? <div className="row wrap" style={{ gap: 6 }}>{pins.map((x) => <Link key={x.path} to={x.path} className="chip">★ {x.title}</Link>)}</div> : <span className="small muted">On any page, open the menu and tap “Help and pin this page”.</span>,
-    hub: tasks.length ? <div className="stack" style={{ gap: 4 }}>{tasks.map((x) => <Link key={x.id} to={`/hub?item=${x.id}`} className="list-row" style={{ color: 'inherit' }}><span className="grow">{x.title}</span>{x.due && <span className="small" style={{ color: x.due.slice(0, 10) < today ? '#DC2626' : undefined }}>{x.due.slice(0, 10) === today ? 'Today' : x.due.slice(0, 10) < today ? 'Overdue' : new Date(`${x.due.slice(0, 10)}T12:00:00+03:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}</span>}</Link>)}</div> : <span className="small muted">No open tasks. <Link to="/hub" className="link">Add one in the Hub</Link>.</span>,
-    upcoming: upcoming.length ? <div className="stack" style={{ gap: 4 }}>{upcoming.map((x) => <Link key={x.id} to={x.to} className="list-row" style={{ color: 'inherit' }}><span className="grow">{x.title}</span><span className="small muted">{new Date(x.at).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></Link>)}</div> : <span className="small muted">Nothing coming up. <Link to="/calendar" className="link">Open My calendar</Link>.</span>,
-    drafts: drafts.length ? <div className="row wrap" style={{ gap: 6 }}>{drafts.map((k) => <Link key={k} to={DRAFT_PAGES[k][1]} className="chip">✎ {DRAFT_PAGES[k][0]}</Link>)}</div> : <span className="small muted">No unfinished forms.</span>,
-    recent: recent.length ? <div className="row wrap" style={{ gap: 6 }}>{recent.map((x) => <Link key={x.path} to={x.path} className="chip">{x.title}</Link>)}</div> : <span className="small muted">Pages you open show here.</span>,
-  };
-  const links = { hub: '/hub', upcoming: '/calendar' };
-  return (
-    <section className="card stack" aria-label="My dashboard" style={{ gap: 12 }}>
-      <b>My dashboard</b>
-      {edit && <Sheet title="Make Home yours" onClose={() => setEdit(false)}><div className="stack" style={{ gap: 6 }}>
-        <span className="small muted">Choose what you want to see on Home, and the order.</span><div className="stack" style={{ gap: 6 }}>
-        {layout.map((w, i) => {
-          const [, l, ic] = WIDGETS.find(([k]) => k === w.k); return (
-            <div key={w.k} className="list-row" style={{ alignItems: 'center' }}>
-              <label className="row grow" style={{ gap: 10 }}><input type="checkbox" checked={w.on} onChange={() => save(layout.map((x) => (x.k === w.k ? { ...x, on: !x.on } : x)))} /> <Icon name={ic} size={16} /> {l}</label>
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${l} up`}>↑</button>
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => move(i, 1)} disabled={i === layout.length - 1} aria-label={`Move ${l} down`}>↓</button>
-            </div>);
-        })}
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => save(DEFAULT_LAYOUT)}>Reset to the usual layout</button>
-        <span className="small muted">Your layout is kept on your account, so it is the same on your other devices. Change it any time from the menu: Arrange Home.</span>
-        <button type="button" className="btn btn-primary" onClick={() => setEdit(false)}>Done</button>
-      </div></div></Sheet>}
-      {layout.filter((w) => w.on).map((w) => {
-        const [, l, ic] = WIDGETS.find(([k]) => k === w.k); return (
-          <div key={w.k} className="stack" style={{ gap: 6 }}>
-            <div className="row between"><span className="small dash-h"><Icon name={ic} size={14} /> {l}</span>{links[w.k] && <Link to={links[w.k]} className="link small">See all</Link>}</div>
-            {body[w.k]}
-          </div>);
-      })}
-      {!layout.some((w) => w.on) && <span className="small muted">All widgets are hidden. Show some from the menu: Arrange Home.</span>}
-    </section>
   );
 }
 
@@ -187,4 +113,10 @@ function Visitor() {
     </Page>
   );
 }
-export default function Home() { const { user } = useAuth(); return user ? <Member /> : <Visitor />; }
+/** A person who chose another first page (components/StartPage.jsx) goes there when Jamii opens; the Home button still opens Home. */
+function Start() {
+  const app = useApp(), { has } = useAuth(), [to] = useState(() => (app.inApp ? null : firstPage(has)));
+  useEffect(markLanded, []);
+  return to ? <Navigate to={to} replace /> : <Member />;
+}
+export default function Home() { const { user } = useAuth(); return user ? <Start /> : <Visitor />; }

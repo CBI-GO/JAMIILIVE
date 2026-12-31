@@ -7,6 +7,8 @@ import { useAuth } from '../auth.jsx';
 import { api, merchantStore } from '../api.js';
 import Icon from './Icon.jsx';
 import { InstallRow } from './Install.jsx';
+import { openStartChooser, startName } from './StartPage.jsx';
+import { getPrefs } from '../prefs.js';
 import { FAMILY, openJamii, useApp } from '../appmode.jsx';
 
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -107,7 +109,7 @@ export default function MenuDrawer({ open, onClose, onHelp }) {
           </div>
           <div className="drawer-group">
             <InstallRow />
-            {!app.inApp && <button type="button" className="drawer-row slim" onClick={() => go('/?arrange=1')}><span className="drawer-ico plain"><Icon name="grid" size={18} /></span><span className="grow"><b>Arrange Home</b></span><Icon name="chevron" size={16} /></button>}
+            {!app.inApp && <button type="button" className="drawer-row slim" onClick={() => onClose(openStartChooser)}><span className="drawer-ico plain"><Icon name="home" size={18} /></span><span className="grow"><b>First page</b><span className="small muted">Opens on {startName(getPrefs().landing)}</span></span><Icon name="chevron" size={16} /></button>}
             {onHelp && <button type="button" className="drawer-row slim" onClick={() => onClose(onHelp)}><span className="drawer-ico plain"><Icon name="help" size={18} /></span><span className="grow"><b>Help and pin this page</b></span><Icon name="chevron" size={16} /></button>}
             {[['/more', 'menu', 'All services'], ['/safety', 'shield', 'Safety & privacy'], ['/settings', 'user', 'Settings'], ['/support', 'help', 'Help']].map(([to, ic, t]) => (
               <button key={to} type="button" className="drawer-row slim" onClick={() => go(to)}><span className="drawer-ico plain"><Icon name={ic} size={18} /></span><span className="grow"><b>{t}</b></span><Icon name="chevron" size={16} /></button>

@@ -1,3 +1,4 @@
+import { openStartChooser, startName } from '../components/StartPage.jsx';
 import { useEffect, useState } from 'react';
 import { appById, brandAppOf } from '../lib/app-family.ts';
 import { getPrefs, setPrefs } from '../prefs.js';
@@ -360,15 +361,13 @@ function ActivityCard() {
 }
 
 /** Text size, contrast, motion, dark mode, the first page, and what Jamii keeps on this device. */
-const FIRST_PAGES = [['/', 'Home'], ['/hub', 'Jamii Hub'], ['/calendar', 'My calendar'], ['/wallet', 'Wallet'], ['/chat', 'Ji Chat'], ['/onea', 'Onea'], ['/market', 'Jamii Market'], ['/live', 'Jamii Live'], ['/getgo', 'GetGo'], ['/merchant', 'My business'], ['/erp', 'Shop & stock (ERP)'], ['/inst', 'School']];
 function DisplaySettings({ dev, setDev }) {
-  const { has } = useAuth(), [used, setUsed] = useState(null), [msg, setMsg] = useState('');
+  const [used, setUsed] = useState(null), [msg, setMsg] = useState('');
   const size = dev.textSize !== 'normal' ? dev.textSize : dev.largeText ? 'large' : 'normal';
   useEffect(() => { navigator.storage?.estimate?.().then((e) => setUsed(e.usage)).catch(() => { }); }, [msg]);
-  const pages = FIRST_PAGES.filter(([p]) => !(p === '/merchant' || p === '/erp' || p === '/inst') || has('merchant'));
   const clear = async () => {
     if (!window.confirm('Clear what Jamii keeps on this device? You stay signed in. Stored page copies, recent pages and remembered choices are removed. Your settings, pinned pages, unsent drafts, waiting saves and downloaded films are kept.')) return;
-    const keep = /^(tt_token|tt_device|tt_merchant|tt_prefs|tt_lang|tt_outbox|tt_draft:|tt_chat_unsent:|tt_pins|tt_home_layout)/;
+    const keep = /^(tt_token|tt_device|tt_merchant|tt_prefs|tt_lang|tt_outbox|tt_draft:|tt_chat_unsent:|tt_pins|tt_start_ask|tt_home_seen)/;
     try { for (const k of Object.keys(localStorage)) if (!keep.test(k)) localStorage.removeItem(k); } catch { /* ignore */ }
     try { for (const n of await caches.keys()) await caches.delete(n); } catch { /* no cache storage */ }
     setMsg('Cleared. Pages load fresh from now on.');
@@ -381,7 +380,7 @@ function DisplaySettings({ dev, setDev }) {
       </div>
       <label className="check"><input type="checkbox" checked={!!dev.contrast} onChange={(e) => setDev(setPrefs({ contrast: e.target.checked }))} /> High contrast (stronger text, outlines and underlined links)</label>
       <label className="check"><input type="checkbox" checked={dev.motion === false} onChange={(e) => setDev(setPrefs({ motion: !e.target.checked }))} /> Fewer animations</label>
-      <Field label="First page when Jamii opens" hint="Only for the whole of Jamii; an installed app (Onea, GetGo…) always opens on its own first page."><select value={dev.landing || '/'} onChange={(e) => setDev(setPrefs({ landing: e.target.value }))}>{pages.map(([p, l]) => <option key={p} value={p}>{l}</option>)}</select></Field>
+      <div className="list-row"><span className="grow"><b>First page when Jamii opens</b><span className="small muted" style={{ display: 'block' }}>Now: {startName(dev.landing)}. An installed app (Onea, GetGo…) always opens on its own first page.</span></span><button type="button" className="btn btn-ghost btn-small" onClick={openStartChooser}>Change</button></div>
       <div className="row between wrap"><span className="small muted">Kept on this device: {used == null ? 'unknown' : `${(used / 1048576).toFixed(1)} MB`}</span><button type="button" className="btn btn-ghost btn-small" onClick={clear}>Clear saved data on this device</button></div>
       {msg && <span className="small ok-text" role="status">{msg}</span>}
     </div>

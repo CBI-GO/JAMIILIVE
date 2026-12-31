@@ -8,11 +8,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getPrefs } from '../prefs.js';
 import { closeTv, hasTv, playTv, soundOn, tvItem, tvNow, useSlot, useTv } from './FloatTv.jsx';
 import Icon from './Icon.jsx';
+import { IN_PREVIEW } from './StartPage.jsx';
 import { useLive, usePlayer } from './Player.jsx';
 
 const KEY = 'tt_home_tv', saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 /** Asked to save data (in Settings, by the phone, or on a very slow line): the picture waits for a tap. */
-const waits = () => { const n = navigator.connection; return getPrefs().saver === 'on' || !!n?.saveData || /(^|-)2g$/.test(n?.effectiveType || ''); };
+const waits = () => { const n = navigator.connection; return IN_PREVIEW || getPrefs().saver === 'on' || !!n?.saveData || /(^|-)2g$/.test(n?.effectiveType || ''); };
 const plain = (c) => c.name.replace(/ (Kenya|English)$/, '');
 export const freeTv = (h) => (h?.tv || []).filter((c) => hasTv(c) && c.short_name !== 'DEMO');
 

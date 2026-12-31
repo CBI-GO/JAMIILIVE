@@ -20,6 +20,7 @@ import Studio from './pages/ai/Studio.jsx';
 import Home from './pages/Home.jsx';
 import PosterLink from './pages/PosterLink.jsx';
 import Receipt from './pages/Receipt.jsx';
+import StartPageHost from './components/StartPage.jsx';
 import FloatTv from './components/FloatTv.jsx';
 import SignInSheet, { loginTo } from './components/SignIn.jsx';
 import { Btn, OfflineBar, Page } from './components/ui.jsx';
@@ -191,6 +192,7 @@ export default function App() {
       <FloatTv />
       <SignInSheet />
       <Shortcuts />
+      <StartPageHost />
 
       <ErrorBoundary>
         <OwnerGate>
