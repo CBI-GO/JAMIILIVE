@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PwaKindSlugRouteImport } from './routes/pwa/$kind.$slug'
 import { Route as PwaIconKindSlugRouteImport } from './routes/pwa/icon.$kind.$slug'
 import { Route as PwaImgIdFileRouteImport } from './routes/pwa/img.$id.$file'
@@ -23,6 +25,16 @@ const IndexRoute = IndexRouteImport.update({
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PwaKindSlugRoute = PwaKindSlugRouteImport.update({
@@ -44,6 +56,8 @@ const PwaImgIdFileRoute = PwaImgIdFileRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/pwa/$kind/$slug': typeof PwaKindSlugRoute
   '/pwa/icon/$kind/$slug': typeof PwaIconKindSlugRoute
   '/pwa/img/$id/$file': typeof PwaImgIdFileRoute
@@ -51,6 +65,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/pwa/$kind/$slug': typeof PwaKindSlugRoute
   '/pwa/icon/$kind/$slug': typeof PwaIconKindSlugRoute
   '/pwa/img/$id/$file': typeof PwaImgIdFileRoute
@@ -59,6 +75,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/pwa/$kind/$slug': typeof PwaKindSlugRoute
   '/pwa/icon/$kind/$slug': typeof PwaIconKindSlugRoute
   '/pwa/img/$id/$file': typeof PwaImgIdFileRoute
@@ -68,6 +86,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/pwa/$kind/$slug'
     | '/pwa/icon/$kind/$slug'
     | '/pwa/img/$id/$file'
@@ -75,6 +95,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/pwa/$kind/$slug'
     | '/pwa/icon/$kind/$slug'
     | '/pwa/img/$id/$file'
@@ -82,6 +104,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/pwa/$kind/$slug'
     | '/pwa/icon/$kind/$slug'
     | '/pwa/img/$id/$file'
@@ -90,6 +114,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   PwaKindSlugRoute: typeof PwaKindSlugRoute
   PwaIconKindSlugRoute: typeof PwaIconKindSlugRoute
   PwaImgIdFileRoute: typeof PwaImgIdFileRoute
@@ -109,6 +135,20 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pwa/$kind/$slug': {
@@ -138,6 +178,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   PwaKindSlugRoute: PwaKindSlugRoute,
   PwaIconKindSlugRoute: PwaIconKindSlugRoute,
   PwaImgIdFileRoute: PwaImgIdFileRoute,

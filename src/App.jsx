@@ -440,8 +440,8 @@ export default function App() {
             <Route path="/profiles" element={<Private><ProfilesHome /></Private>} />
             <Route path="/profiles/me/edit" element={<Private><ProfileEdit /></Private>} />
             <Route path="/profiles/:id" element={<Private><ProfileView /></Private>} />
-            <Route path="/jobs" element={<Private><JobsList /></Private>} />
-            <Route path="/jobs/:id" element={<Private><JobPage /></Private>} />
+            <Route path="/jobs" element={<JobsList />} />
+            <Route path="/jobs/:id" element={<JobPage />} />
             {/* Ji Chat: messages, groups, communities, channels, calls and meetings */}
             <Route path="/chat" element={<Private><JamiiChatHome /></Private>} />
             <Route path="/chat/status" element={<Private><JamiiChatHome tab="status" /></Private>} />

@@ -93,8 +93,11 @@ let current = (() => { try { return localStorage.getItem('tt_lang') || 'en'; } c
 const listeners = new Set();
 
 export function setLang(l) {
+  const before = current; let kept = false;
   current = ['sw', 'so', 'ki', 'luo'].includes(l) ? l : 'en';
-  try { localStorage.setItem('tt_lang', current); } catch { /* ignore */ }
+  try { localStorage.setItem('tt_lang', current); kept = localStorage.getItem('tt_lang') === current; } catch { /* ignore */ }
+  // Every screen is drawn again in the new language (src/say). Only when the choice was kept, so it can never go round.
+  if (kept && before !== current && (before === 'sw' || current === 'sw')) setTimeout(() => location.reload(), 600);
   listeners.forEach((fn) => fn(current));
 }
 export const getLang = () => current;

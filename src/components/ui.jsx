@@ -55,6 +55,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
   useEffect(() => { hookScroll(); document.documentElement.classList.remove('bars-hidden'); }, []);
   useEffect(() => { if (user) syncPins(); }, [user]);
   const [help, setHelp] = useState(false), label = plainTitle(title);
+  useEffect(() => { if (label) document.title = `${label} | Jamii`; }, [label]);
   useEffect(() => { if (user && label) rememberPage(pathname + location.search, label); }, [pathname, label, user]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`page ${nav ? 'has-nav' : ''}`}>

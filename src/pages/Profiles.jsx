@@ -12,6 +12,7 @@ import Icon from '../components/Icon.jsx';
 import { Alert, Btn, DraftBar, Field, Page, VerifiedTick, useAsync, useDraft } from '../components/ui.jsx';
 import { SaveJobButton } from './plus/Social.jsx';
 import { HubSwitch, Img } from './Market.jsx';
+import { askSignIn } from '../components/SignIn.jsx';
 import Engage from '../components/Engage.jsx';
 import { shrinkDoc } from './Join.jsx';
 import { ReportButton } from '../components/Report.jsx';
@@ -239,10 +240,11 @@ export function ProfileEdit() {
 export function JobsList({ embedded }) {
   const [typed, setTyped] = useState(''); const [q, setQ] = useState(''); const [following, setFollowing] = useState(false);
   useEffect(() => { const t = setTimeout(() => setQ(typed.trim()), 300); return () => clearTimeout(t); }, [typed]);
+  const { user } = useAuth();
   const d = useAsync(() => api(`/profiles/jobs?q=${encodeURIComponent(q)}${following ? '&following=1' : ''}`), [q, following]);
   const body = <>
     <div className="search-row with-ico"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search jobs, companies, towns…" aria-label="Search jobs" /></div>
-    <label className="check small"><input type="checkbox" checked={following} onChange={(e) => setFollowing(e.target.checked)} /> <span>Only companies I follow</span></label>
+    {user && <label className="check small"><input type="checkbox" checked={following} onChange={(e) => setFollowing(e.target.checked)} /> <span>Only companies I follow</span></label>}
     {d.error && <Alert>{d.error}</Alert>}
     <div className="stack">{(d.data?.jobs || []).map((j) => (
       <Link key={j.id} to={`/jobs/${j.id}`} className="card job-card">
@@ -255,8 +257,8 @@ export function JobsList({ embedded }) {
   return embedded ? body : <Page title="Jobs" subtitle="Jamii Profiles" back="/profiles">{body}</Page>;
 }
 export function JobPage() {
-  const { id } = useParams();
-  const d = useAsync(() => api(`/profiles/jobs/${id}`), [id]);
+  const { id } = useParams(), { user } = useAuth();
+  const d = useAsync(() => api(`/profiles/jobs/${id}`), [id, user?.id]);
   const [note, setNote] = useState(''); const [msg, setMsg] = useState({}); const [busy, setBusy] = useState(false);
   const j = d.data?.job;
   if (!j) return <Page title="Job" back="/jobs">{d.error && <Alert>{d.error}</Alert>}</Page>;
@@ -268,10 +270,11 @@ export function JobPage() {
         <h2>{j.title}</h2>
         <div className="item-tags"><span className="tag">{JOB_TYPE[j.job_type]}</span>{j.location && <span className="tag"><Icon name="pin" size={12} /> {j.location}</span>}{j.pay && <span className="tag ok">{j.pay}</span>}{j.closes_on && <span className="tag">Closes {new Date(j.closes_on).toLocaleDateString('en-KE')}</span>}</div>
         {j.description && <p className="pre">{j.description}</p>}
-        {!d.data.mine && <div className="row wrap"><SaveJobButton jobId={id} /><Link to="/jobs/my" className="btn btn-ghost btn-small">My jobs</Link><ReportButton type="job" id={id} name={`${j.title}, ${j.company}`} className="btn btn-ghost btn-small" /></div>}
+        {user && !d.data.mine && <div className="row wrap"><SaveJobButton jobId={id} /><Link to="/jobs/my" className="btn btn-ghost btn-small">My jobs</Link><ReportButton type="job" id={id} name={`${j.title}, ${j.company}`} className="btn btn-ghost btn-small" /></div>}
       </section>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}{msg.code === 'NEED_PROFILE' && <> <Link className="link" to="/profiles/me/edit">Fill in my profile</Link></>}</Alert>
-      {!d.data.mine && (d.data.applied ? <span className="status-pill ok center">You applied ✓</span> : <section className="card stack">
+      {!user && <section className="card stack"><b>Want this job?</b><span className="small muted">Join Jamii free. Your Jamii profile is your CV, so you apply with one tap.</span><Btn onClick={askSignIn}>Sign in to apply</Btn></section>}
+      {user && !d.data.mine && (d.data.applied ? <span className="status-pill ok center">You applied ✓</span> : <section className="card stack">
         <Field label="Short note to the company (optional)"><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <Btn loading={busy} onClick={apply}>Apply with my Jamii Profile</Btn>
       </section>)}

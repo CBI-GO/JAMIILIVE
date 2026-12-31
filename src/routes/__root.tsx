@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner.tsx";
 import { TooltipProvider } from "@/components/ui/tooltip.tsx";
 import { site } from "@/lib/site.ts";
 import { apiUrl } from "@/lib/api-url.ts";
+import { shareMeta } from "@/lib/share-meta.ts";
 import { baseOf, manifestHref } from "@/lib/app-family.ts";
 import appCss from "@/index.css?url";
 import LegacyApp from "@/legacy-app.tsx";
@@ -26,24 +27,34 @@ const FONTS_HREF =
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
+  // The title, words and picture of the first page somebody opens (WhatsApp, Google). Asked once, on the website server.
+  loader: ({ location }) => shareMeta(location.pathname),
+  staleTime: Infinity,
   // Each app's own part of the address (/x/onea/…) gets that app's manifest from the first byte, so the phone can
   // offer it for install straight away (src/lib/app-family.ts).
   head: (ctx) => {
     const splat = (ctx.matches as Array<{ params?: unknown }>).map((m) => (m.params as { _splat?: string } | undefined)?._splat).find((x) => typeof x === "string");
     const path = `/${splat ?? ""}`;
     const app = baseOf(path), b = app?.id.match(/^([bs]):(.+)$/);
+    const m = ctx.loaderData, card = m ? (m.image ?? `${m.origin}/og.png`) : null;
     return {
     meta: [
+      ...(m && card ? [
+        { property: "og:site_name", content: "Jamii" }, { property: "og:type", content: m.kind === "product" ? "website" : m.kind }, { property: "og:title", content: m.title }, { property: "og:description", content: m.description }, { property: "og:url", content: m.url }, { property: "og:image", content: card }, { property: "og:locale", content: "en_KE" },
+        { name: "twitter:card", content: "summary_large_image" }, { name: "twitter:title", content: m.title }, { name: "twitter:description", content: m.description }, { name: "twitter:image", content: card },
+        ...(m.index ? [] : [{ name: "robots", content: "noindex" }]), ...(m.ld ? [{ "script:ld+json": { "@context": "https://schema.org", ...m.ld } }] : []),
+      ] : []),
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1.0, viewport-fit=cover" },
       { name: "theme-color", content: "#F26A12" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Jamii" },
-      { title: site.name },
-      { name: "description", content: site.tagline },
+      { title: m ? (/Jamii/.test(m.title) ? m.title : `${m.title} | Jamii`) : site.name },
+      { name: "description", content: m?.description ?? site.tagline },
     ],
     links: [
+      ...(m?.index ? [{ rel: "canonical", href: m.url }] : []),
       { rel: "icon", href: "/favicon.ico" },
       { rel: "manifest", href: manifestHref(app?.id ?? "jamii") },
       { rel: "apple-touch-icon", href: b ? `/pwa/icon/${b[1]}/${b[2]}?png=180` : app && app.id !== "jamii" ? `/pwa/img/${app.id}/apple-180.png` : "/icons/apple-touch-icon.png" },
