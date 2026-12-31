@@ -1,4 +1,5 @@
 /** "For you", the endless home and market feeds, and one search box for the whole app. Read only. */
+import { catOf } from "../book/cats";
 import { z } from "zod";
 import { v } from "convex/values";
 import { internalQuery } from "../../_generated/server";
@@ -133,15 +134,16 @@ export const handlers: Handlers = {
     for (const m of await ctx.db.query("ttMerchants").withIndex("by_status", (x) => x.eq("status", "active")).take(2000)) { if (places.length >= 10) break; if (m.kind !== "temporary" && near(m.county) && has(m.name, m.category, m.county, m.location)) places.push({ id: m._id, name: m.name, category: m.category, county: m.county ?? null, verified: m.verified, org_kind: m.orgKind ?? null, slug: m.slug ?? null, till_code: m.tillCode }); }
     const pros = [], services = [], ads = await running(ctx, "search", 2, county), news = [];
     for (const p of await ctx.db.query("ttPros").withIndex("by_on", (x) => x.eq("on", true)).take(600)) {
-      const m = await ctx.db.get("ttMerchants", p.merchantId); if (m?.status !== "active" || !m.verified || !near(p.county ?? m.county)) continue;
+      const m = await ctx.db.get("ttMerchants", p.merchantId); if (m?.status !== "active" || (!m.verified && !p.demo) || !near(p.county ?? m.county)) continue;
       const c = categoryByKey(m.bizCategory ?? "other"), sub = c.subs.find((x) => x.key === m.bizSub)?.label ?? c.label, row = { id: p._id, name: m.name, title: p.title, photo: p.photo ?? m.logo ?? null, county: p.county ?? m.county ?? null };
       if (pros.length < 10 && has(m.name, p.title, sub, p.about, p.county)) pros.push(row);
       if (services.length < 12) for (const x of await ctx.db.query("ttProServices").withIndex("by_proId", (y) => y.eq("proId", p._id)).take(40)) if (x.on && has(x.name, x.about, sub, m.name) && services.length < 12) services.push({ id: x._id, name: x.name, price: kes(x.cents), minutes: x.minutes, pro: row });
     }
     for (const s of await latest(ctx, 300)) { if (news.length >= 8) break; if (near(s.county) && has(s.title, s.summary, s.topic, s.county, s.body)) news.push(await storyCard(ctx, s)); }
     const videos = S.rank(f.videos, t, L.topicsOf.video, (x) => S.pop(x.views, 30000)), casts = videos.filter((x) => x.kind === "podcast");
+    const bookings = []; for (const i of await ctx.db.query("ttBookItems").withSearchIndex("by_words", (x) => x.search("words", q).eq("on", true)).take(60)) { if (bookings.length >= 10) break; const m = await ctx.db.get("ttMerchants", i.merchantId); if (m?.status === "active" && (m.verified || i.demo) && near(i.county) && has(i.words)) bookings.push({ id: i._id, title: i.title, image: i.images[0] ?? null, county: i.county ?? null, price: kes(i.fromCents), kind: catOf(i.cat)?.short ?? "", example: !!i.demo }); }
     const out = {
-      pros, services, ads, news, episodes: await some(casts, 10, (x) => L.videoOut(ctx, x, who)),
+      bookings, pros, services, ads, news, episodes: await some(casts, 10, (x) => L.videoOut(ctx, x, who)),
       channels: S.rank(f.channels, t, L.topicsOf.channel, (c) => 1 - c.rank / 200).slice(0, 12).map(L.channelOut), live: await some(f.live, 8, (s) => L.streamOut(ctx, s, who)), videos: await some(videos.filter((x) => x.kind !== "podcast"), 12, (x) => L.videoOut(ctx, x, who)),
       items: S.rank(all.filter((x) => has(x.title, x.description, x.shop_name, x.area, x.category)), t, itemTopics, (x) => S.pop(x.views, 2000)).slice(0, 16), shops: (await ctx.db.query("ttMarketShops").withIndex("by_status", (x) => x.eq("status", "verified")).take(1000)).filter((s) => has(s.name, s.category, s.area)).slice(0, 10).map((s) => ({ id: s._id, name: s.name, category: s.category, logo_url: s.logoUrl ?? null, area: s.area ?? null })),
       events: (await soon(ctx)).filter((e) => has(e.title, e.venue, e.category)).slice(0, 10).map(eventMini), people, jobs: await openJobs(ctx, 10, (j, s) => has(j.title, s.name)), posts,

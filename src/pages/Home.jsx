@@ -29,7 +29,8 @@ try { const c = new URLSearchParams(location.search).get('cmp'); if (c) localSto
 
 const TILES = {
   live: ['/live', 'live', 'pink', 'Jamii Live', 'TV, radio, stations and broadcasts'], market: ['/market', 'bag', 'orange', 'Jamii Market', 'Shops, products, orders and deals'],
-  social: ['/onea', 'users', 'blue', 'Onea', 'Friends, posts, reels and groups'], events: ['/events', 'calendar', 'violet', 'Jamii Events', 'Tickets and experiences'],
+  social: ['/onea', 'users', 'blue', 'Onea', 'Friends, posts, reels and groups'], events: ['/events', 'ticket', 'violet', 'Jamii Events', 'Tickets and experiences'],
+  bookings: ['/bookings', 'calendar', 'orange', 'Bookings', 'Hotels, tables, doctors, tours, classes'],
   travel: ['/getgo', 'bus', 'teal', 'GetGo', 'Buses, SGR, flights, cabs and boda'], parcel: ['/getgo/parcel', 'package', 'amber', 'GetGo Parcel', 'Send parcels, or someone on an errand'],
   bills: ['/bills', 'bolt', 'amber', 'Pay bills', 'Power, water, TV, school fees'], business: ['/business/apply', 'store', 'green', 'Start a business', 'Get paid by QR'],
   auctions: ['/market/auctions', 'gavel', 'violet', 'Jamii Market Auctions', 'Bid on live auctions'], wallet: ['/wallet', 'wallet', 'teal', 'Jamii Wallet', 'Add money, pay and see receipts'],
@@ -38,7 +39,7 @@ const TILES = {
   cover: ['/cover', 'shield', 'green', 'Insurance', 'Cover for you and your things'], more: ['/more', 'apps', 'slate', 'All services', 'Everything in Jamii'],
   netiplay: ['/netiplay', 'film', 'red', 'Netiplay', 'Films and shows, watch or download'],
 };
-const FIRST = ['live', 'market', 'travel', 'events', 'bills', 'business', 'social', 'netiplay', 'parcel', 'auctions', 'wallet', 'collect', 'family', 'jobs', 'profiles', 'cover', 'more'];
+const FIRST = ['live', 'market', 'bookings', 'travel', 'events', 'bills', 'business', 'social', 'netiplay', 'parcel', 'auctions', 'wallet', 'collect', 'family', 'jobs', 'profiles', 'cover', 'more'];
 /** The big icon cards. What this person uses most comes first; the rest keeps its place, so the eye finds it again. */
 function Tiles({ learned, biz, guest, facts }) {
   const [all, setAll] = useState(false), keys = [...(learned || []).filter((k) => TILES[k] && k !== 'business').slice(0, 2), ...FIRST].filter((k, i, a) => a.indexOf(k) === i);

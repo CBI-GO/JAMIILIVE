@@ -2,6 +2,7 @@
  * v9 after sign-up: "Personal or Business?" and the business KYC form (save and finish later, submit,
  * wait for Jamii to verify; meanwhile keep using Jamii as a customer). Jamii admins review at /admin/applications.
  */
+import Agree from '../components/Agree.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, fmtDate, merchantStore } from '../api.js';
@@ -84,7 +85,7 @@ export function BusinessApply() {
   const cat = useAsync(() => api('/biz/catalog').catch(() => null), []);
   const [f, setF] = useState({ businessName: '', kind: '', bizCategory: '', bizSub: '', location: '', kraPin: '', registrationNumber: '', email: '', businessPhone: '', ownerIdNumber: '', description: '', county: '' });
   const papers = useAsync(() => (f.bizCategory ? api(`/biz/papers?cat=${f.bizCategory}${f.bizSub ? `&sub=${f.bizSub}` : ''}`) : Promise.resolve({ papers: [{ key: 'id_front', label: 'Your ID, front', must: true }] })), [f.bizCategory, f.bizSub]);
-  const [msg, setMsg] = useState({}); const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState({}); const [busy, setBusy] = useState(''), [agreed, setAgreed] = useState(false);
   useEffect(() => { const a = d.data?.application; if (a) { setApp(a); if (a.status !== 'approved' && a.status !== 'rejected') setF((x) => ({ ...x, ...a.data })); } else if (d.data) setF((x) => ({ ...x, email: user?.email || '' })); }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const clean = () => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null));
@@ -166,7 +167,8 @@ export function BusinessApply() {
         {(papers.data?.papers || []).map((p) => <PaperRow key={p.key} p={p} has={!!done[p.key]} f={f} set={set} locked={locked} onSaved={setApp} />)}
       </section>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
-      <Btn className="btn-lg" loading={busy === 'submit'} onClick={submit}>Open my business</Btn>
+      <Agree ok={agreed} set={setAgreed} to="/terms#business">I may act for this business, what I wrote is true, and I agree to the</Agree>
+      <Btn className="btn-lg" loading={busy === 'submit'} disabled={!agreed} onClick={submit}>Open my business</Btn>
       <div className="row gap wrap-row">
         <Btn variant="ghost" loading={busy === 'save'} onClick={() => save(false)}>Save</Btn>
         <Btn variant="ghost" loading={busy === 'skip'} onClick={() => save(true)}>Skip for now</Btn>

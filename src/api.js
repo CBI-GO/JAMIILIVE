@@ -1,4 +1,5 @@
 import { apiUrl as server } from './lib/api-url.ts';
+import { movesMoney, termsFirst } from './lib/agreed.js';
 
 const BASE = server();
 /** Full address of an API path, for <img> and <link>. */
@@ -67,7 +68,8 @@ export function api(path, opts = {}) {
   if (!WRITE(method) || opts.raw) return send(path, opts);
   const sig = `${method} ${path} ${opts.body === undefined ? '' : JSON.stringify(opts.body)}`;
   if (inFlight.has(sig)) return inFlight.get(sig);
-  const p = send(path, { ...opts, key: opts.key || randomKey() }).finally(() => inFlight.delete(sig));
+  const go = () => send(path, { ...opts, key: opts.key || randomKey() });
+  const p = (movesMoney(method, path) ? termsFirst().then((yes) => { if (!yes) throw new ApiError('Nothing was paid. To pay, first agree to the Terms and Conditions.', 'TERMS', 400); return go(); }) : go()).finally(() => inFlight.delete(sig));
   inFlight.set(sig, p);
   return p;
 }

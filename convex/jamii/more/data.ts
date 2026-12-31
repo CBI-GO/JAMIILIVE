@@ -7,7 +7,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import { fail, formatKes, jsonOr, kes, nairobiDay, toCents } from "../kit";
 import { inMs, normalizePhone, nowIso, randomCode } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
-import { DEMO_MEMBERS, demoState, dropDemo, freshDemo, loadStep, STEPS, switchDemo } from "../social/seedData";
+import { DEMO_MEMBERS, catchUp, demoState, dropDemo, freshDemo, loadStep, STEPS, switchDemo } from "../social/seedData";
 import type { StepKey } from "../social/seedData";
 import type { Handlers } from "../core/area";
 import { systemCollection } from "../core/payments";
@@ -19,6 +19,9 @@ const byPhone = (ctx: QueryCtx, phone: string) => ctx.db.query("ttUsers").withIn
 
 /** Every night, while the demo is on: its buses, events and auctions move forward. */
 export const demoFresh = internalMutation({ args: {}, handler: async (ctx): Promise<null> => { await freshDemo(ctx); return null; } });
+
+/** Every 5 minutes: when Jamii gets new kinds of examples and the demo is on, they are loaded without anybody tapping. */
+export const demoCatchUp = internalMutation({ args: {}, handler: async (ctx): Promise<boolean> => await catchUp(ctx) });
 
 export const handlers: Handlers = {
   // ---------------- points and vouchers ----------------

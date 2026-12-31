@@ -2,6 +2,7 @@
  * v16 Escrow delivery orders: buyer, seller and rider screens.
  * Paid & held in Jamii escrow → packed → on the way (rider) → buyer confirms → split to seller + rider instantly.
  */
+import Agree, { useAgree } from '../components/Agree.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, kes, fmtDate } from '../api.js';
@@ -15,7 +16,7 @@ const STATUS = { paid_held: 'Money held safely', packed: 'Being packed', on_the_
 const idx = (s) => (s === 'delivered' ? 2.5 : s === 'disputed' ? -1 : STEPS.findIndex((x) => x[0] === s));
 
 export function EscrowCheckout({ total, onDone }) {
-  const [addr, setAddr] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [addr, setAddr] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''), [ok, setOk] = useAgree('market');
   const go = async () => {
     setBusy(true); setErr('');
     try { const r = await api('/market/orders/checkout', { method: 'POST', body: { address: addr } }); feedback(true); onDone(r); } catch (e) { setErr(e.message); feedback(false); } finally { setBusy(false); }
@@ -25,8 +26,9 @@ export function EscrowCheckout({ total, onDone }) {
       <div className="escrow-head"><span className="escrow-ico"><Icon name="shield" size={22} /></span><div><b>Pay safely — escrow</b><span className="small">Your money waits in Jamii escrow. The seller and the rider are paid only when you say you received it.</span></div></div>
       <ol className="escrow-steps small"><li>Pay now from your wallet — it is <b>held</b>, not sent.</li><li>Rider brings it. Check it at the door.</li><li>Tap <b>I received it</b> → seller and rider are paid at once.</li></ol>
       <input placeholder="Deliver to (estate, street, landmark)" value={addr} onChange={(e) => setAddr(e.target.value)} />
+      <Agree ok={ok} set={setOk} to="/terms#market" />
       <Alert>{err}</Alert>
-      <Btn className="btn-lg" loading={busy} disabled={addr.trim().length < 3} onClick={go}><Icon name="shield" size={18} /> Pay {kes(total)} into escrow</Btn>
+      <Btn className="btn-lg" loading={busy} disabled={!ok || addr.trim().length < 3} onClick={go}><Icon name="shield" size={18} /> Pay {kes(total)} into escrow</Btn>
     </section>
   );
 }

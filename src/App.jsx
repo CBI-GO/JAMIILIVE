@@ -141,8 +141,13 @@ import SocialHome, { SocialPerson, SocialPost, SocialReels, SocialPeople, Social
 import { LiveHome, LiveStation, LiveAll, LiveSwipe, StationDesk, LiveWatch, LiveVideo, LiveStudio, LivePost, LiveCreator, Following, VideosBrowse } from './pages/Live.jsx';
 import Leaders from './pages/Leaders.jsx';
 import './pages/services/services.css';
-import Pros, { ProPage, MyBookings, Practice, BookingProblems } from './pages/services/Pros.jsx';
+import Pros, { ProPage, MyBookings, Practice } from './pages/services/Pros.jsx';
 import MyAds, { NewAd, AllAds, StationAds, AdsAdmin, Endorse } from './pages/services/Adverts.jsx';
+import { TermsGate } from './components/Agree.jsx';
+import Explore, { Category, SearchPage as BookSearch, Saved as BookSaved } from './pages/bookings/Explore.jsx';
+import { ItemPage as BookItem, BusinessPage as BookBusiness } from './pages/bookings/Item.jsx';
+import BookMine from './pages/bookings/Mine.jsx';
+import BookDesk, { BookAdmin } from './pages/bookings/Desk.jsx';
 import News, { StoryPage, NewsDesk, AirSheet, Podcasts, PressAdmin } from './pages/services/News.jsx';
 import Numbers, { CallMenu, LeaveMessage } from './pages/jamiichat/Numbers.jsx';
 import BizMessages from './pages/merchant/Messages.jsx';
@@ -166,7 +171,7 @@ function TrainingRoute() { const { id } = useParams(); return <Training id={id} 
 /** Quick AI: the floating AI button in every app (it replaced the old Quick button). Visitors are asked to sign in when they tap it. */
 /** Floating buttons: Ji Chat just above the bottom bar, Quick AI right above it. */
 /** Always there: uploads, chat and Quick AI buttons, the connection bar, and the Command Centre (Ctrl+K). */
-function Shortcuts() { return <><UploadBar /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
+function Shortcuts() { return <><TermsGate /><UploadBar /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
 
 /** Only for people who are signed in. Locked: the PIN first. Not signed in: the sign-in page, and then back here. */
 function Private({ children, role }) {
@@ -512,12 +517,20 @@ export default function App() {
             <Route path="/training/:id" element={<Private><TrainingRoute /></Private>} />
 
             <Route path="/merchant/join" element={<Private><MerchantOnboard /></Private>} />
+            <Route path="/bookings" element={<Explore />} />
+            <Route path="/bookings/c/:cat" element={<Category />} />
+            <Route path="/bookings/search" element={<BookSearch />} />
+            <Route path="/bookings/saved" element={<Private><BookSaved /></Private>} />
+            <Route path="/bookings/mine" element={<Private><BookMine /></Private>} />
+            <Route path="/bookings/i/:id" element={<BookItem />} />
+            <Route path="/bookings/by/:id" element={<BookBusiness />} />
+            <Route path="/merchant/bookings" element={<Private role="merchant"><BookDesk /></Private>} />
             <Route path="/pros" element={<Pros />} />
             <Route path="/pros/bookings" element={<Private><MyBookings /></Private>} />
             <Route path="/pros/:id" element={<ProPage />} />
             <Route path="/merchant/practice" element={<Private role="merchant"><Practice /></Private>} />
             <Route path="/merchant/messages" element={<Private role="merchant"><BizMessages /></Private>} />
-            <Route path="/admin/bookings" element={<Private role="admin"><BookingProblems /></Private>} />
+            <Route path="/admin/bookings" element={<Private role="admin"><BookAdmin /></Private>} />
             <Route path="/ads" element={<Private><MyAds /></Private>} />
             <Route path="/ads/new" element={<Private><NewAd /></Private>} />
             <Route path="/ads/endorse" element={<Private><Endorse /></Private>} />

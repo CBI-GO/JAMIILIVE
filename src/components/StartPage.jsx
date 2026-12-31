@@ -20,7 +20,7 @@ export const START_PAGES = [
   ['/market', 'bag', 'orange', 'Jamii Market', 'Shops and offers'], ['/events', 'calendar', 'violet', 'Jamii Events', 'What is on, and tickets'],
   ['/merchant', 'store', 'green', 'Business', 'Your till, sales and staff', 'merchant'], ['/wallet', 'wallet', 'teal', 'Jamii Wallet', 'Balance, pay and receipts'],
   ['/onea', 'users', 'blue', 'Onea', 'Friends, posts and reels'], ['/chat', 'message', 'orange', 'Ji Chat', 'Your messages and calls'],
-  ['/getgo', 'bus', 'teal', 'GetGo', 'Buses, cabs and parcels'], ['/netiplay', 'film', 'red', 'Netiplay', 'Films and shows'],
+  ['/bookings', 'calendar', 'orange', 'Bookings', 'Hotels, tables, doctors and more'], ['/getgo', 'bus', 'teal', 'GetGo', 'Buses, cabs and parcels'], ['/netiplay', 'film', 'red', 'Netiplay', 'Films and shows'],
   ['/hub', 'check', 'slate', 'Jamii Hub', 'Tasks and reminders'], ['/calendar', 'calendar', 'blue', 'My calendar', 'Everything with a date'],
   ['/erp', 'grid', 'green', 'Shop & stock', 'Products, stock and books', 'merchant'], ['/inst', 'cap', 'violet', 'School', 'Classes, fees and marks', 'merchant'],
 ];

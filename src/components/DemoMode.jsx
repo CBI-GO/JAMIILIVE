@@ -67,7 +67,7 @@ export function DemoPanel({ onChange }) {
         <div className="grow"><b>Demo data</b><span className="small muted" role="status">{busy || (!d ? 'Checking' : on ? 'On for everyone' : d.steps.length ? 'Not finished. Tap the switch to carry on' : 'Off. Only real people and shops show')}</span></div>
         <button type="button" role="switch" aria-checked={on} aria-label="Demo data" className={`demo-switch ${on ? 'on' : ''}`} disabled={!d || !!busy} onClick={turn}><i /></button>
       </div>
-      <p className="small muted">Makes Jamii look like it has {nf(d?.members || 10000)} members, with at least 10 of everything. While it is on, Home says “Sample numbers” and sample things cannot be bought or booked. Turn it off before real people join: nothing else on the screens tells them that these people and shops are not real. Your own numbers on this page count real people only.</p>
+      <p className="small muted">Makes Jamii look like it has {nf(d?.members || 10000)} members, with at least 10 of everything. While it is on, Home says “Sample numbers” and sample things cannot be bought. In Bookings you can try to book an example, and no money moves. Turn it off before real people join: nothing else on the screens tells them that these people and shops are not real. Your own numbers on this page count real people only.</p>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
       {on && list.length > 0 && <button type="button" className="link small demo-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Hide what is loaded' : 'See what is loaded'}</button>}
       {on && more && <ul className="demo-counts">{list.map(([k, v]) => <li key={k}><b>{nf(v)}</b> {LABEL[k] || k}</li>)}</ul>}

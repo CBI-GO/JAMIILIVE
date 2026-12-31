@@ -231,7 +231,7 @@ export function GroupPay() {
         </section>}
         <Alert>{err}</Alert>
         {e.tiers?.length > 0 && <div className="evx-ty" role="radiogroup" aria-label="Ticket type">{e.tiers.map((x) => <button key={x.id} type="button" role="radio" aria-checked={tier === x.id} disabled={x.left === 0} className={tier === x.id ? 'on' : ''} onClick={() => setTier(x.id)}><span><b>{x.name}</b>{x.left === 0 && <small>Sold out</small>}</span><strong>{kes(x.price)}</strong></button>)}</div>}
-        <section className="card"><PayWith amount={count * one} disabled={!count || (list.length > 0 && !allFound)} label={`Pay for ${count}:`} pay={(how) => api(`/social/events/${id}/group-pay`, { method: 'POST', body: { phones: list, includeMe: me, tier: tier || undefined, ...how } })} onDone={(r) => setGroup({ id: r.groupId, status: 'pending', amount: r.amount })} /></section>
+        <section className="card"><PayWith terms="#events" amount={count * one} disabled={!count || (list.length > 0 && !allFound)} label={`Pay for ${count}:`} pay={(how) => api(`/social/events/${id}/group-pay`, { method: 'POST', body: { phones: list, includeMe: me, tier: tier || undefined, ...how } })} onDone={(r) => setGroup({ id: r.groupId, status: 'pending', amount: r.amount })} /></section>
       </>}
     </Page>
   );

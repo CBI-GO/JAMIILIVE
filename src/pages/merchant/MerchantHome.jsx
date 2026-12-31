@@ -37,7 +37,8 @@ function OwnerHome({ me }) {
       {m && !m.viewOnly && <nav className="desk-row biz" aria-label="More for your business">
         {m.kind === 'transport' || m.bizCategory === 'transport' ? <Link to="/getgo/manage"><i><Icon name="bus" size={18} /></i><span>Trips & seats</span></Link> : null}
         {(m.bizCategory === 'agri' || me?.business?.category === 'agri') && <Link to="/coop"><i><Icon name="leaf" size={18} /></i><span>Co-op desk</span></Link>}
-        <Link to="/merchant/practice"><i><Icon name="calendar" size={18} /></i><span>Bookings</span></Link>
+        <Link to="/merchant/bookings"><i><Icon name="calendar" size={18} /></i><span>Bookings</span></Link>
+        <Link to="/merchant/practice"><i><Icon name="briefcase" size={18} /></i><span>Meetings and clients</span></Link>
         <Link to="/ads"><i><Icon name="megaphone" size={18} /></i><span>Adverts</span></Link>
         <Link to="/merchant/messages"><i><Icon name="comment" size={18} /></i><span>SMS and WhatsApp</span></Link>
         <Link to="/merchant/papers"><i><Icon name="doc" size={18} /></i><span>Papers</span></Link>

@@ -43,7 +43,7 @@ const FEATURES = [
   ['Admin Centre (tasks, incidents, testing, releases)', '/admin/centre', 'check', 'admin incidents releases testing knowledge base tasks centre']
 ];
 const featureHits = (q) => { const t = q.trim().toLowerCase(); if (t.length < 2) return []; return FEATURES.filter(([l, , , k]) => l.toLowerCase().includes(t) || k.split(' ').some((w) => w.startsWith(t) || t.split(' ').some((x) => x.length > 2 && w.startsWith(x)))).slice(0, 5); };
-const SHORTCUTS = [['GetGo Cabs', '/getgo/rides', 'car'], ['GetGo Parcel', '/getgo/parcel', 'package'], ['GetGo', '/getgo', 'bus'], ['Jamii Market', '/market', 'bag'],
+const SHORTCUTS = [['Bookings', '/bookings', 'calendar'], ['GetGo Cabs', '/getgo/rides', 'car'], ['GetGo Parcel', '/getgo/parcel', 'package'], ['GetGo', '/getgo', 'bus'], ['Jamii Market', '/market', 'bag'],
   ['Pay bills', '/bills', 'bolt'], ['Cover', '/cover', 'shield'], ['Credit', '/credit', 'trend'], ['Farm', '/farmer', 'leaf']];
 const looksLikeUrl = (q) => /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(q.trim()) && !/\s/.test(q.trim());
 const toUrl = (q) => (/^https?:\/\//i.test(q.trim()) ? q.trim() : `https://${q.trim()}`);
@@ -171,6 +171,9 @@ export default function SearchPage() {
       {!media && tab !== 'web' && res && (
         <div className="sr">
           <AdSlot place="search" county={county} />
+          <Group title="Bookings" icon="calendar" count={r.bookings?.length}>
+            {r.bookings?.map((x) => <button key={x.id} type="button" className="sr-row" onClick={() => go(`/bookings/i/${x.id}`)}><Pic src={x.image} icon="calendar" size={42} /><span className="grow"><b>{x.title}</b><span className="small muted">{[x.kind, x.county, x.price ? kes(x.price) : null, x.example ? 'Example' : null].filter(Boolean).join(' · ')}</span></span><Icon name="chevron" size={16} /></button>)}
+          </Group>
           <Group title="Professionals" icon="briefcase" count={r.pros?.length}>
             {r.pros?.map((x) => <button key={x.id} type="button" className="sr-row" onClick={() => go(`/pros/${x.id}`)}><Pic src={x.photo || x.image || x.cover_url} icon="user" size={42} /><span className="grow"><b>{x.name}</b><span className="small muted">{[x.title, x.county].filter(Boolean).join(' · ')}</span></span><Icon name="chevron" size={16} /></button>)}
           </Group>

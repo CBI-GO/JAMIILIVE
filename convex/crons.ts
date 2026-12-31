@@ -36,6 +36,9 @@ crons.interval("chat mail: fetch new mail, send what waits", { minutes: 1 }, int
 crons.daily("chat mail: empty old spam and trash", { hourUTC: 0, minuteUTC: 53 }, internal.jamii.mail.data.sweep, {});
 crons.interval("phone calls that were left open", { minutes: 1 }, internal.jamii.phone.data.tick, {});
 crons.daily("permits and licences about to end", { hourUTC: 5, minuteUTC: 34 }, internal.jamii.business.data.remindPapers, {}); // 8:34 in Nairobi
+crons.interval("bookings: hotels, tables, tours", { minutes: 5 }, internal.jamii.book.data.tick, {});
+crons.daily("bookings: new products that arrive", { hourUTC: 6, minuteUTC: 17 }, internal.jamii.book.data.arrivals, {});
+crons.interval("demo: new examples", { minutes: 5 }, internal.jamii.more.data.demoCatchUp, {});
 crons.interval("bookings: reminders and paying what is done", { minutes: 5 }, internal.jamii.pros.data.tick, {});
 crons.interval("adverts that ended, endorsements to pay", { hours: 1 }, internal.jamii.adverts.data.tick, {});
 export default crons;

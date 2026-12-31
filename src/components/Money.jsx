@@ -4,6 +4,7 @@
  *   PayWith     my wallet, my number or another number; asks for the PIN when it is needed
  *   PinPad      big keys for a PIN        Waiting   waits until it is paid
  */
+import Agree, { useAgree } from './Agree.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtDate, kes } from '../api.js';
@@ -78,7 +79,8 @@ export function WhichNumber({ mine, onChange }) {
  * The same choice everywhere money is paid. `pay(how)` sends it: how = { payWith: 'wallet' | 'phone', payPhone, network, pin }.
  * Asks for the PIN only when the server wants it, and says how much is missing when the wallet is short.
  */
-export function PayWith({ amount, pay, onDone, label, disabled, start }) {
+export function PayWith({ amount, pay, onDone, label, disabled, start, terms = '' }) {
+  const [agreed, setAgreed] = useAgree('pay');
   const { user } = useAuth(), home = useAsync(() => api('/w/home'), []), c = home.data?.client, has = home.data?.balance, open = c?.waas_status === 'active', short = open && has != null && amount > 0 && has < amount ? Math.ceil((amount - has) * 100) / 100 : 0;
   const [pick, setPick] = useState(start || null), [phone, setPhone] = useState(last), [net, setNet] = useState(() => guess(last())), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [ask, setAsk] = useState(false), [pinErr, setPinErr] = useState('');
   const now = pick || (home.data ? (open && !short && c.pay_source !== 'mpesa' ? 'wallet' : 'me') : 'me'), mine = c?.pay_phone || c?.phone || user?.phone, choose = (k) => { setPick(k); setErr(''); };
@@ -102,8 +104,9 @@ export function PayWith({ amount, pay, onDone, label, disabled, start }) {
       {card('me', 'phone', 'g', c?.pay_phone ? 'My prompt number' : 'My number', `Prompt on ${local(mine)}`)}
       {card('other', 'users', 'v', 'Another number', 'Somebody else gets the prompt and pays')}
       {now === 'other' && <Other phone={phone} setPhone={(p) => { setPhone(p); setNet(guess(p)); }} net={net} setNet={setNet} />}
+      <Agree ok={agreed} set={setAgreed} to={`/terms${terms || '#wallet'}`} />
       <Alert>{err}</Alert>
-      <Btn type="button" className="btn-lg" loading={busy} disabled={disabled || !(amount > 0) || (now === 'other' && !goodPhone(phone))} onClick={() => go()}>{label || 'Pay'} {amount > 0 ? kes(amount) : ''}</Btn>
+      <Btn type="button" className="btn-lg" loading={busy} disabled={disabled || !agreed || !(amount > 0) || (now === 'other' && !goodPhone(phone))} onClick={() => go()}>{label || 'Pay'} {amount > 0 ? kes(amount) : ''}</Btn>
     </div>
   );
 }

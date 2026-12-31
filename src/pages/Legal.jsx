@@ -4,11 +4,14 @@
  * Plain-language drafts: have a Kenyan advocate review them before launch, and update UPDATED when they change.
  * Public pages (no sign-in) so app stores, payment partners and the ODPC can open them.
  */
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { Page } from '../components/ui.jsx';
+import { Page, useAsync } from '../components/ui.jsx';
 
-const UPDATED = '19 December 2026';
+/** When the terms change, change TERMS_DAY in lib/agreed.js too: then everybody is asked again. */
+const UPDATED = '31 December 2026';
 const S = ({ id, t, children }) => <section className="card legal-sec" id={id}><h3>{t}</h3>{children}</section>;
 const Toc = ({ items }) => <nav className="card legal-sec legal-toc" aria-label="Contents"><b>Contents</b><ol>{items.map(([id, t]) => <li key={id}><a className="link" href={`#${id}`}>{t}</a></li>)}</ol></nav>;
 
@@ -19,11 +22,12 @@ const TERMS = [
   ['events', 'Jamii Events and tickets'], ['business', 'Businesses on Jamii'], ['schools', 'Schools and parents'], ['rules', 'Community rules'],
   ['ip', 'Intellectual property'], ['third', 'Other companies’ services'], ['avail', 'Availability and changes to the service'],
   ['liability', 'Our responsibility to you'], ['indemnity', 'Your responsibility to us'], ['suspend', 'Suspending or closing accounts'],
-  ['complaints', 'Complaints and disputes'], ['law', 'Law and courts'], ['changes', 'Changes to these terms'], ['contact', 'Contact us'],
+  ['complaints', 'Complaints and disputes'], ['law', 'Law and courts'], ['changes', 'Changes to these terms'], ['contact', 'Contact us'], ['bookings', 'Bookings'],
 ];
 
 export function Terms() {
-  const { user } = useAuth();
+  const { user } = useAuth(), book = useAsync(() => api('/book/rules'), []), { hash } = useLocation();
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash, book.loading]);
   return (
     <Page title="Terms and Conditions" subtitle={`Updated ${UPDATED}`} back={-1} nav={!!user} icons={false}>
       <Toc items={TERMS} />
@@ -132,6 +136,13 @@ export function Terms() {
       </S>
       <S id="contact" t="24. Contact us">
         <p>Use <Link className="link" to="/support">Help & support</Link> in the app, or see the <Link className="link" to="/security">Security</Link> page to report a security problem.</p>
+      </S>
+      <S id="bookings" t="25. Bookings">
+        <p>With <b>Bookings</b> you book rooms, tables, trips, cars, classes, halls, services, meetings with professionals and new products from businesses on Jamii. The booking is between you and the business. Jamii takes the payment, holds it, and helps when something goes wrong. You tick that you agree to the terms before every booking.</p>
+        <ul>{(book.data?.rule || ['The cancelling rule is shown before you book.']).map((x) => <li key={x}>{x}</li>)}<li>If the business cancels, or the service does not happen, all your money comes back.</li><li>If you do not come, it counts as cancelling in the last hours.</li><li>The rule you saw when you booked stays the rule for that booking, even if we change it later.</li></ul>
+        {book.data?.terms && <p style={{ whiteSpace: 'pre-wrap' }}>{book.data.terms}</p>}
+        <p><b>Homes and land:</b> Jamii only books the viewing and takes no payment. Never pay a deposit or rent before you have seen the place and checked who owns it. <b>New products:</b> you pay a deposit now and the rest when the product is ready; if it does not come, the deposit comes back. <b>Health:</b> bookings are not for emergencies. In an emergency call 999 or 112.</p>
+        <p>What is marked <b>Example</b> is there to show how Bookings works. It is not a real business and no money moves.</p>
       </S>
       <p className="small muted center">See also the <Link className="link" to="/privacy">Privacy notice</Link>.</p>
     </Page>

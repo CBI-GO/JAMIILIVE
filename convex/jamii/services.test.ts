@@ -45,17 +45,17 @@ describe("bookings", () => {
     const { t, amina, law, brian } = await world(); await ask(t, "PUT /pros/desk", brian, { title: "Advocate", on: true, hours: HOURS, gap: 0, ahead: 14 }, {}, law);
     await ask(t, "POST /pros/desk/services", brian, { name: "Consultation", price: 1000, minutes: 60, how: "video", on: true }, {}, law);
     const list = await ask(t, "GET /pros", amina), id = list.items[0].id, page = await ask(t, "GET /pros/:id", amina, {}, { id }), s = page.services[0], times = await ask(t, "GET /pros/:id/times", amina, { service: s.id }, { id }), at = times.days.flatMap((d: { times: number[] }) => d.times)[8];
-    await expect(ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 50_000 }, { id })).rejects.toThrow(/price/);
-    const b = await ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 100_000 }, { id }); expect(await has(t, "2000000001")).toBe(900_000);
-    await expect(ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 100_000 }, { id })).rejects.toThrow(/took that time/);
+    await expect(ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 50_000, agree: true, version: 1 }, { id })).rejects.toThrow(/price/);
+    const b = await ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 100_000, agree: true, version: 1 }, { id }); expect(await has(t, "2000000001")).toBe(900_000);
+    await expect(ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 100_000, agree: true, version: 1 }, { id })).rejects.toThrow(/took that time/);
     await expect(ask(t, "POST /pros/bookings/:id/ok", amina, {}, { id: b.id })).rejects.toThrow(/not started/); vi.setSystemTime(at + 61 * MIN);
     await ask(t, "POST /pros/desk/bookings/:id/done", brian, {}, { id: b.id }, law); vi.setSystemTime(at + 26 * 60 * MIN); await t.mutation(J.pros.data.tick, {}); await t.mutation(J.pros.data.tick, {});
     expect([await has(t, "7000000002"), await has(t, "7000000001")]).toEqual([1_095_000, 5_000]); expect(await book(t)).toEqual({ all: 0, escrow: 0 });
   });
   test("cancelled in time gives all back; a problem waits for Jamii; other people see nothing", async () => {
     const { t, owner, amina, law, brian } = await world(); await ask(t, "PUT /pros/desk", brian, { title: "Advocate", on: true, hours: HOURS, gap: 0, ahead: 14 }, {}, law); await ask(t, "POST /pros/desk/services", brian, { name: "Letter", price: 500, minutes: 30, how: "office", on: true }, {}, law);
-    const id = (await ask(t, "GET /pros", amina)).items[0].id, s = (await ask(t, "GET /pros/:id", amina, {}, { id })).services[0], times = (await ask(t, "GET /pros/:id/times", amina, { service: s.id }, { id })).days.flatMap((d: { times: number[] }) => d.times), take = (at: number) => ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 50_000 }, { id });
-    const a = await take(times[10]); await expect(ask(t, "POST /pros/bookings/:id/cancel", brian, {}, { id: a.id })).rejects.toThrow(/not found/); await ask(t, "POST /pros/bookings/:id/cancel", amina, {}, { id: a.id }); expect(await has(t, "2000000001")).toBe(1_000_000);
+    const id = (await ask(t, "GET /pros", amina)).items[0].id, s = (await ask(t, "GET /pros/:id", amina, {}, { id })).services[0], times = (await ask(t, "GET /pros/:id/times", amina, { service: s.id }, { id })).days.flatMap((d: { times: number[] }) => d.times), take = (at: number) => ask(t, "POST /pros/:id/book#", amina, { service: s.id, at, cents: 50_000, agree: true, version: 1 }, { id });
+    const a = await take(times[40]); await expect(ask(t, "POST /pros/bookings/:id/cancel", brian, {}, { id: a.id })).rejects.toThrow(/not found/); await ask(t, "POST /pros/bookings/:id/cancel", amina, {}, { id: a.id }); expect(await has(t, "2000000001")).toBe(1_000_000);
     const b = await take(times[10]); vi.setSystemTime(times[10] + 40 * MIN); await ask(t, "POST /pros/bookings/:id/problem", amina, { why: "Nobody was there" }, { id: b.id }); vi.setSystemTime(times[10] + 90 * 60 * MIN); await t.mutation(J.pros.data.tick, {});
     expect((await book(t)).escrow).toBe(50_000); await ask(t, "POST /pros/admin/problems/:id", owner, { pay: false }, { id: b.id }); expect(await has(t, "2000000001")).toBe(1_000_000); expect(await book(t)).toEqual({ all: 0, escrow: 0 });
   });

@@ -4,7 +4,8 @@
  * Operators: fleet, trips, manifest and boarding scanner (/travel/manage).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import Agree, { useAgree } from '../components/Agree.jsx';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, kes } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import { Alert, Btn, Field, Page, QrImage, feedback, useAsync } from '../components/ui.jsx';
@@ -98,7 +99,7 @@ export function TripPage() {
   const { id } = useParams(); const nav = useNavigate();
   const d = useAsync(() => api(`/travel/trips/${id}`), [id]);
   const [picked, setPicked] = useState([]); const [names, setNames] = useState({}); const [count, setCount] = useState(1);
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''), [agreed, setAgreed] = useAgree('getgo');
   const t = d.data?.trip; const layout = d.data?.layout;
   const vipOf = useMemo(() => Object.fromEntries((layout?.rows || []).flat().filter((c) => c && c.s).map((c) => [c.s, !!c.vip])), [layout]);
   if (!t) return <Page title="Trip" back="/getgo">{d.error ? <Alert>{d.error}</Alert> : <div className="lv-skel"><div /><div /></div>}</Page>;
@@ -127,9 +128,10 @@ export function TripPage() {
         : <SeatMap layout={layout} taken={d.data.taken} picked={picked} onPick={setPicked} />}
       {seats.length > 0 && !ferry && <section className="inst-sec"><h3><Icon name="users" size={18} /> Who is travelling?</h3>
         {seats.map((s) => <div key={s} className="row gap"><span className="vseat-tag">{s}{vipOf[s] ? ' VIP' : ''}</span><input className="grow" placeholder="Passenger name" value={names[s] || ''} onChange={(e) => setNames({ ...names, [s]: e.target.value })} /></div>)}</section>}
+      {seats.length > 0 && <Agree ok={agreed} set={setAgreed} to="/terms#getgo" />}
       <Alert>{err}</Alert>
       <div className="pay-bar sticky"><div><span className="small muted">{seats.length ? `${seats.length} seat${seats.length > 1 ? 's' : ''}: ${ferry ? 'open seating' : seats.join(', ')}` : 'Tap the yellow seats'}</span><b>{kes(total)}</b></div>
-        <Btn className="btn-lg" loading={busy} disabled={!seats.length} onClick={book}>Pay & book</Btn></div>
+        <Btn className="btn-lg" loading={busy} disabled={!seats.length || !agreed} onClick={book}>Pay & book</Btn></div>
       <p className="small muted center">You pay {t.operator.name} directly by M-Pesa or Jamii Pay. Seats are held for {d.data.holdMinutes} minutes while you pay.</p>
       <ReportButton type="trip" id={id} name={`${t.operator.name}, ${t.from} to ${t.to}`} label="Report this trip" />
     </Page>
@@ -231,32 +233,5 @@ export function TravelManage() {
     </Page>
   );
 }
-/**
- * GetGo Stays and Car hire (/getgo/stays, /getgo/stays?type=car): hotels, lodges, guest houses and car-hire businesses
- * on Jamii, nearest first. Book a date (the business's own booking page), chat with them in Ji Chat, or open their page.
- */
-const STAY_KINDS = /hotel|lodge|guest ?house|airbnb|stay|resort|camp|hostel|motel|apartment|bnb/i, CAR_KINDS = /car ?hire|rental|self.?drive|chauffeur|transport hire|rent a car/i;
-export function GetGoStays() {
-  const [sp, setSp] = useSearchParams(), type = sp.get('type') === 'car' ? 'car' : 'stay', [q, setQ] = useState(''), [pos, setPos] = useState(null);
-  useEffect(() => { navigator.geolocation?.getCurrentPosition((p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }), () => { }, { timeout: 8000 }); }, []);
-  const d = useAsync(() => api(`/v6/map${pos ? `?lat=${pos.lat}&lng=${pos.lng}` : ''}`), [pos?.lat]);
-  const re = type === 'car' ? CAR_KINDS : STAY_KINDS;
-  const items = (d.data?.items || []).filter((m) => (type === 'stay' ? m.kind === 'hotel' || re.test(`${m.category || ''} ${m.business_name}`) : re.test(`${m.kind} ${m.category || ''} ${m.business_name}`)) && (!q || `${m.business_name} ${m.location || ''}`.toLowerCase().includes(q.toLowerCase())));
-  return (
-    <Page title={type === 'car' ? 'Car hire' : 'Stays & hotels'} subtitle="GetGo" back="/getgo">
-      <div className="chips">{[['stay', 'Stays & hotels', 'house'], ['car', 'Car hire', 'car']].map(([k, l, ic]) => <button key={k} type="button" className={`chip ${type === k ? 'on' : ''}`} onClick={() => setSp(k === 'car' ? { type: 'car' } : {})}><Icon name={ic} size={16} /> {l}</button>)}</div>
-      <input className="tc-search" placeholder={type === 'car' ? 'Town or company' : 'Town, area or hotel'} value={q} onChange={(e) => setQ(e.target.value)} />
-      {d.error && <Alert>{d.error}</Alert>}
-      {!d.data && !d.error && <div className="tc-skel-list"><div /><div /><div /></div>}
-      {d.data && !items.length && <div className="empty-card"><Icon name={type === 'car' ? 'car' : 'house'} size={30} /><b>{type === 'car' ? 'No car-hire companies here yet' : 'No stays here yet'}</b><span className="small">Businesses join Jamii Business and appear here with their booking page.</span><Link to="/business/apply" className="btn btn-ghost">List my {type === 'car' ? 'cars' : 'rooms'}</Link></div>}
-      <div className="stack">{items.map((m) => <section key={`${m.slug}${m.till_code}`} className="card stay-card">
-        <div className="row-between"><div><b>{m.business_name} {m.verified && <Icon name="verified" size={14} />}</b><div className="small muted">{[m.category, m.location].filter(Boolean).join(' · ')}</div></div><Icon name={type === 'car' ? 'car' : 'house'} size={22} /></div>
-        <div className="row gap">
-          {m.till_code && <Link className="btn btn-primary btn-small grow" to={`/p/b/${m.till_code}`}><Icon name="calendar" size={15} /> {type === 'car' ? 'Book a car' : 'Book a room'}</Link>}
-          {m.slug && <Link className="btn btn-ghost btn-small grow" to={`/chat/to-business?slug=${m.slug}`}><Icon name="message" size={15} /> Chat</Link>}
-          {m.slug && <Link className="btn btn-ghost btn-small" to={`/b/${m.slug}`}>Page</Link>}
-        </div>
-      </section>)}</div>
-    </Page>
-  );
-}
+/** Old address: hotels and car hire are in Bookings now. */
+export function GetGoStays() { const [sp] = useSearchParams(); return <Navigate to={`/bookings/c/${sp.get('type') === 'car' ? 'car' : 'stay'}`} replace />; }

@@ -36,6 +36,7 @@ import { DRAFT_KEY } from "./safety";
 import { careRoutes } from "./care/routes";
 import { mailRoutes } from "./mail/routes";
 import { phoneRoutes } from "./phone/routes";
+import { bookRoutes } from "./book/routes";
 import { prosRoutes } from "./pros/routes";
 import { advertsRoutes } from "./adverts/routes";
 import * as voice from "./voice/data";
@@ -399,7 +400,7 @@ async function safetyCode(ctx: ActionCtx, req: Req, purpose: SafetyPurpose): Pro
  * Every endpoint. Area routes are added after the base ones, so an area can replace a placeholder
  * (e.g. wallet replaces "GET /w/home").
  */
-const AREAS: Routes[] = [hubRoutes, walletRoutes, billsRoutes, marketRoutes, eventsRoutes, socialRoutes, travelRoutes, businessRoutes, countyRoutes, schoolsRoutes, coverRoutes, moreRoutes, adminRoutes, erpRoutes, chatRoutes, netiplayRoutes, plusRoutes, careRoutes, mailRoutes, phoneRoutes, prosRoutes, advertsRoutes, routesFrom(voice.handlers, internal.jamii.voice.data.get, internal.jamii.voice.data.post), routesFrom(news.handlers, internal.jamii.news.data.get, internal.jamii.news.data.post)];
+const AREAS: Routes[] = [hubRoutes, walletRoutes, billsRoutes, marketRoutes, eventsRoutes, socialRoutes, travelRoutes, businessRoutes, countyRoutes, schoolsRoutes, coverRoutes, moreRoutes, adminRoutes, erpRoutes, chatRoutes, netiplayRoutes, plusRoutes, careRoutes, mailRoutes, phoneRoutes, bookRoutes, prosRoutes, advertsRoutes, routesFrom(voice.handlers, internal.jamii.voice.data.get, internal.jamii.voice.data.post), routesFrom(news.handlers, internal.jamii.news.data.get, internal.jamii.news.data.post)];
 const routes: Record<string, Handler> = Object.assign({}, baseRoutes, ...AREAS);
 
 async function merchantFlag(ctx: ActionCtx, req: Req, flag: "block" | "subscribe", on: boolean): Promise<Res> {

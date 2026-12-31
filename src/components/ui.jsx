@@ -46,7 +46,7 @@ export function goBack(navigate, back, start = '/') {
   else navigate(typeof back === 'string' ? back : start || '/', { replace: true });
 }
 
-export function Page({ title, subtitle, back, action, children, nav = true, icons }) {
+export function Page({ title, subtitle, back, action, children, nav = true, icons, bar }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const app = useApp(), { pathname } = useLocation();
@@ -58,7 +58,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
   useEffect(() => { if (label) document.title = `${label} | Jamii`; }, [label]);
   useEffect(() => { if (user && label) rememberPage(pathname + location.search, label); }, [pathname, label, user]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`page ${nav ? 'has-nav' : ''}`}>
+    <div className={`page ${nav ? 'has-nav' : ''} ${bar ? 'own-bar' : ''}`}>
       {(title || back) && (
         <header className="topbar">
           {back ? (
@@ -73,7 +73,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
           <div className="topbar-action">{action}{showIcons && <HeaderIcons onHelp={label ? () => setHelp(true) : null} />}</div>
         </header>
       )}
-      <main className="content">{nav && <GetAppOffer />}{children}</main>
+      <main className="content">{nav && <GetAppOffer />}{bar}{children}</main>
       {nav && <MiniPlayer />}
       {nav && <BottomNav />}
       {nav && <FloatSearch />}
@@ -130,6 +130,7 @@ const HELP = [
   ['/onea', ['Write a post with the + button; it is kept as a draft while you type.', 'Use #words so people find your post, and @name to call someone.']],
   ['/chat', ['A message that could not go out shows “Not sent” — tap it to try again.', 'Unsent messages come back after you close the app and go when you are online.']],
   ['/market', ['Search or browse; open a shop to see all it sells.', 'Orders are held safely until you confirm you got the item.']],
+  ['/bookings', ['Search anything you can book, or tap a kind. Filters narrow it down.', 'You pay from your Jamii Wallet. Jamii holds the money until you have been served.', 'My bookings has your codes: show one when you arrive.']],
   ['/getgo', ['Pick where from, where to and the date, then a seat.', 'My trips shows every booking; it is also in My calendar.']],
   ['/erp', ['Stock that reaches its reorder level alerts the owner, managers and storekeepers once.', 'Every stock change is in the stock history.']],
   ['/inst', ['The timetable warns when a teacher or a room is booked twice.', 'Use Print for a paper copy.']],

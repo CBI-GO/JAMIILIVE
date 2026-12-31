@@ -16,7 +16,7 @@ const ALLOWED = [
   /^\/(owner|admin|moderation|dashboards|account-security|notifications|messages|login|auth|welcome|explore|discover|terms|privacy|legal|status|security|developers|pilot|map|compare)(\/|$)/,
   /^\/(p|n|t|v|o|b|s|qd|table|bill|trip|credit-report|portal|watch|price|supplier|revenue|bus|sticker)(\/|$)/,          // public links anyone can open
   /^\/chat\/(call|dial|phone|numbers|menu|leave)(\/|$)/,
-  /^\/(news|podcasts|pros|market\/ads)(\/|$)/,                                                                                           // answer a call, call a number
+  /^\/(news|podcasts|pros|bookings|market\/ads)(\/|$)/,                                                                                           // answer a call, call a number
   new RegExp(`^/(market(/(browse|auctions|(item|shop)/${ID}))?|events(/${ID})?|jobs(/${ID})?|profiles(/${ID})?|(social|onea)(/(reels|groups|pages|people|[upg]/${ID}|t/[^/]+))?|sounds(/${ID})?|netiplay(/t/${ID})?|live(/(all|swipe|videos|[cvsu]/${ID}))?|(travel|getgo)(/(trip|op)/${ID})?|search)/?$`),  // checking what users see
 ];
 const BUSINESS = /^\/(merchant|erp|inst|county|serve|coop|settings\/integrations)(\/|$)/;                                // only while viewing a business (read-only)
@@ -29,9 +29,9 @@ export function OwnerGate({ children }) {
 
 export const OWNER_TOOLS = [
   ['Watch', [['/admin/glance', 'trend', 'At a glance', 'Live numbers and new shops'], ['/dashboards', 'grid', 'All dashboards', 'Every dashboard in one place'], ['/admin/pilot', 'chart', 'Pilot dashboard', 'Share with partners and investors'], ['/admin/platform', 'shield', 'Fraud and audit', 'Risk, records, team access'], ['/moderation', 'flag', 'Reports', 'What people reported, and your moderators'], ['/admin/errors', 'alert', 'Error alerts', 'Screens that broke'], ['/admin/mail', 'mail', 'Chat Mail', 'Connect the mail host, addresses'], ['/admin/calls', 'call', 'Calls to phones', 'Prices and phone companies']]],
-  ['Approve', [['/admin/applications', 'doc', 'Business applications', 'Check KYC and approve'], ['/admin/drivers', 'car', 'Drivers and couriers', 'Check and approve'], ['/admin/partners', 'handshake', 'Insurers and lenders', 'Add and manage partners'], ['/admin/adverts', 'megaphone', 'Adverts', 'Approve, prices, problems'], ['/admin/bookings', 'calendar', 'Booking problems', 'Pay or give back'], ['/admin/press', 'doc', 'Press cards', 'Check reporters']]],
+  ['Approve', [['/admin/applications', 'doc', 'Business applications', 'Check KYC and approve'], ['/admin/drivers', 'car', 'Drivers and couriers', 'Check and approve'], ['/admin/partners', 'handshake', 'Insurers and lenders', 'Add and manage partners'], ['/admin/adverts', 'megaphone', 'Adverts', 'Approve, prices, problems'], ['/admin/bookings', 'calendar', 'Bookings', 'Rules, fees, terms, problems'], ['/admin/press', 'doc', 'Press cards', 'Check reporters']]],
   ['Run', [['/admin', 'settings', 'Admin desk', 'Payments, agents, cards, complaints'], ['/admin/businesses', 'store', 'Businesses', 'Register and look inside'], ['/admin/v6', 'help', 'Support', 'Tickets, terms, approvals'], ['/admin/feed', 'list', 'Feed manager', 'Order of the home feed, and adverts'], ['/admin/olefi', 'wallet', 'Jamii Pay', 'Is it working, and who paid what']]],
-  ['See what users see', [['/market', 'bag', 'Jamii Market'], ['/events', 'calendar', 'Events'], ['/live', 'live', 'Live'], ['/onea', 'users', 'Onea'], ['/getgo', 'bus', 'GetGo'], ['/jobs', 'briefcase', 'Jobs']]],
+  ['See what users see', [['/market', 'bag', 'Jamii Market'], ['/bookings', 'calendar', 'Bookings'], ['/events', 'ticket', 'Events'], ['/live', 'live', 'Live'], ['/onea', 'users', 'Onea'], ['/getgo', 'bus', 'GetGo'], ['/jobs', 'briefcase', 'Jobs']]],
 ];
 
 export function OwnerNav() {

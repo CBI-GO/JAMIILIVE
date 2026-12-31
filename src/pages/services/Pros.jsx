@@ -4,7 +4,6 @@
  *   /pros/:id             their page: services, free times, book and pay (the money is held until it is done)
  *   /pros/bookings        my bookings: join the call, cancel, "it is done", "there was a problem", shared papers
  *   /merchant/practice    the business: calendar, services, hours, private client files
- *   /admin/bookings       Jamii decides problems
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -14,6 +13,7 @@ import { Sheet } from '../../components/Engage.jsx';
 import Icon from '../../components/Icon.jsx';
 import PhotoPicker from '../../components/PhotoPicker.jsx';
 import { Alert, Btn, Empty, Field, Page, VerifiedTick, useAsync } from '../../components/ui.jsx';
+import Agree from '../../components/Agree.jsx';
 import AdSlot from '../../components/AdSlot.jsx';
 import { COUNTIES } from '../../../convex/jamii/business/papers.ts';
 import { ReportButton } from '../../components/Report.jsx';
@@ -34,7 +34,7 @@ export default function Pros() {
     <AdSlot place="market" county={county} />
     <Alert>{d.error}</Alert>{d.loading && !d.data && <div className="lv-skel"><div /><div /></div>}
     {d.data && !d.data.items.length && <Empty>Nobody here yet{county ? ` in ${county}` : ''}. Try another word or county.</Empty>}
-    <div className="sv-list two">{d.data?.items.map((p) => <Link key={p.id} to={`/pros/${p.id}`} className="sv-card"><Pic src={p.photo} icon={p.icon} /><span className="grow"><b>{p.name} {p.verified && <VerifiedTick size={14} />}</b><small>{p.title}</small><small>{[p.label, p.county].filter(Boolean).join(' · ')}</small><span className="sv-tags" style={{ marginTop: 6 }}>{p.from != null && <Tag>From {p.from ? kes(p.from) : 'free'}</Tag>}{p.online && <Tag tone="ok">Online</Tag>}</span></span></Link>)}</div>
+    <div className="sv-list two">{d.data?.items.map((p) => <Link key={p.id} to={`/pros/${p.id}`} className="sv-card"><Pic src={p.photo} icon={p.icon} /><span className="grow"><b>{p.name} {p.verified && <VerifiedTick size={14} />}</b><small>{p.title}</small><small>{[p.label, p.county].filter(Boolean).join(' · ')}</small><span className="sv-tags" style={{ marginTop: 6 }}>{p.from != null && <Tag>From {p.from ? kes(p.from) : 'free'}</Tag>}{p.online && <Tag tone="ok">Online</Tag>}{p.stars && <Tag><Icon name="star" size={12} /> {p.stars}</Tag>}{p.example && <Tag>Example</Tag>}</span></span></Link>)}</div>
     <Link to="/merchant/practice" className="link center">Are you a professional? Open your booking page</Link>
   </div></Page>;
 }
@@ -47,38 +47,40 @@ export function ProPage() {
     <section className="card stack"><div className="row" style={{ gap: 14, alignItems: 'flex-start' }}><Pic src={p.photo} icon={p.icon} big /><div className="grow"><h3>{p.title}</h3><span className="small muted">{[p.location, p.county].filter(Boolean).join(', ')}</span>{p.languages && <div className="small muted">Speaks {p.languages}</div>}
       <span className="sv-tags" style={{ marginTop: 8 }}>{p.verified && <Tag tone="ok"><Icon name="verified" size={13} /> Checked by Jamii</Tag>}{p.licence && <Tag tone="ok"><Icon name="shieldCheck" size={13} /> Licence checked</Tag>}</span></div></div>
       {p.about && <p style={{ whiteSpace: 'pre-wrap' }}>{p.about}</p>}
-      <div className="sv-acts">{user && !p.mine && <Btn variant="ghost" onClick={chat}><Icon name="message" size={17} /> Message</Btn>}{p.shop_id && <Link className="btn btn-ghost" to={`/market/shop/${p.shop_id}`}><Icon name="store" size={17} /> Shop</Link>}{p.mine && <Link className="btn btn-ghost" to="/merchant/practice"><Icon name="edit" size={17} /> Edit my page</Link>}</div></section>
+      <div className="sv-acts">{user && !p.mine && !p.example && <Btn variant="ghost" onClick={chat}><Icon name="message" size={17} /> Message</Btn>}{p.shop_id && <Link className="btn btn-ghost" to={`/market/shop/${p.shop_id}`}><Icon name="store" size={17} /> Shop</Link>}{p.mine && <Link className="btn btn-ghost" to="/merchant/practice"><Icon name="edit" size={17} /> Edit my page</Link>}</div></section>
+    {p.example && <Alert kind="info">This is an example, not a real person. You can try to book: no money moves.</Alert>}
     {!p.open && <Alert kind="info">Only you see this page now. It opens to everybody when it is on and Jamii has checked the business.</Alert>}
     <h3>Services</h3>
     <div className="sv-list">{p.services.map((x) => <button key={x.id} type="button" className="sv-card" onClick={() => (user ? setS(x) : nav(`/login?next=/pros/${id}`))}><span className="grow"><b>{x.name}</b>{x.about && <small>{x.about}</small>}<span className="sv-tags" style={{ marginTop: 6 }}><Tag><Icon name={HOW[x.how][1]} size={13} /> {HOW[x.how][0]}</Tag><Tag><Icon name="clock" size={13} /> {x.minutes} min</Tag></span></span><span style={{ textAlign: 'right' }}><b>{x.price ? kes(x.price) : 'Free'}</b><span className="ad-go">Book</span></span></button>)}{!p.services.length && <Empty>No services yet</Empty>}</div>
-    <p className="small muted">You pay when you book. Jamii holds the money until the service is done. Cancel up to 2 hours before and all of it comes back.</p>
-    {!p.mine && <ReportButton type="business" id={p.id} name={p.name} label="Report this business" />}
+    <p className="small muted">You pay when you book. Jamii holds the money until the service is done. {p.rule?.join(' ')}</p>
+    {!p.mine && !p.example && <ReportButton type="business" id={p.id} name={p.name} label="Report this business" />}
   </div>{s && <Book p={p} s={s} onClose={() => setS(null)} />}</Page>;
 }
 function Book({ p, s, onClose }) {
-  const nav = useNavigate(), t = useAsync(() => api(`/pros/${p.id}/times?service=${s.id}`), [s.id]), [day, setDay] = useState(0), [when, setWhen] = useState(null), [f, setF] = useState({ note: '', place: '' }), go = useDo(() => nav('/pros/bookings')), days = (t.data?.days || []).filter((d) => d.times.length);
-  const book = () => go((pin) => post(`/pros/${p.id}/book`, { service: s.id, at: when, note: f.note || undefined, place: f.place || undefined, pin }), { pay: `${kes(s.price)} for ${s.name}. Jamii holds it until it is done.` });
+  const nav = useNavigate(), t = useAsync(() => api(`/pros/${p.id}/times?service=${s.id}`), [s.id]), [day, setDay] = useState(0), [when, setWhen] = useState(null), [f, setF] = useState({ note: '', place: '' }), [ok, setOk] = useState(false), go = useDo(() => nav('/pros/bookings')), days = (t.data?.days || []).filter((d) => d.times.length);
+  const book = () => go((pin) => post(`/pros/${p.id}/book`, { service: s.id, at: when, note: f.note || undefined, place: f.place || undefined, agree: ok, version: t.data.terms.version, pin }), { pay: `${kes(s.price)} for ${s.name}. Jamii holds it until it is done.` });
   return <Sheet title={s.name} onClose={onClose}><div className="stack">
     {t.loading && !t.data ? <div className="lv-skel"><div /></div> : !days.length ? <Empty>No free times now. Ask them in a message.</Empty> : <>
       <b>Choose the day</b><div className="sv-days">{days.map((d, i) => { const x = new Date(d.times[0]); return <button key={d.day || i} type="button" className={i === day ? 'on' : ''} onClick={() => { setDay(i); setWhen(null); }}><small>{x.toLocaleDateString('en-KE', { weekday: 'short', timeZone: 'Africa/Nairobi' })}</small><b>{x.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' })}</b></button>; })}</div>
       <b>Choose the time</b><div className="sv-times">{days[day]?.times.map((x) => <button key={x} type="button" className={x === when ? 'on' : ''} onClick={() => setWhen(x)}>{hm(x)}</button>)}</div></>}
     {s.how === 'visit' && <Field label="Where should they come?"><input value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} maxLength={160} placeholder="Estate, road, house number" /></Field>}
     <Field label="What is it about? (optional)" hint="Only the business sees this."><textarea rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={500} /></Field>
-    {go.ui}<Btn className="btn-lg" loading={go.busy} disabled={!when || (s.how === 'visit' && !f.place.trim())} onClick={book}>{s.price ? `Pay ${kes(s.price)} and book` : 'Book'}</Btn>
+    {t.data && when && <Agree ok={ok} set={setOk} to="/terms#bookings" lines={!s.price ? ['Free to book and free to cancel.'] : when - Date.now() <= t.data.last_hours * 36e5 ? t.data.rule_last : t.data.rule} more={[t.data.terms.text, t.data.terms.extra].filter(Boolean).join('\n\n')} />}
+    {go.ui}<Btn className="btn-lg" loading={go.busy} disabled={!when || !ok || (s.how === 'visit' && !f.place.trim())} onClick={book}>{s.price ? `Pay ${kes(s.price)} and book` : 'Book'}</Btn>
   </div></Sheet>;
 }
 const useCall = () => { const nav = useNavigate(); return async (b) => { const c = await post('/chat/direct', { userId: b.call_with }), r = await post(`/chat/${c.id}/calls`, { kind: b.how === 'video' ? 'video' : 'voice', direct: true }); nav(`/chat/call/${r.id}`); }; };
 
 export function MyBookings() {
-  const d = useAsync(() => api('/pros/bookings'), []), go = useDo(d.reload), call = useCall(), [bad, setBad] = useState(null), [why, setWhy] = useState('');
-  return <Page title="My bookings" back="/pros"><div className="sv"><Alert>{d.error}</Alert>{go.ui}
+  const d = useAsync(() => api('/pros/bookings'), []), go = useDo(d.reload), call = useCall(), [bad, setBad] = useState(null), [why, setWhy] = useState(''), [rate, setRate] = useState(null), [stars, setStars] = useState(5);
+  return <Page title="My meetings" back="/bookings/mine"><div className="sv"><Alert>{d.error}</Alert>{go.ui}
     {d.data && !d.data.items.length && <Empty>No bookings yet. <Link to="/pros">Find a professional</Link></Empty>}
     {d.data?.items.map((b) => { const [l, tone] = STATUS[b.status] || [b.status, '']; return <section key={b.id} className="card stack"><div className="row-between"><Link to={`/pros/${b.pro_id}`}><b>{b.business}</b></Link><Tag tone={tone}>{l}</Tag></div>
       <span>{b.service} · {at(b.starts_at)}</span><span className="small muted">{b.how_text}{b.place ? ` at ${b.place}` : ''}{b.price ? ` · ${kes(b.price)}${['booked', 'done', 'problem'].includes(b.status) ? ' held by Jamii' : ''}` : ''}</span>
-      <div className="sv-acts">{b.can_call && <Btn onClick={() => go(() => call(b))}><Icon name={b.how === 'video' ? 'video' : 'call'} size={17} /> Join the {b.how} call</Btn>}{b.can_cancel && <Btn variant="ghost" loading={go.busy} onClick={() => confirm('Cancel this booking? All the money comes back.') && go(() => post(`/pros/bookings/${b.id}/cancel`))}>Cancel</Btn>}
-        {b.status === 'done' && <Btn loading={go.busy} onClick={() => go(() => post(`/pros/bookings/${b.id}/ok`))}>It was good, pay them</Btn>}{['booked', 'done'].includes(b.status) && b.starts_at < Date.now() && <Btn variant="ghost" onClick={() => setBad(b)}>There was a problem</Btn>}</div></section>; })}
+      <div className="sv-acts">{b.can_call && <Btn onClick={() => go(() => call(b))}><Icon name={b.how === 'video' ? 'video' : 'call'} size={17} /> Join the {b.how} call</Btn>}{b.can_cancel && <Btn variant="ghost" loading={go.busy} onClick={() => confirm(b.cancel_fee ? `Cancel this booking? It costs ${kes(b.cancel_fee)} (${b.cancel_pct}%). The rest comes back.` : 'Cancel this booking? All the money comes back.') && go(() => post(`/pros/bookings/${b.id}/cancel`, { fee: b.cancel_fee }))}>Cancel</Btn>}
+        {b.can_review && <Btn variant="ghost" onClick={() => { setWhy(''); setRate(b); }}><Icon name="star" size={16} /> Write a review</Btn>}{b.status === 'done' && <Btn loading={go.busy} onClick={() => go(() => post(`/pros/bookings/${b.id}/ok`))}>It was good, pay them</Btn>}{['booked', 'done'].includes(b.status) && b.starts_at < Date.now() && <Btn variant="ghost" onClick={() => setBad(b)}>There was a problem</Btn>}</div></section>; })}
     {d.data?.files.length > 0 && <><h3>Shared with me</h3>{d.data.files.map((f) => <section key={f.id} className="card stack"><b>{f.title}</b><span className="small muted">{f.business}</span>{f.notes.map((n) => <div key={n.id} className="sv-row"><Icon name={n.kind === 'paper' ? 'doc' : n.kind === 'todo' ? 'check' : 'comment'} size={18} /><span className="grow">{n.text}<small>{at(n.at)}{n.due ? ` · by ${n.due}` : ''}</small></span>{n.url && <a className="link" href={n.url} target="_blank" rel="noopener noreferrer">Open</a>}</div>)}</section>)}</>}
-  </div>{bad && <Sheet title="What went wrong?" onClose={() => setBad(null)}><div className="stack"><p className="small muted">The money stays with Jamii until we have looked at it.</p><textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} aria-label="What went wrong" />{go.ui}<Btn loading={go.busy} disabled={why.trim().length < 5} onClick={() => go(() => post(`/pros/bookings/${bad.id}/problem`, { why }), { done: () => { setBad(null); setWhy(''); d.reload(); } })}>Send to Jamii</Btn></div></Sheet>}</Page>;
+  </div>{rate && <Sheet title={`How was ${rate.business}?`} onClose={() => setRate(null)}><div className="stack"><Field label="Stars"><select value={stars} onChange={(e) => setStars(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'star' : 'stars'}</option>)}</select></Field><textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={600} aria-label="Your review" />{go.ui}<Btn loading={go.busy} disabled={why.trim().length < 3} onClick={() => go(() => post(`/pros/bookings/${rate.id}/review`, { stars, text: why }), { done: () => { setRate(null); setWhy(''); d.reload(); } })}>Send my review</Btn></div></Sheet>}{bad && <Sheet title="What went wrong?" onClose={() => setBad(null)}><div className="stack"><p className="small muted">The money stays with Jamii until we have looked at it.</p><textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} aria-label="What went wrong" />{go.ui}<Btn loading={go.busy} disabled={why.trim().length < 5} onClick={() => go(() => post(`/pros/bookings/${bad.id}/problem`, { why }), { done: () => { setBad(null); setWhy(''); d.reload(); } })}>Send to Jamii</Btn></div></Sheet>}</Page>;
 }
 
 const DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']];
@@ -89,7 +91,7 @@ export function Practice() {
   const row = (b) => <div key={b.id} className="sv-row"><span className="grow"><b>{b.client}</b><small>{b.service} · {at(b.starts_at)} · {b.how_text}{b.place ? ` at ${b.place}` : ''}</small>{b.note && <small>“{b.note}”</small>}</span>
     {b.can_call && <Btn className="btn-small" onClick={() => go(() => call(b))}><Icon name={b.how === 'video' ? 'video' : 'call'} size={15} /> Call</Btn>}{b.status === 'booked' && b.starts_at < now && <Btn className="btn-small" loading={go.busy} onClick={() => go(() => post(`/pros/desk/bookings/${b.id}/done`))}>Done</Btn>}
     {b.status === 'booked' && x.manager && <button type="button" className="link" onClick={() => { const why = prompt('Tell the client why. All the money goes back to them.'); if (why !== null) go(() => post(`/pros/desk/bookings/${b.id}/cancel`, { why: why || undefined })); }}>Cancel</button>}{b.status !== 'booked' && <Tag tone={STATUS[b.status]?.[1]}>{STATUS[b.status]?.[0]}</Tag>}</div>;
-  return <Page title="Bookings and clients" subtitle={x.name} back="/merchant" action={x.page && <Link to={`/pros/${x.page.id}`} className="icon-btn" aria-label="See my page"><Icon name="eye" size={20} /></Link>}><div className="sv">
+  return <Page title="Meetings and clients" subtitle={x.name} back="/merchant" action={x.page && <Link to={`/pros/${x.page.id}`} className="icon-btn" aria-label="See my page"><Icon name="eye" size={20} /></Link>}><div className="sv">
     {!x.selling && <Alert kind="info">Clients can book when Jamii has checked your papers. You can prepare everything now. <Link to="/merchant/papers">See my papers</Link></Alert>}
     <div className="chips scroll">{[['day', 'Bookings'], ['services', 'Services'], ['page', 'My page and hours'], ...(x.manager ? [['files', 'Client files']] : [])].map(([k, l]) => <button key={k} type="button" className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setSp({ tab: k }, { replace: true })}>{l}</button>)}</div>{!ed && go.ui}
     {!x.page && tab !== 'page' && tab !== 'files' ? <Empty>First write your page and your hours. <button type="button" className="link" onClick={() => setSp({ tab: 'page' })}>Start</button></Empty>
@@ -121,7 +123,8 @@ function Files() {
       {f.on_jamii && <label className="check"><input type="checkbox" checked={n.shared} onChange={(e) => setN({ ...n, shared: e.target.checked })} /> The client can see this</label>}{act.ui}<Btn loading={act.busy} disabled={!n.text.trim()} onClick={() => act(() => post(`/pros/desk/files/${f.id}`, { note: { kind: n.kind, text: n.text, url: n.url, due: n.due || undefined, shared: n.shared } })).then((r) => r && setN({ kind: n.kind, text: '', due: '', shared: false }))}>Save</Btn>
       {f.notes.map((y) => <div key={y.id} className="sv-row">{y.kind === 'todo' ? <input type="checkbox" checked={y.done} onChange={() => act(() => post(`/pros/desk/files/${f.id}`, { tick: y.id }))} aria-label={y.text} /> : <Icon name={y.kind === 'paper' ? 'doc' : 'comment'} size={18} />}<span className="grow" style={{ textDecoration: y.done ? 'line-through' : 'none' }}>{y.text}<small>{y.by} · {at(y.at)}{y.due ? ` · by ${y.due}` : ''}{y.shared ? ' · shared' : ''}</small></span>{y.url && <a className="link" href={y.url} target="_blank" rel="noopener noreferrer">Open</a>}</div>)}</div>}</Sheet>}</section>;
 }
-export function BookingProblems() {
+/** Problems with meetings; part of /admin/bookings. */
+export function ProProblems() {
   const d = useAsync(() => api('/pros/admin/problems'), []), go = useDo(d.reload);
-  return <Page title="Booking problems" subtitle="Admin" back="/admin"><div className="sv"><Alert>{d.error}</Alert>{go.ui}{d.data && !d.data.items.length && <Empty>No problems waiting</Empty>}{d.data?.items.map((b) => <section key={b.id} className="card stack"><b>{b.service} · {kes(b.price)}</b><span>{b.client} booked {b.business}, {at(b.starts_at)}</span><p>“{b.why}”</p><div className="sv-acts"><Btn loading={go.busy} onClick={() => confirm('Give all the money back to the client?') && go(() => post(`/pros/admin/problems/${b.id}`, { pay: false }))}>Money back to the client</Btn><Btn variant="ghost" loading={go.busy} onClick={() => confirm('Pay the business?') && go(() => post(`/pros/admin/problems/${b.id}`, { pay: true }))}>Pay the business</Btn></div></section>)}</div></Page>;
+  return <><Alert>{d.error}</Alert>{go.ui}{d.data?.items.map((b) => <div key={b.id} className="stack"><b>{b.service} · {kes(b.price)}</b><span>{b.client} booked {b.business}, {at(b.starts_at)}</span><p>“{b.why}”</p><div className="sv-acts"><Btn loading={go.busy} onClick={() => confirm('Give all the money back to the client?') && go(() => post(`/pros/admin/problems/${b.id}`, { pay: false }))}>Money back to the client</Btn><Btn variant="ghost" loading={go.busy} onClick={() => confirm('Pay the business?') && go(() => post(`/pros/admin/problems/${b.id}`, { pay: true }))}>Pay the business</Btn></div></div>)}</>;
 }

@@ -3,6 +3,7 @@
  *   Forgot PIN: Google, a new WhatsApp code, a new PIN (/login?forgot=1 goes straight there).
  *   The owner: the owner's Google email opens the owner account. No code is needed, only the PIN.
  */
+import Agree from '../components/Agree.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api, tokenStore } from '../api.js';
@@ -20,6 +21,7 @@ const W = {
     step: (n) => `Step ${n} of 3`, phoneTitle: 'Your phone number', phoneLead: 'We send a code to this number on WhatsApp.', phone: 'Phone number', next: 'Continue',
     codeTitle: 'Enter the code', codeSent: 'We sent a code on WhatsApp to', codeFor: 'Your code for', codeTest: 'Shown here only while testing. Later it comes on WhatsApp.', code: 'Code', resend: 'Send a new code', wait: (s) => `Send a new code in ${s}s`, notYou: 'Use another number',
     another: (n) => `This phone already has a Jamii account with another Google account. You are making a new, separate one. Its Jamii number is ${n}.`,
+    agree: 'I have read and agree to the', privacy: 'privacy notice', and: 'and the',
     namesTitle: 'Your name and PIN', namesLead: 'Your first and last name as on your ID.', first: 'First name', last: 'Last name', shownAs: 'Shown as',
     pin: 'Create a PIN (4–6 digits)', pin2: 'Repeat the PIN', pinHint: 'This PIN opens Jamii and approves payments. Never share it.', mismatch: 'The two PINs are different', create: 'Create my account',
     pinTitle: 'Enter your PIN', pinLead: 'Your Jamii PIN', signIn: 'Sign in', forgot: 'Forgot PIN?', newPinTitle: 'Choose a new PIN', newPin: 'New PIN (4–6 digits)', savePin: 'Save new PIN',
@@ -31,6 +33,7 @@ const W = {
     step: (n) => `Hatua ya ${n} kati ya 3`, phoneTitle: 'Nambari yako ya simu', phoneLead: 'Tutatuma nambari ya siri kwa WhatsApp ya simu hii.', phone: 'Nambari ya simu', next: 'Endelea',
     codeTitle: 'Weka nambari ya siri', codeSent: 'Tumetuma nambari ya siri kwa WhatsApp kwa', codeFor: 'Nambari ya siri ya', codeTest: 'Inaonyeshwa hapa wakati wa majaribio tu. Baadaye itakuja kwa WhatsApp.', code: 'Nambari ya siri', resend: 'Tuma nyingine', wait: (s) => `Tuma nyingine baada ya sekunde ${s}`, notYou: 'Tumia nambari nyingine',
     another: (n) => `Simu hii tayari ina akaunti ya Jamii ya akaunti nyingine ya Google. Unafungua akaunti mpya, tofauti. Nambari yake ya Jamii ni ${n}.`,
+    agree: 'Nimesoma na ninakubali', privacy: 'ilani ya faragha', and: 'na',
     namesTitle: 'Jina lako na PIN', namesLead: 'Jina la kwanza na la mwisho kama kwenye kitambulisho.', first: 'Jina la kwanza', last: 'Jina la mwisho', shownAs: 'Litaonyeshwa kama',
     pin: 'Unda PIN (tarakimu 4–6)', pin2: 'Rudia PIN', pinHint: 'PIN hii inafungua Jamii na kuidhinisha malipo. Usimwambie mtu.', mismatch: 'PIN mbili hazifanani', create: 'Fungua akaunti',
     pinTitle: 'Weka PIN yako', pinLead: 'PIN yako ya Jamii', signIn: 'Ingia', forgot: 'Umesahau PIN?', newPinTitle: 'Chagua PIN mpya', newPin: 'PIN mpya (tarakimu 4–6)', savePin: 'Hifadhi PIN mpya',
@@ -53,6 +56,7 @@ export default function Login() {
   const navigate = useNavigate(), qs = new URLSearchParams(useLocation().search);
   const ref = qs.get('ref') || undefined, forgotNow = qs.get('forgot') === '1';
   const next = /^\/(?!\/)/.test(qs.get('next') || '') ? qs.get('next') : '/';
+  const [agreed, setAgreed] = useState(false);
   const [step, setStep] = useState('google'); // google | ownerpin | phone | code | names | newpin | pin | totp
   const [g, setG] = useState(null); // the Google pass
   const [phone, setPhone] = useState(''), [name, setName] = useState(''), [purpose, setPurpose] = useState('signup');
@@ -136,8 +140,9 @@ export default function Login() {
           <p className="lead">{L.ownLead}</p>
           <PinField label={L.pin} value={pin} onChange={setPin} focus />
           <PinField label={L.pin2} value={pin2} onChange={setPin2} />
+          <Agree ok={agreed} set={setAgreed}>{L.agree} <Link to="/privacy" target="_blank" rel="noopener">{L.privacy}</Link> {L.and}</Agree>
           <Alert>{err}</Alert>
-          <Btn loading={busy} type="submit" className="btn-lg">{L.ownBtn}</Btn>
+          <Btn loading={busy} type="submit" className="btn-lg" disabled={!agreed}>{L.ownBtn}</Btn>
         </form>
       )}
 
@@ -178,8 +183,9 @@ export default function Login() {
           {(nm.first || nm.last) && <div className="name-preview small">{L.shownAs} <b>{`${nm.first} ${nm.last}`.trim().toUpperCase()}</b></div>}
           <PinField label={L.pin} hint={L.pinHint} value={pin} onChange={setPin} />
           <PinField label={L.pin2} value={pin2} onChange={setPin2} />
+          <Agree ok={agreed} set={setAgreed}>{L.agree} <Link to="/privacy" target="_blank" rel="noopener">{L.privacy}</Link> {L.and}</Agree>
           <Alert>{err}</Alert>
-          <Btn loading={busy} type="submit" className="btn-lg">{L.create}</Btn>
+          <Btn loading={busy} type="submit" className="btn-lg" disabled={!agreed}>{L.create}</Btn>
         </form>
       )}
 

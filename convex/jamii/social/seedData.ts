@@ -4,6 +4,7 @@
  * To use your own videos: change a link in VIDEOS. To use your own words, change the lists. Pictures are drawn by Jamii (see pic below).
  * Every name is invented and marked "Example". Nothing can be bought, joined for money or applied for. Example people cannot sign in.
  */
+import { BOOK_LOAD, BOOK_STEPS, dropBook, freshBook } from "../book/demo";
 import { env } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -22,6 +23,10 @@ const ANY = "any";
 PHOTO_SET[ANY] = [...PHOTO_SET.city, ...PHOTO_SET.market, ...PHOTO_SET.party];
 const pexels = (id: number, w = 800, h = 600) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}&h=${h}&fit=crop`;
 const real = (set: string | undefined, n: number, w?: number, h?: number) => { const ids = set ? PHOTO_SET[set] : undefined; return ids ? pexels(ids[Math.abs(n) % ids.length], w, h) : null; };
+
+/** A photo by subject for the example bookings ("beach", "room", "food" ...); a full link stays as it is. */
+const ROOMS = [6903157, 10917541, 3635802, 29000312, 36418598, 4846087, 13086783, 2986011, 6480707, 8135275], BARBER = [28383173, 37489451];
+export const pick = (word: string, n: number) => (word.startsWith("https:") ? word : pexels(at(word === "room" ? ROOMS : word === "barber" ? BARBER : (PHOTO_SET[word] ?? PHOTO_SET.any), n), 900, 700));
 
 // Real photos of Kenyan towns (Pexels licence). Used for people's cover photos, so a person from Mombasa shows the coast.
 const TOWN_PHOTOS: Record<string, number[]> = { "Nairobi": [15496542, 15496495, 29003508, 4242550, 29069429, 6362271, 37936424, 37993590, 30908923], "Karen": [35062048, 20881155, 15496542], "Ruaka": [9956725, 37993590], "Kitengela": [19171293, 8427984], "Rongai": [19171293, 15904775], "Thika": [30255157, 35735046], "Machakos": [17192879, 13390285], "Mombasa": [27742231, 15948257, 20693413, 13418220, 27742235, 27742236, 37489740, 20693411, 27742229, 27742223], "Nyali": [20693411, 27742235, 15948257], "Diani": [35890017, 35889770, 1476356], "Malindi": [2041928, 11495414, 2042611, 2164741, 29578085], "Lamu": [15898680, 30282791, 41574082, 28547796, 17368124], "Kisumu": [5285503, 8579241], "Nakuru": [16073298, 7734639, 8341095, 8341090, 27783582, 6587439, 33473224, 22240851], "Naivasha": [35738853, 20013673, 35634783, 35738849, 35634784], "Eldoret": [16964939, 29713177, 30255157], "Kitale": [31528044, 34025336], "Kakamega": [35735046, 30541302], "Voi": [18341011, 4913597, 5044032, 14881252, 6466760, 20741493], "Lodwar": [37452923, 6180490, 1108822, 6180382], "Narok": [13983136, 36507054, 26999484, 13365342], "Meru": [15200226, 35037648], "Nyeri": [31936374, 11189478, 7427928], "Nanyuki": [35037648, 31936374, 11189478] };
@@ -495,6 +500,7 @@ export const DEMO_MEMBERS = 10_000;
 export const STEPS = [
   { key: "start", label: "Pages, groups and stories" }, { key: "people", label: "People and posts" }, { key: "shops", label: "Shops and jobs" }, { key: "items", label: "Products, auctions and adverts" }, { key: "events", label: "Events" },
   { key: "live", label: "Videos, podcasts and live" }, { key: "travel", label: "Buses, trains and flights" }, { key: "business", label: "Businesses on the map" }, { key: "work", label: "School, farmers and drivers" }, { key: "cover", label: "Insurance, pension and lenders" },
+  ...BOOK_STEPS,
 ] as const;
 export type StepKey = (typeof STEPS)[number]["key"];
 type Counts = Record<string, number>;
@@ -648,6 +654,7 @@ async function talkUnder(ctx: MutationCtx, post: Id<"ttSocialPosts">, people: Id
 
 // ---------------- the steps ----------------
 const LOAD: Record<StepKey, (ctx: MutationCtx, me: Doc<"ttUsers">) => Promise<Counts>> = {
+  ...BOOK_LOAD,
   start: async (ctx, me) => { await loadSeed(ctx, me); return { people: PEOPLE.length, pages: PAGES.length, groups: GROUPS.length, stories: STORIES.length, events: EVENTS.length, auctions: AUCTIONS.length, videos: CLIPS.length }; },
 
   people: async (ctx) => {
@@ -751,12 +758,13 @@ const LOAD: Record<StepKey, (ctx: MutationCtx, me: Doc<"ttUsers">) => Promise<Co
   },
 };
 /** A business without a wallet: no payment can ever go to it. */
-const firm = (ctx: MutationCtx, me: Doc<"ttUsers">, name: string, kind: string, [area, lat, lng]: [string, number, number], logo: string, category?: string, i = 0) => ctx.db.insert("ttMerchants", { ownerId: me._id, name, kind, category: category ?? kind, status: "active", country: "KE", currency: "KES", slug: `demo-${name.replace(/ \(demo\)$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${kind}`, settlementMode: "WAAS", kycStatus: "none", feePercent: 0, location: area, lat: lat + ((i % 9) - 4) * 0.006, lng: lng + ((i % 7) - 3) * 0.006, verified: false, logo, onMap: true, isDemo: true });
+export const firm = (ctx: MutationCtx, me: Doc<"ttUsers">, name: string, kind: string, [area, lat, lng]: [string, number, number], logo: string, category?: string, i = 0) => ctx.db.insert("ttMerchants", { ownerId: me._id, name, kind, category: category ?? kind, status: "active", country: "KE", currency: "KES", slug: `demo-${name.replace(/ \(demo\)$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${kind}`, settlementMode: "WAAS", kycStatus: "none", feePercent: 0, location: area, lat: lat + ((i % 9) - 4) * 0.006, lng: lng + ((i % 7) - 3) * 0.006, verified: false, logo, onMap: true, isDemo: true });
 
 // ---------------- keep it fresh ----------------
 /** Every night: buses, events, auctions and posts of the demo move forward, so nothing looks old. */
 export async function freshDemo(ctx: MutationCtx) {
   const s = await demoState(ctx); if (!s?.on) return; const now = nowIso(), me = await hostOf(ctx); if (!me) return; const add = (t: string, days: number) => new Date(Date.parse(t) + days * 864e5).toISOString();
+  await freshBook(ctx);
   const ops = new Map<string, boolean>();
   for (const t of await ctx.db.query("ttTravelTrips").withIndex("by_departsAt", (q) => q.gt("departsAt", add(now, -15)).lt("departsAt", now)).take(1500)) { if (!ops.has(t.operatorId)) { const o = await ctx.db.get("ttTravelOperators", t.operatorId), m = o && (await ctx.db.get("ttMerchants", o.merchantId)); ops.set(t.operatorId, !!m?.isDemo); } if (!ops.get(t.operatorId)) continue; let d = 7; while (add(t.departsAt, d) < now) d += 7; await ctx.db.patch("ttTravelTrips", t._id, { departsAt: add(t.departsAt, d), arrivesAt: t.arrivesAt ? add(t.arrivesAt, d) : undefined }); }
   for (const e of await ctx.db.query("ttEventsEvents").withIndex("by_isDemo", (q) => q.eq("isDemo", true)).take(300)) if (e.overAt < now) { let d = 28; while (add(e.overAt, d) < now) d += 28; await ctx.db.patch("ttEventsEvents", e._id, { startsAt: add(e.startsAt, d), overAt: add(e.overAt, d) }); }
@@ -779,9 +787,10 @@ export async function dropDemo(ctx: MutationCtx): Promise<{ done: boolean; messa
       if (m.kind === "school") { for (const x of await ctx.db.query("ttSchoolsPeople").withIndex("by_merchantId_and_status", (q) => q.eq("merchantId", m._id)).take(200)) { await ctx.db.delete("ttSchoolsPeople", x._id); left--; } for (const x of await ctx.db.query("ttSchoolsClasses").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).take(50)) { await ctx.db.delete("ttSchoolsClasses", x._id); left--; } }
       if (m.kind === "business") { for (const x of await ctx.db.query("ttCoopDeliveries").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).take(200)) await ctx.db.delete("ttCoopDeliveries", x._id); for (const x of await ctx.db.query("ttCoopMembers").withIndex("by_merchantId_and_phone", (q) => q.eq("merchantId", m._id)).take(200)) await ctx.db.delete("ttCoopMembers", x._id); for (const x of await ctx.db.query("ttCoopRates").withIndex("by_merchantId_and_crop_and_grade", (q) => q.eq("merchantId", m._id)).take(200)) { await ctx.db.delete("ttCoopRates", x._id); left -= 3; } }
       for (const f of await ctx.db.query("ttMerchantSubscribers").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).take(200)) await ctx.db.delete("ttMerchantSubscribers", f._id);
+      left -= 24 + 2 * (await dropBook(ctx, m._id)); // one transaction may ask the database about 4,000 questions; each business is over 20 of them
       await ctx.db.delete("ttMerchants", m._id); left--;
     }
-    if (full()) return more;
+    if (full() || (await ctx.db.query("ttMerchants").withIndex("by_ownerId", (q) => q.eq("ownerId", me._id)).take(400)).some((m) => m.isDemo)) return more;
     for (const c of await ctx.db.query("ttSocialChannels").withIndex("by_ownerId", (q) => q.eq("ownerId", me._id)).take(50)) if (c.dirKey?.startsWith("demo-")) { const n = await ctx.db.query("ttSocialCounts").withIndex("by_target", (q) => q.eq("target", `ch:${c._id}`)).first(); if (n) await ctx.db.delete("ttSocialCounts", n._id); for (const f of await ctx.db.query("ttSocialFollows").withIndex("by_target_and_userId", (q) => q.eq("target", `ch:${c._id}`)).take(200)) await ctx.db.delete("ttSocialFollows", f._id); await ctx.db.delete("ttSocialChannels", c._id); left--; }
   }
   for (const status of ["active", "hidden"]) for (const x of await ctx.db.query("ttSocialVideos").withIndex("by_status", (q) => q.eq("status", status)).take(2000)) if (x.isDemo) { for (const c of await ctx.db.query("ttSocialComments").withIndex("by_target_and_hidden", (q) => q.eq("target", `video:${x._id}`)).take(50)) await ctx.db.delete("ttSocialComments", c._id); await ctx.db.delete("ttSocialVideos", x._id); left--; }
@@ -801,3 +810,5 @@ export async function dropDemo(ctx: MutationCtx): Promise<{ done: boolean; messa
   if (s) await ctx.db.delete("ttDemo", s._id);
   return { done: true, message: "Demo data is off. Only real people, shops and numbers are in the app now." };
 }
+/** New examples come in by themselves while the demo is on: one missing step each time. */
+export async function catchUp(ctx: MutationCtx) { const s = await demoState(ctx), next = s?.on ? STEPS.find((x) => !s.steps.includes(x.key)) : null; if (s && next) await loadStep(ctx, s.byId, next.key); return !!next; }

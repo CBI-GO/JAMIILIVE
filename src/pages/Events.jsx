@@ -206,7 +206,7 @@ function BuySheet({ e, onClose, onPaid }) {
         <label className="switch-row"><span className="grow"><b>A ticket for me</b><span className="small muted">{user?.name}</span></span><input type="checkbox" checked={me} disabled={e.my_status === 'paid'} onChange={(x) => setMe(x.target.checked)} /></label>
         {friends.map((p, i) => <div key={i} className="row gap"><input className="grow" inputMode="tel" autoFocus={!p} value={p} onChange={(x) => setFriends(friends.map((y, j) => (j === i ? x.target.value : y)))} placeholder="Friend’s number" aria-label={`Number of friend ${i + 1}`} /><button type="button" className="icon-btn" onClick={() => setFriends(friends.filter((_, j) => j !== i))} aria-label="Remove"><Icon name="close" size={18} /></button></div>)}
         {friends.length < 9 && <button type="button" className="link" onClick={() => setFriends([...friends, ''])}>Pay for a friend too</button>}
-        <PayWith amount={total} disabled={!n || (types.length > 0 && !tier)} label={n > 1 ? `Pay for ${n}:` : 'Pay'} pay={(how) => api(`/social/events/${e.id}/group-pay`, { method: 'POST', body: { phones: list, includeMe: me, tier: tier || undefined, ...how } })} onDone={setJob} /></div>}
+        <PayWith terms="#events" amount={total} disabled={!n || (types.length > 0 && !tier)} label={n > 1 ? `Pay for ${n}:` : 'Pay'} pay={(how) => api(`/social/events/${e.id}/group-pay`, { method: 'POST', body: { phones: list, includeMe: me, tier: tier || undefined, ...how } })} onDone={setJob} /></div>}
     </Sheet>
   );
 }
