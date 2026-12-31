@@ -165,7 +165,6 @@ import type * as jamii_wallet_familyRoutes from "../jamii/wallet/familyRoutes.js
 import type * as jamii_wallet_hooks from "../jamii/wallet/hooks.js";
 import type * as jamii_wallet_pay from "../jamii/wallet/pay.js";
 import type * as jamii_wallet_routes from "../jamii/wallet/routes.js";
-import type * as jamii_zzlocal from "../jamii/zzlocal.js";
 import type * as schema_jamiiAdmin from "../schema/jamiiAdmin.js";
 import type * as schema_jamiiAdverts from "../schema/jamiiAdverts.js";
 import type * as schema_jamiiAi from "../schema/jamiiAi.js";
@@ -357,7 +356,6 @@ declare const fullApi: ApiFromModules<{
   "jamii/wallet/hooks": typeof jamii_wallet_hooks;
   "jamii/wallet/pay": typeof jamii_wallet_pay;
   "jamii/wallet/routes": typeof jamii_wallet_routes;
-  "jamii/zzlocal": typeof jamii_zzlocal;
   "schema/jamiiAdmin": typeof schema_jamiiAdmin;
   "schema/jamiiAdverts": typeof schema_jamiiAdverts;
   "schema/jamiiAi": typeof schema_jamiiAi;

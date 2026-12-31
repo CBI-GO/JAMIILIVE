@@ -32,7 +32,7 @@ function OwnerHome({ me }) {
     <Page title={m?.businessName || 'Business'} action={canManage && !m?.viewOnly && <Link to="/merchant/team" className="icon-btn" aria-label="Staff & roles"><Icon name="users" size={20} /></Link>}>
       {m?.viewOnly && <div className="view-banner"><Icon name="eye" size={18} /> Viewing as Jamii admin — read only. Money can't be moved from here. <button className="link" onClick={exitView}>Exit</button></div>}
       {dash.error && <Alert>{dash.error}</Alert>}
-      {m && <span className="cat-pill"><Icon name={me?.business?.setupDone ? me.business.icon : cat.icon} size={16} /> {me?.business?.setupDone ? `${me.business.categoryLabel} · ${me.business.subLabel}` : cat.label}{me?.tier && <i className="tier-chip">{me.tier.label}</i>}</span>}
+      {m && <span className="cat-pill"><Icon name={me?.business?.setupDone ? me.business.icon : cat.icon} size={16} /> {me?.business?.setupDone ? [me.business.categoryLabel, me.business.subLabel].filter(Boolean).join(' · ') : cat.label}{me?.tier && <i className="tier-chip">{me.tier.label}</i>}</span>}
       {m && !m.viewOnly && m.status === 'active' && <GetPaidBar />}
       {m && !m.viewOnly && <nav className="desk-row biz" aria-label="More for your business">
         {m.kind === 'transport' || m.bizCategory === 'transport' ? <Link to="/getgo/manage"><i><Icon name="bus" size={18} /></i><span>Trips & seats</span></Link> : null}
