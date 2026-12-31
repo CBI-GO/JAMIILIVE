@@ -143,7 +143,7 @@ export default function Collect() {
       if (current.preview) await api(`/merchant/sessions/${id}/previews/${current.preview.id}/reject`, { method: 'POST' });
       else if (current.payment) await api(`/merchant/sessions/${id}/payments/${current.payment.id}/not-this-person`, { method: 'POST' });
       feedback(false);
-      setCurrent({ error: 'Reported: not the owner. No charge without the owner\'s PIN; the owner has been told by WhatsApp.', at: Date.now() });
+      setCurrent({ error: 'Reported: not the owner. No charge without the owner\'s PIN; the owner has been told in Jamii.', at: Date.now() });
     } catch (e) { setCurrent({ error: e.message, at: Date.now() }); }
   };
   const printCurrent = async () => {
@@ -165,7 +165,7 @@ export default function Collect() {
 
   return (
     <div className="collect">
-      {session?.isTraining && <div className="training-bar">TRAINING MODE — fake payments, no WhatsApp, not counted</div>}
+      {session?.isTraining && <div className="training-bar">TRAINING MODE — fake payments, no notices, not counted</div>}
       <header className="collect-top">
         <Link to={`/merchant/sessions/${id}`} className="icon-btn light" aria-label="Back">←</Link>
         <div className="grow">

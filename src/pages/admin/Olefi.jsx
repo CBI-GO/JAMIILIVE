@@ -27,7 +27,7 @@ function Setup({ h }) {
         <Field label="Olefi sends its answers to this address"><textarea readOnly rows={2} value={h.address} onFocus={(e) => e.target.select()} /></Field><Copy text={h.address} label="Copy address" />
       </section>
       <section className="card stack"><h3>WhatsApp (Reawap)</h3>
-        <ul className="jamii-steps"><Step ok={h.whatsapp} title="REAWAP_API_KEY">{h.whatsapp ? 'Codes go by WhatsApp' : 'Codes show on the screen while testing'}</Step><Step ok={h.whatsapp_hook} title="REAWAP_WEBHOOK_SECRET">Needed to read what customers answer</Step><Step ok={h.app_url} title="APP_URL">For the links in messages</Step></ul>
+        <ul className="jamii-steps"><Step ok={h.whatsapp} title="REAWAP_API_KEY">{h.whatsapp ? 'Codes go by WhatsApp' : 'Codes show on the screen while testing'}</Step><Step ok={h.whatsapp_hook} title="REAWAP_WEBHOOK_SECRET">Tells us if a code arrived</Step><Step ok={h.app_url} title="APP_URL">For the links in messages</Step></ul>
         <Field label="Put this address in Reawap as the webhook"><textarea readOnly rows={2} value={h.whatsapp_address} onFocus={(e) => e.target.select()} /></Field><Copy text={h.whatsapp_address} label="Copy address" />
       </section>
       <section className="card stack"><h3>Test the connection</h3><p className="small">No money moves.</p>

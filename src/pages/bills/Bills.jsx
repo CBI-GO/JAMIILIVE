@@ -2,7 +2,7 @@
  * v8 Open bills: order / get served first, pay after — at the table or at the doctor's door, no cashier queue.
  * Staff: floor (tables, rooms, visits) → bill (people, items, send to kitchen / department) → pay (whole, per person, items, any amount;
  * scan the customer's Jamii QR, phone prompt, cash, card, insurance). Stations: kitchen / bar / lab / pharmacy screens.
- * Guests: scan the table QR → menu → order → follow it → pay their part from their own phone. Patients: visit link by WhatsApp.
+ * Guests: scan the table QR → menu → order → follow it → pay their part from their own phone. Patients: visit link in the app.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -90,11 +90,11 @@ function NewVisit({ labels, onOpen, onCancel }) {
   return (
     <div className="card stack">
       <b>New {(labels.bill || 'visit').toLowerCase()}</b>
-      <span className="small muted">Scan the patient's Jamii QR (name and phone come with it) or type them. They get a WhatsApp link to see charges and pay from their phone.</span>
+      <span className="small muted">Scan the patient's Jamii QR (name and phone come with it) or type them. If they use Jamii, they get a link to see charges and pay from their phone.</span>
       <div className="chips">{Object.entries(PRI).map(([k, l]) => <button key={k} type="button" className={`chip pri-chip-${k} ${f.f.priority === k ? 'on' : ''}`} onClick={() => f.setF({ ...f.f, priority: k })}>{l}</button>)}</div>
       {scan ? <QrScanner onScan={(qr) => f.run(() => onOpen({ kind: 'visit', qr, smsLink: f.f.sms, priority: f.f.priority }))} /> : <Btn variant="ghost" onClick={() => setScan(true)}><Icon name="scan" size={18} /> Scan patient QR</Btn>}
       <div className="grid-2"><Field label="Name"><input {...f.bind('title')} /></Field><Field label="Phone"><input inputMode="tel" {...f.bind('phone')} /></Field></div>
-      <label className="check"><input type="checkbox" {...f.bind('sms', 'checkbox')} /> <span>WhatsApp the pay link</span></label>
+      <label className="check"><input type="checkbox" {...f.bind('sms', 'checkbox')} /> <span>Send the pay link in Jamii</span></label>
       <div className="row gap"><Btn disabled={!f.f.title} loading={f.busy} onClick={() => f.run(() => onOpen({ kind: 'visit', title: f.f.title, phone: f.f.phone || undefined, smsLink: f.f.sms, priority: f.f.priority }))}>Open</Btn><Btn variant="ghost" onClick={onCancel}>Cancel</Btn></div>
       <Msg msg={f.msg} />
     </div>
@@ -465,15 +465,15 @@ export function BillsReport() {
 /** Guest-facing words in English and Kiswahili (have a native speaker review). */
 const GW = {
   en: { yourOrder: 'Your order', due: 'Due', payMine: 'Pay mine', payWhole: 'Pay the whole bill', payShare: 'Pay a share (any amount)', allPaid: 'All paid — thank you!', paid: 'Paid',
-    upTo: 'Up to', restStays: 'The rest stays on the bill for the others.', pay: 'Pay', checkPhone: 'Check your phone', enterPin: 'Enter your M-Pesa PIN to pay', receiptSms: 'Receipt sent by WhatsApp.',
-    notPaid: 'Not paid', tryAgain: 'Try again', mpesaNo: 'M-Pesa number', sendPrompt: 'Send me the prompt', straight: 'The money goes straight to the business. You\'ll get a WhatsApp receipt.',
+    upTo: 'Up to', restStays: 'The rest stays on the bill for the others.', pay: 'Pay', checkPhone: 'Check your phone', enterPin: 'Enter your M-Pesa PIN to pay', receiptSms: 'Your receipt is in the Jamii app.',
+    notPaid: 'Not paid', tryAgain: 'Try again', mpesaNo: 'M-Pesa number', sendPrompt: 'Send me the prompt', straight: 'The money goes straight to the business. Your receipt is in the Jamii app.',
     yourPart: 'your part', wholeBill: 'the whole bill', menu: 'Menu', all: 'All', add: 'Add', soldOut: 'Sold out', callWaiter: 'Call waiter', waiterComing: 'The waiter is coming',
     yourName: 'Your name (so we know whose it is)', order: 'Order', sentKitchen: 'Sent to the kitchen ✓', waiterConfirm: 'Sent — a waiter will confirm it', back: '← Back',
     total: 'Total', balance: 'Balance', beingPaid: 'Being paid now', payFull: 'Pay full balance', payAhead: 'Pay to go ahead', startsWhenPaid: 'starts as soon as it\'s paid. No need to queue at the cashier.',
     tip: 'Add a tip for the team', noTip: 'No tip', backReceipt: '← Back to the receipt', st: STATUS },
   sw: { yourOrder: 'Oda yako', due: 'Deni', payMine: 'Lipia changu', payWhole: 'Lipa bili yote', payShare: 'Lipa sehemu (kiasi chochote)', allPaid: 'Imelipwa yote — asante!', paid: 'Imelipwa',
-    upTo: 'Hadi', restStays: 'Kinachobaki kinabaki kwenye bili kwa wengine.', pay: 'Lipa', checkPhone: 'Angalia simu yako', enterPin: 'Weka PIN yako ya M-Pesa kulipa', receiptSms: 'Risiti imetumwa kwa WhatsApp.',
-    notPaid: 'Haijalipwa', tryAgain: 'Jaribu tena', mpesaNo: 'Nambari ya M-Pesa', sendPrompt: 'Nitumie ombi la malipo', straight: 'Pesa inaenda moja kwa moja kwa biashara. Utapata risiti kwa WhatsApp.',
+    upTo: 'Hadi', restStays: 'Kinachobaki kinabaki kwenye bili kwa wengine.', pay: 'Lipa', checkPhone: 'Angalia simu yako', enterPin: 'Weka PIN yako ya M-Pesa kulipa', receiptSms: 'Risiti yako iko kwenye programu ya Jamii.',
+    notPaid: 'Haijalipwa', tryAgain: 'Jaribu tena', mpesaNo: 'Nambari ya M-Pesa', sendPrompt: 'Nitumie ombi la malipo', straight: 'Pesa inaenda moja kwa moja kwa biashara. Risiti iko kwenye programu ya Jamii.',
     yourPart: 'sehemu yako', wholeBill: 'bili yote', menu: 'Menyu', all: 'Zote', add: 'Ongeza', soldOut: 'Imekwisha', callWaiter: 'Mwite mhudumu', waiterComing: 'Mhudumu anakuja',
     yourName: 'Jina lako (tujue ni ya nani)', order: 'Agiza', sentKitchen: 'Imetumwa jikoni ✓', waiterConfirm: 'Imetumwa — mhudumu atathibitisha', back: '← Rudi',
     total: 'Jumla', balance: 'Salio', beingPaid: 'Inalipwa jamii', payFull: 'Lipa salio lote', payAhead: 'Lipa ili uendelee', startsWhenPaid: 'kitaanza mara tu kikilipwa. Hakuna haja ya kupanga foleni kwa keshia.',
@@ -638,7 +638,7 @@ function SlipCard({ shop, bill, slip }) {
       <div className="slip-row total"><span>Balance</span><b>{kes(slip.due)}</b></div>
       <QrImage value={slip.link} size={150} dark="#000000" />
       <b className="slip-cta">Scan to pay — full or your share</b>
-      <span className="slip-small">M-Pesa or Jamii app · WhatsApp receipt · Powered by Jamii</span>
+      <span className="slip-small">M-Pesa or Jamii app · Receipt in the app · Powered by Jamii</span>
     </div>
   );
 }

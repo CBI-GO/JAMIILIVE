@@ -11,7 +11,7 @@ import { DEMO_MEMBERS, demoState, dropDemo, freshDemo, loadStep, STEPS, switchDe
 import type { StepKey } from "../social/seedData";
 import type { Handlers } from "../core/area";
 import { systemCollection } from "../core/payments";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { logActivity } from "../business/team";
 
 const OK = { ok: true }, yearOn = (days: number) => nairobiDay(Date.now() + days * 864e5);
@@ -19,23 +19,6 @@ const byPhone = (ctx: QueryCtx, phone: string) => ctx.db.query("ttUsers").withIn
 
 /** Every night, while the demo is on: its buses, events and auctions move forward. */
 export const demoFresh = internalMutation({ args: {}, handler: async (ctx): Promise<null> => { await freshDemo(ctx); return null; } });
-
-// ---------------- what people text to us ----------------
-/** STOP, START, BLOCK, STOP PROMO by WhatsApp: people without a smartphone can protect themselves. */
-async function textAnswer(ctx: MutationCtx, phone: string, text: string): Promise<string> {
-  const w = text.trim().toUpperCase().split(/\s+/), cmd = w[0] === "STOP" && w[1] === "PROMO" ? "PROMO" : w[0], u = await byPhone(ctx, phone); if (!u) return "Jamii: this number is not registered.";
-  if (cmd === "PROMO") { for (const s of await ctx.db.query("ttMerchantSubscribers").withIndex("by_userId_and_merchantId", (q) => q.eq("userId", u._id)).take(500)) await ctx.db.delete("ttMerchantSubscribers", s._id); return "Jamii: you will no longer receive offers from businesses."; }
-  if (cmd === "STOP") { await ctx.db.patch("ttUsers", u._id, { promptsEnabled: false }); return "Jamii: payment prompts are OFF. Reply START to turn them on again."; }
-  if (cmd === "START") { await ctx.db.patch("ttUsers", u._id, { promptsEnabled: true, consentAt: nowIso(), pausedUntil: undefined }); return "Jamii: payment prompts are ON. You still approve each payment with your PIN."; }
-  if (cmd === "BLOCK") { let n = 0; for (const c of await ctx.db.query("ttQrCards").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(100)) if (c.status === "active") { await ctx.db.patch("ttQrCards", c._id, { status: "void", voidedAt: nowIso() }); n++; } await ctx.db.insert("ttAudit", { userId: u._id, action: "card.blocked_by_sms", entity: "user", entityId: u._id, meta: JSON.stringify({ cards: n }) }); return `Jamii: ${n} card(s) blocked. Visit any Jamii agent for a new card.`; }
-  return "Jamii: reply STOP to turn off prompts, START to turn on, BLOCK to block your card, STOP PROMO to stop offers.";
-}
-async function chatAnswer(ctx: MutationCtx, phone: string, text: string, appUrl: string): Promise<string> {
-  const t = text.trim().toUpperCase(), u = await byPhone(ctx, phone); if (!u || u.deletedAt) return `Hi! You're not on Jamii yet. Join in 1 minute: ${appUrl}/welcome`;
-  if (t.startsWith("LAST")) { const rows = []; for (const p of (await ctx.db.query("ttPayments").withIndex("by_clientId_and_day", (q) => q.eq("clientId", u._id)).order("desc").take(50)).filter((x) => x.status === "SUCCESS" && !x.isTraining).slice(0, 3)) rows.push(`${formatKes(p.paidCents ?? p.amountCents)} to ${(await ctx.db.get("ttMerchants", p.merchantId))?.name ?? "a business"} - ${p.transactionCode ?? ""}${p.ticketNo ? ` ticket ${p.ticketNo}` : ""}`); return rows.join("\n") || "No payments yet."; }
-  if (t.startsWith("BAL")) return `Points: ${u.points ?? 0}\nFor your wallet balance open ${appUrl}/wallet`;
-  return `Hi ${u.name.split(" ")[0]}! Reply:\nLAST - last 3 receipts\nBAL - points\nSTOP - turn payment prompts off\nSTART - turn them on again\nBLOCK - block your cards\nOr open ${appUrl}`;
-}
 
 export const handlers: Handlers = {
   // ---------------- points and vouchers ----------------
@@ -63,9 +46,6 @@ export const handlers: Handlers = {
   // ---------------- checks for a monitor ----------------
   "GET /health/deep": read("public", async (ctx) => { const rows = (await ctx.db.query("ttPayments").order("desc").take(300)).filter((p) => !p.isTraining), ago = (p: Doc<"ttPayments">, min: number) => p._creationTime > Date.now() - min * 60_000, recent = rows.filter((p) => ago(p, 15)), bad = recent.filter((p) => p.status === "FAILED" && !p.resultCode).length, checks = { database: "ok", stuckPayments: rows.filter((p) => ["PENDING", "AWAITING_OTP"].includes(p.status) && !ago(p, 10)).length, recentPayments: recent.length, promptSendFailures15m: bad }; return { ok: !(recent.length >= 5 && bad / recent.length > 0.5), checks, time: nowIso() }; }),
   "GET /brand/:slug/logo#": read("public", async (ctx, r) => { const m = await ctx.db.query("ttMerchants").withIndex("by_slug", (q) => q.eq("slug", r.params.slug.toLowerCase())).first(); if (!m) throw fail(404, "Not found", "NOT_FOUND"); const b = jsonOr<{ logo?: string; color?: string }>(m.branding, {}); return { name: m.name, slug: m.slug, color: b.color ?? null, logo: b.logo ?? m.logo ?? null }; }),
-  // ---------------- messages from people ----------------
-  // a customer wrote to Jamii on WhatsApp (convex/http.ts): STOP, START and BLOCK first, everything else gets the menu
-  "POST /chat#": write("public", async (ctx, r) => { const b = r.body(z.object({ phone: z.string(), text: z.string() })), command = /^\s*(stop|start|block)\b/i.test(b.text); await queueWhatsApp(ctx, b.phone, command ? await textAnswer(ctx, b.phone, b.text) : await chatAnswer(ctx, b.phone, b.text, r.appUrl)); return OK; }),
 };
 export const get = internalQuery({ args: askArgs, returns: v.string(), handler: (ctx, a) => runRead(handlers, ctx, a) });
 export const post = internalMutation({ args: askArgs, returns: v.string(), handler: (ctx, a) => runWrite(handlers, ctx, a) });

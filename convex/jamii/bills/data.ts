@@ -8,7 +8,7 @@ import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Ask, Handlers } from "../core/area";
 import { ensureCustomer, holderByCode, parseQr } from "../core/customers";
 import { systemCollection } from "../core/payments";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { fail, formatKes, jsonOr, kes, nairobiDay } from "../kit";
 import { nowIso, normalizePhone, randomCode, randomToken } from "../lib";
 import * as E from "./engine";
@@ -164,7 +164,7 @@ export const handlers: Handlers = {
     const out = await E.openBill(ctx, r.m, { pointId: p?._id, kind: b.kind, title, guests: b.guests, phone, clientId, userId: r.userId, people, priority: b.priority });
     await E.publish(ctx, r.m._id, "bill", out.bill._id);
     const link = billLink(r.appUrl, out.bill);
-    if (!out.existing && b.smsLink && phone) await queueWhatsApp(ctx, phone, `${r.m.name}: see your charges and pay from your phone, no queue: ${link}`);
+    if (!out.existing && b.smsLink && phone) await tellPhone(ctx, phone, `${r.m.name}: see your charges and pay from your phone, no queue: ${link}`);
     const json = { ...(await E.view(ctx, out.bill)), existing: out.existing, link };
     return out.existing ? json : created(json);
   }),

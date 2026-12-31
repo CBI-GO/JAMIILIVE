@@ -106,7 +106,7 @@ export default function SessionNew() {
             <span className="muted small">Set "Capacity" below to the number of spaces to show live free spaces.</span>
           </div>
         ) : attendance ? (
-          <Alert kind="info">Scanning records who arrived — no money is charged. Parents with family cards get a WhatsApp message when their child checks in.</Alert>
+          <Alert kind="info">Scanning records who arrived — no money is charged. Parents with family cards get a notice when their child checks in.</Alert>
         ) : (
           <>
             <div className="mode-grid">
@@ -160,7 +160,7 @@ export default function SessionNew() {
         </div>
 
         {vehicles.length > 0 && (
-          <Field label="Vehicle (matatu)" hint="Collections for a vehicle appear in its owner's daily WhatsApp">
+          <Field label="Vehicle (matatu)" hint="Collections for a vehicle appear in its owner's daily summary">
             <select value={f.vehicleId} onChange={(e) => set({ vehicleId: e.target.value })}>
               <option value="">— none —</option>
               {vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate}{v.route ? ` · ${v.route}` : ''}</option>)}
@@ -210,7 +210,7 @@ export default function SessionNew() {
             )}
             {f.publicSale && <Field label="Event details (shown on the sale page)"><input value={f.description} onChange={(e) => set({ description: e.target.value })} placeholder="Date, time, venue" /></Field>}
             <label className="check"><input type="checkbox" checked={f.training} onChange={(e) => set({ training: e.target.checked })} />
-              <span><b>Training mode</b> — fake payments for practice. No money, no WhatsApp, not counted in your balance.</span></label>
+              <span><b>Training mode</b> — fake payments for practice. No money, no notices, not counted in your balance.</span></label>
           </div>
         )}
         <Alert>{err}</Alert>

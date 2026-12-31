@@ -36,7 +36,7 @@ const KPI = {
   public: [['Payments today', 2318], ['Collected', 4870000, 'kes'], ['Permits issued', 146], ['Enforcement', 37]],
 };
 const EXTRA = {
-  education: [['/inst', 'cap', 'School dashboard', 'Learners, roll call, fees, gate, live feed'], ['/inst/rollcall', 'check', 'Roll call', 'Absent → parent WhatsApp'], ['/inst/gate', 'door', 'Gate', 'ID, pick-up, leave-out, visitors'], ['/inst/admissions', 'idcard', 'Admissions', 'Online applications']],
+  education: [['/inst', 'cap', 'School dashboard', 'Learners, roll call, fees, gate, live feed'], ['/inst/rollcall', 'check', 'Roll call', 'Absent → parent notice'], ['/inst/gate', 'door', 'Gate', 'ID, pick-up, leave-out, visitors'], ['/inst/admissions', 'idcard', 'Admissions', 'Online applications']],
   transport: [['/getgo/manage', 'bus', 'Trips & fleet', 'Seat maps, manifests, boarding scan'], ['/getgo', 'route', 'See it as a passenger', 'Search & book a seat']],
   events: [['/events/new', 'ticket', 'Sell tickets', 'Tiers, seats, gate scan'], ['/events', 'calendar', 'Events feed', 'What buyers see']],
   retail: [['/settings/integrations', 'layers', 'Stock sync & e-receipts', 'POS → app inventory, receipts to buyers'], ['/market/sales', 'truck', 'Escrow deliveries', 'Pack, rider, buyer confirms']],

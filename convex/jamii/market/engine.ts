@@ -5,7 +5,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import { fail, formatKes, kes } from "../kit";
 import { inMs, nowIso } from "../lib";
 import { settle, walletOf } from "../core/escrow";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { internal } from "../../_generated/api";
 
 export type Order = Doc<"ttMarketOrders">;
@@ -33,7 +33,7 @@ export async function releaseOrder(ctx: MutationCtx, o: Order, by: string) {
   // the Leaders page counts a sale once the buyer has the goods and the seller is paid
   for (const l of o.lines) await tally(ctx, `item:${l.itemId}`, "sales", l.qty, o.userId);
   await notify(ctx, [o.sellerId], `Paid: ${formatKes(o.goodsCents)} for order ${refOf(o)}`, "Released to your Jamii Wallet.", `/market/orders/${o._id}`);
-  if (o.rider) await queueWhatsApp(ctx, o.rider.phone, `Jamii: delivery confirmed. ${rider ? `${formatKes(o.deliveryCents)} is on its way to your Jamii Wallet.` : `${shop?.name ?? "The shop"} received your ${formatKes(o.deliveryCents)} fee to pass on — open a Jamii Wallet to be paid directly next time.`}`);
+  if (o.rider) await tellPhone(ctx, o.rider.phone, `Jamii: delivery confirmed. ${rider ? `${formatKes(o.deliveryCents)} is on its way to your Jamii Wallet.` : `${shop?.name ?? "The shop"} received your ${formatKes(o.deliveryCents)} fee to pass on — open a Jamii Wallet to be paid directly next time.`}`);
   return split;
 }
 export async function refundOrder(ctx: MutationCtx, o: Order, by: string) {

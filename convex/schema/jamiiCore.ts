@@ -297,7 +297,7 @@ export const jamiiCoreTables = {
   }).index("by_mode", ["mode"]),
   /** WhatsApp messages waiting to leave, and the last 90 days of sent ones (core/reawap.ts). Codes are never kept here. */
   ttOutbox: defineTable({
-    phone: v.string(), text: v.string(), status: v.string(), // waiting | sending | sent | failed
+    phone: v.string(), text: v.string(), code: v.optional(v.boolean()), status: v.string(), // waiting | sending | sent | failed | off
     tries: v.number(), dueAt: v.number(), reawapId: v.optional(v.string()), tick: v.optional(v.string()), why: v.optional(v.string()), // tick: sent | delivered | read | failed
   }).index("by_status_and_dueAt", ["status", "dueAt"]).index("by_reawapId", ["reawapId"]),
   ttOutboxLock: defineTable({ until: v.number() }),

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, kes } from '../../api.js';
 import { Alert, Btn, Field, Page, useAsync } from '../../components/ui.jsx';
 
-/** Matatu / SACCO: vehicles, conductors and owners. Owners get a daily WhatsApp with their vehicle's takings. */
+/** Matatu / SACCO: vehicles, conductors and owners. Owners get a daily notice with their vehicle's takings. */
 export default function MerchantVehicles() {
   const d = useAsync(() => api('/merchant/tools/vehicles'), []);
   const [f, setF] = useState({ plate: '', route: '', ownerName: '', ownerPhone: '', conductorPhone: '' });
@@ -24,7 +24,7 @@ export default function MerchantVehicles() {
   const toggle = async (v) => { await api(`/merchant/tools/vehicles/${v.id}`, { method: 'PATCH', body: { active: !v.active } }); d.reload(); };
   return (
     <Page title="Vehicles" back="/merchant">
-      <p className="muted small">Create a fare collection per vehicle (New collection → Matatu fare → pick the vehicle). The conductor scans passengers; the owner gets a WhatsApp message at 9pm with the day's total. No cash for conductors to skim.</p>
+      <p className="muted small">Create a fare collection per vehicle (New collection → Matatu fare → pick the vehicle). The conductor scans passengers; the owner gets a notice at 9pm with the day's total. No cash for conductors to skim.</p>
       <div className="card list">
         {(d.data?.vehicles || []).map((v) => (
           <div key={v.id}>
@@ -49,7 +49,7 @@ export default function MerchantVehicles() {
         </div>
         <div className="grid-2">
           <Field label="Owner name"><input value={f.ownerName} onChange={(e) => setF({ ...f, ownerName: e.target.value })} /></Field>
-          <Field label="Owner phone (daily WhatsApp)"><input inputMode="tel" value={f.ownerPhone} onChange={(e) => setF({ ...f, ownerPhone: e.target.value })} /></Field>
+          <Field label="Owner phone (daily notice)"><input inputMode="tel" value={f.ownerPhone} onChange={(e) => setF({ ...f, ownerPhone: e.target.value })} /></Field>
         </div>
         <Field label="Conductor phone" hint="Add them under Staff first"><input inputMode="tel" value={f.conductorPhone} onChange={(e) => setF({ ...f, conductorPhone: e.target.value })} /></Field>
         <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>

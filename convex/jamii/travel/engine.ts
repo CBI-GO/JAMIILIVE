@@ -9,7 +9,7 @@ import { internal } from "../../_generated/api";
 import { fail, formatKes, kes, nairobiDay } from "../kit";
 import { nowIso, randomCode, randomDigits } from "../lib";
 import { settle, walletOf } from "../core/escrow";
-import { queueWhatsApp } from "../core/reawap";
+import { queueCode } from "../core/reawap";
 import { iso } from "../bills/engine";
 import { notify } from "../market/engine";
 /** A driver location older than 2 minutes is too old for an ETA (the app then says when it was last seen). */
@@ -110,7 +110,7 @@ export async function begin(ctx: MutationCtx, id: Id<"ttTravelJobs">, h: { ok: b
   const j = await ctx.db.get("ttTravelJobs", id);
   if (j?.status !== "holding" || !h.ok) { await settle(ctx, h.feeRef); await settle(ctx, h.budgetRef); if (j?.status === "holding") await ctx.db.patch("ttTravelJobs", id, { status: "failed", live: false, endedAt: Date.now() }); return; }
   await ctx.db.patch("ttTravelJobs", id, { status: "searching", feeRef: h.feeRef, budgetRef: h.budgetRef, searchFrom: Date.now() });
-  if (j.recipientPhone) await queueWhatsApp(ctx, j.recipientPhone, `${nameOf(await ctx.db.get("ttUsers", j.userId))} is sending you a parcel with Jamii (${j.ref}). Give the rider this code ONLY when you receive it: ${j.dropCode}`);
+  if (j.recipientPhone) await queueCode(ctx, j.recipientPhone, `${nameOf(await ctx.db.get("ttUsers", j.userId))} is sending you a parcel with Jamii (${j.ref}). Give the rider this code ONLY when you receive it: ${j.dropCode}`);
   await offerNext(ctx, id);
 }
 /** A 4-digit code from the customer. After 5 wrong tries the driver must call the customer or support. */

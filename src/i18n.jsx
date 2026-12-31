@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 const D = {
   en: {
     tagline: 'Scan. Prompt. Paid.',
-    welcomeSub: 'Show your Jamii QR at the gate, till or matatu. The merchant scans, you approve on your phone, and your receipt arrives by WhatsApp.',
+    welcomeSub: 'Show your Jamii QR at the gate, till or matatu. The merchant scans, you approve on your phone, and your receipt is in the app.',
     getStarted: 'Get started',
     paying: 'Paying?', payingSub: 'Register with your name and phone, or get a Jamii card from an agent.',
     collecting: 'Collecting?', collectingSub: 'Jamii sets up your business with its own Jamii Wallet and dashboard.',
@@ -32,7 +32,7 @@ const D = {
     // pay page
     payTo: 'Pay', amountToPay: 'Amount', tipOptional: 'Add a tip (optional)', noTip: 'No tip', yourPhone: 'Your M-Pesa phone number',
     yourName: 'Your name (optional)', payNow: 'Pay', total: 'Total', checkPhone: 'Check your phone and enter your PIN…',
-    paid: 'Paid!', failed: 'Payment failed', tryAgain: 'Try again', yourTickets: 'Your tickets', receiptSms: 'Your receipt is on its way by WhatsApp.',
+    paid: 'Paid!', failed: 'Payment failed', tryAgain: 'Try again', yourTickets: 'Your tickets', receiptSms: 'Your receipt is in the Jamii app.',
     ticketsLeft: 'tickets left', soldOut: 'Sold out', quantity: 'Quantity', choose: 'Choose', tipFor: 'Tip for',
     secure: 'You approve the payment on your own phone with your PIN. Jamii never sees your PIN.',
     // repeat
@@ -43,11 +43,11 @@ const D = {
     // ticket page
     ticketNotFound: 'Ticket not found', notPaid: 'Not paid', paidUsed: 'Paid — already used', paidValid: 'Paid & valid',
     training: 'Training — not a real payment', forLabel: 'For', paidAt: 'Paid at', usedAt: 'Used at',
-    getOffers: 'Get offers from this merchant by WhatsApp', thanks: 'Thank you!',
+    getOffers: 'Get offers from this merchant in Jamii', thanks: 'Thank you!',
   },
   sw: {
     tagline: 'Skani. Ombi. Imelipwa.',
-    welcomeSub: 'Onyesha QR yako ya Jamii langoni, dukani au kwenye matatu. Mfanyabiashara anaskani, unaidhinisha kwenye simu yako, na risiti inakuja kwa WhatsApp.',
+    welcomeSub: 'Onyesha QR yako ya Jamii langoni, dukani au kwenye matatu. Mfanyabiashara anaskani, unaidhinisha kwenye simu yako, na risiti iko kwenye programu.',
     getStarted: 'Anza',
     paying: 'Unalipa?', payingSub: 'Jisajili kwa jina na nambari ya simu, au pata kadi ya Jamii kutoka kwa wakala.',
     collecting: 'Unapokea malipo?', collectingSub: 'Jamii inasajili biashara yako na Jamii Wallet yake na dashibodi.',
@@ -71,7 +71,7 @@ const D = {
     copy: 'Nakili', copied: 'Imenakiliwa',
     payTo: 'Lipa', amountToPay: 'Kiasi', tipOptional: 'Ongeza bakshishi (si lazima)', noTip: 'Bila bakshishi', yourPhone: 'Nambari yako ya M-Pesa',
     yourName: 'Jina lako (si lazima)', payNow: 'Lipa', total: 'Jumla', checkPhone: 'Angalia simu yako na uweke PIN…',
-    paid: 'Imelipwa!', failed: 'Malipo hayakufaulu', tryAgain: 'Jaribu tena', yourTickets: 'Tiketi zako', receiptSms: 'Risiti yako inakuja kwa WhatsApp.',
+    paid: 'Imelipwa!', failed: 'Malipo hayakufaulu', tryAgain: 'Jaribu tena', yourTickets: 'Tiketi zako', receiptSms: 'Risiti yako iko kwenye programu ya Jamii.',
     ticketsLeft: 'tiketi zimebaki', soldOut: 'Zimeisha', quantity: 'Idadi', choose: 'Chagua', tipFor: 'Bakshishi kwa',
     secure: 'Unaidhinisha malipo kwenye simu yako kwa PIN yako. Jamii haioni PIN yako kamwe.',
     repeatTitle: 'Idhinisha malipo ya kurudia', repeatWho: 'anataka kukutumia ombi la malipo', every: 'kila',
@@ -80,7 +80,7 @@ const D = {
     getCode: 'Nitumie nambari', approve: 'Idhinisha', approved: 'Imeidhinishwa! Utapata ombi la kwanza tarehe',
     ticketNotFound: 'Tiketi haipatikani', notPaid: 'Haijalipwa', paidUsed: 'Imelipwa — imeshatumika', paidValid: 'Imelipwa na ni halali',
     training: 'Mazoezi — si malipo halisi', forLabel: 'Kwa', paidAt: 'Ililipwa', usedAt: 'Ilitumika',
-    getOffers: 'Pata matangazo ya mfanyabiashara huyu kwa WhatsApp', thanks: 'Asante!',
+    getOffers: 'Pata matangazo ya mfanyabiashara huyu kwenye Jamii', thanks: 'Asante!',
   },
 
   // v6 #19: main screens in Somali, Kikuyu and Luo — DRAFT, have native speakers check before launch.

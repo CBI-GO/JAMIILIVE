@@ -54,7 +54,7 @@ export default function NfcLanding() {
       <div className="logo-word">jamii</div>
       <h2 className="welcome-title" style={{ fontSize: 44 }}>This is a Jamii<br /><span className="hl">pay card.</span></h2>
       <p className="welcome-sub">The owner shows it at gates, tills and matatus, then approves the payment on their own phone with their PIN. Scanning or tapping it with your phone can't take money from anyone.</p>
-      <div className="role-card"><b>Found a lost card?</b><span>Hand it to any Jamii agent or merchant. The owner can block it by replying BLOCK to any Jamii WhatsApp.</span></div>
+      <div className="role-card"><b>Found a lost card?</b><span>Hand it to any Jamii agent or merchant. The owner can block it in Jamii (Settings) or by calling support.</span></div>
       <div className="welcome-actions">
         <Link to={user ? '/' : '/login'} className="btn btn-primary btn-lg">{user ? 'Open Jamii' : 'Get your own Jamii'}</Link>
       </div>

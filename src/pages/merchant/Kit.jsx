@@ -16,7 +16,7 @@ export default function Kit() {
             <h2>{x.merchant.business_name}</h2>
             <p>Scan to pay with M-Pesa or Airtel</p>
             <QrImage value={x.payUrl} size={260} dark={color} />
-            <p className="small">No app needed · Receipt by WhatsApp · Powered by Jamii</p>
+            <p className="small">No app needed · Powered by Jamii</p>
           </div>
           <Btn className="no-print" onClick={() => window.print()}>Print my Pay-me poster</Btn>
           <div className="card no-print"><b>Your first day</b>

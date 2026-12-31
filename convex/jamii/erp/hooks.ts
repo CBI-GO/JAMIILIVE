@@ -5,7 +5,7 @@ import type { MutationCtx } from "../../_generated/server";
 import type { Doc } from "../../_generated/dataModel";
 import { kes } from "../kit";
 import { nowIso } from "../lib";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { cents, post } from "./engine";
 import { payInvoice } from "./invoices";
 import { moneyOutResult, tenderResult } from "./pay";
@@ -20,11 +20,11 @@ async function recordPaid(ctx: MutationCtx, what: string, p: Doc<"ttPayments">) 
     const u = await ctx.db.get("ttUsers", p.clientId), name = u && u.name !== "CUSTOMER" ? u.name.split(" ")[0] : "Well-wisher";
     await R.save(ctx, x, { raised: x.d.raised + kes(n), givers: x.d.givers + 1 }); await R.add(ctx, x.m, `gift:${x.key}`, p._id, { name, amount: kes(n) }); await books([{ key: "other_income", credit: n }], `Gift: ${x.d.title}`);
   } else if (what === "booking") {
-    await R.save(ctx, x, { paid: kes(n) }, "confirmed"); await books([{ key: "deposits", credit: n }], `Booking ${x.key}`); await queueWhatsApp(ctx, x.d.phone, `${shop}: booking ${x.key} confirmed for ${new Date(x.d.starts_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}.`);
+    await R.save(ctx, x, { paid: kes(n) }, "confirmed"); await books([{ key: "deposits", credit: n }], `Booking ${x.key}`); await tellPhone(ctx, x.d.phone, `${shop}: booking ${x.key} confirmed for ${new Date(x.d.starts_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}.`);
   } else if (what === "queue") {
-    if (x.status === "unpaid") await R.save(ctx, x, { paid_at: nowIso() }, "waiting"); await books([{ key: "sales", credit: n }], `Queue ${x.key}`); await queueWhatsApp(ctx, x.d.phone, `${shop}: paid. You are number ${x.key}.`);
+    if (x.status === "unpaid") await R.save(ctx, x, { paid_at: nowIso() }, "waiting"); await books([{ key: "sales", credit: n }], `Queue ${x.key}`); await tellPhone(ctx, x.d.phone, `${shop}: paid. You are number ${x.key}.`);
   } else if (what === "gift") {
-    await R.save(ctx, x, { balance: kes(n) }, "active"); await books([{ key: "deposits", credit: n }], `Gift card ${x.key}`); await queueWhatsApp(ctx, x.d.phone, `${shop}: you have a gift card worth KES ${kes(n)}. Code ${x.key}, valid until ${x.d.expires_on}.`);
+    await R.save(ctx, x, { balance: kes(n) }, "active"); await books([{ key: "deposits", credit: n }], `Gift card ${x.key}`); await tellPhone(ctx, x.d.phone, `${shop}: you have a gift card worth KES ${kes(n)}. Code ${x.key}, valid until ${x.d.expires_on}.`);
   } else if (what === "rental") { const dep = cents(x.d.deposit); await R.save(ctx, x, { deposit_status: dep ? "held" : "none" }); await books([{ key: "deposits", credit: dep }, { key: "sales", credit: n - dep }], `Rental ${x.key}`); }
   else if (what === "parcel") { await R.save(ctx, x, { paid: true }); await books([{ key: "sales", credit: n }], `Parcel ${x.key}`); }
 }

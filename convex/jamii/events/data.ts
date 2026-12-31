@@ -15,7 +15,7 @@ import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Ask, Handlers } from "../core/area";
 import type { ChargeInput } from "../core/charge";
 import { holderByCode, parseQr } from "../core/customers";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { iso } from "../bills/engine";
 import * as S from "../social/core";
 import type { Uid } from "../social/core";
@@ -154,7 +154,7 @@ export const handlers: Handlers = {
   }),
   "POST /social/events/:id/sponsors/applications/:aid": write("user", async (ctx, r) => { const b = r.body(z.object({ status: z.enum(["accepted", "declined"]), note: S.txt(600) })), e = await mine(ctx, r, "decide"), id = ctx.db.normalizeId("ttEventsSponsors", r.params.aid), a = id ? await ctx.db.get("ttEventsSponsors", id) : null; if (a?.eventId !== e._id) throw fail(404, "Not found", "NOT_FOUND"); await ctx.db.patch("ttEventsSponsors", a._id, b); if (a.chatId) await S.say(ctx, a.chatId, e.creatorId, `${b.status === "accepted" ? "✅ Sponsorship accepted" : "Sponsorship declined"}${b.note ? `: ${b.note}` : ""}`); await S.notify(ctx, [a.userId], b.status === "accepted" ? `You are a sponsor of ${e.title}` : `Sponsor reply from ${e.title}`, b.note, a.chatId ? `/messages/${a.chatId}` : `/events/${e._id}`); return { application: appOut({ ...a, ...b }, e) }; }),
   // ---------------- business ticket events ----------------
-  "POST /merchant/events/:id/emergency": write("manage", async (ctx, r) => { const { message } = r.body(z.object({ message: z.string().trim().min(5).max(300) })), c = await businessEvent(ctx, r), to = await holders(ctx, c._id); await S.notify(ctx, to.slice(0, 1000), `⚠ ${c.name}`, message, "/activity"); let sent = 0; for (const u of to.slice(0, 800)) { const x = await ctx.db.get("ttUsers", u); if (x) { await queueWhatsApp(ctx, x.phone, `URGENT from ${r.m.name} (${c.name}): ${message}`); sent++; } } return { sent }; }),
+  "POST /merchant/events/:id/emergency": write("manage", async (ctx, r) => { const { message } = r.body(z.object({ message: z.string().trim().min(5).max(300) })), c = await businessEvent(ctx, r), to = await holders(ctx, c._id); await S.notify(ctx, to.slice(0, 1000), `⚠ ${c.name}`, message, "/activity"); let sent = 0; for (const u of to.slice(0, 800)) { const x = await ctx.db.get("ttUsers", u); if (x) { await tellPhone(ctx, x.phone, `URGENT from ${r.m.name} (${c.name}): ${message}`); sent++; } } return { sent }; }),
   "GET /merchant/events/:id/print": read("manage", async (ctx, r) => { const c = await businessEvent(ctx, r), who = S.people(ctx), tickets = []; for (const t of await ctx.db.query("ttTickets").withIndex("by_collectionId", (q) => q.eq("collectionId", c._id)).take(2000)) tickets.push({ ticket_no: t.ticketNo, label: t.label ?? null, seat_label: t.seatLabel ?? null, name: (await who(t.holderId)).name }); return { event: { name: c.name, startsAt: c.startsAt ?? null, merchant: r.m.name, ageRestricted: !!jsonOr<{ ageRestricted?: boolean }>(c.extra, {}).ageRestricted }, tickets, verifyBase: `${r.appUrl}/t/` }; }),
 };
 export const get = internalQuery({ args: askArgs, returns: v.string(), handler: (ctx, a) => runRead(handlers, ctx, a) });

@@ -202,7 +202,7 @@ export function PortalApply() {
     <div className="portal" style={{ '--b': info?.color || '#1D4ED8' }}>
       <header className="portal-head"><span className="portal-logo"><Icon name="cap" size={22} /></span><div className="grow"><b>{info?.name || 'School'}</b><span>Apply for a place</span></div></header>
       <main className="portal-main">
-        {done ? <div className="empty-card"><Icon name="check" size={30} /><b>Application sent</b><span className="small">Reference {done.ref}. The school will reply by WhatsApp.</span></div> : <section className="inst-sec stack">
+        {done ? <div className="empty-card"><Icon name="check" size={30} /><b>Application sent</b><span className="small">Reference {done.ref}. Keep it: the school will answer you.</span></div> : <section className="inst-sec stack">
           <h3>Learner</h3>
           <input placeholder="Full name" value={f.name} onChange={set('name')} />
           <div className="grid-2"><label className="small">Date of birth<input type="date" value={f.dob} onChange={set('dob')} /></label><label className="small">Gender<select value={f.gender} onChange={set('gender')}><option value="">—</option><option value="F">Girl</option><option value="M">Boy</option></select></label></div>

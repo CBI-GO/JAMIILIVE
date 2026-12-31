@@ -8,7 +8,7 @@ import { fail, jsonOr, kes, nairobiDay } from "../kit";
 import { normalizePhone, nowIso, randomCode } from "../lib";
 import type { Ask } from "../core/area";
 import { parseQr } from "../core/customers";
-import { sendWhatsApp } from "../core/reawap";
+import { tellPhones } from "../core/reawap";
 import { accessOf, catOf } from "../business/team";
 import { iso } from "../bills/engine";
 import { gradeFor, levelByCode, schemeForCurriculum } from "./edu";
@@ -64,9 +64,8 @@ export const view = (p: Person, className: string | null, o: { money?: boolean; 
 export const refFree = async (ctx: QueryCtx, m: Id<"ttMerchants">, ref: string, not?: string) => { const p = await ctx.db.query("ttSchoolsPeople").withIndex("by_merchantId_and_refKey", (q) => q.eq("merchantId", m).eq("refKey", ref.toUpperCase())).first(); return !p || p._id === not; };
 
 // ---------------- telling parents ----------------
-/** Send one message to many phones, a few at a time. */
-export const blast = internalAction({ args: { phones: v.array(v.string()), text: v.string() }, handler: async (_ctx, a): Promise<null> => { for (const p of a.phones) await sendWhatsApp(p, a.text); return null; } });
-export async function smsAll(ctx: MutationCtx, phones: string[], text: string) { const to = [...new Set(phones)]; for (let i = 0; i < to.length; i += 50) await ctx.scheduler.runAfter(0, internal.jamii.schools.engine.blast, { phones: to.slice(i, i + 50), text }); return to.length; }
+/** A notice in the Jamii app of everybody with one of these numbers. */
+export async function smsAll(ctx: MutationCtx, phones: string[], text: string) { await tellPhones(ctx, phones, text); return new Set(phones).size; }
 export async function tellParents(ctx: MutationCtx, p: Id<"ttSchoolsPeople">, text: string) { return smsAll(ctx, (await guardiansOf(ctx, p)).filter((g) => g.notify).map((g) => g.phone), text); }
 /** Shows on the live screens of the school and of the parents. */
 export async function act(ctx: MutationCtx, merchantId: Id<"ttMerchants">, a: { personId?: Id<"ttSchoolsPeople">; classId?: ClassId; kind: string; title: string; body?: string | null }) { await ctx.db.insert("ttSchoolsActivity", { merchantId, scope: a.personId ? `p:${a.personId}` : a.classId ? `c:${a.classId}` : "all", personId: a.personId, classId: a.classId, kind: a.kind, title: a.title.slice(0, 160), body: a.body?.slice(0, 500) || undefined }); }

@@ -67,7 +67,7 @@ export function CustomerDisplay() {
         {d.lines.map((l, k) => <div key={k} className="row between small"><span>{l.qty} × {l.name}</span><span>{kes(l.qty * l.price)}</span></div>)}
         <b>{kes(d.total)}</b>
       </div>
-      <p>Pay with your Jamii QR — no PIN typing, receipt by WhatsApp.</p>
+      <p>Pay with your Jamii QR — no PIN typing, receipt in the app.</p>
     </div>
   );
 }

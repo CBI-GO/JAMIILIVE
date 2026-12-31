@@ -7,7 +7,7 @@ import { internal } from "../../_generated/api";
 import { formatKes } from "../kit";
 import { nowIso } from "../lib";
 import { saveMoney } from "../core/money";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 
 /** The receipt page of a movement of money. */
 const receiptLink = async (ctx: MutationCtx, ref: string) => { const l = await ctx.db.query("ttMoneyLog").withIndex("by_ref", (q) => q.eq("ref", ref)).first(); return l ? `/receipt/${l._id}` : "/wallet"; };
@@ -19,14 +19,14 @@ async function finishBill(ctx: MutationCtx, b: Doc<"ttWalletBillPayments">, ok: 
   if (!ok) return;
   if (b.savedBillId && (await ctx.db.get("ttWalletSavedBills", b.savedBillId))) await ctx.db.patch("ttWalletSavedBills", b.savedBillId, { lastPaidAt: nowIso(), lastCents: b.cents });
   const u = b.payerId ? await ctx.db.get("ttUsers", b.payerId) : null;
-  if (u && b.source === "wallet") await queueWhatsApp(ctx, u.phone, `Jamii: ${formatKes(b.cents)} paid to ${b.target}${b.accountRef ? ` (${b.accountRef})` : ""}. Ref ${providerRef}`);
+  if (u && b.source === "wallet") await tellPhone(ctx, u.phone, `Jamii: ${formatKes(b.cents)} paid to ${b.target}${b.accountRef ? ` (${b.accountRef})` : ""}. Ref ${providerRef}`);
 }
 
 /** The gift was paid to the shop: the code starts working and goes to the person by WhatsApp. */
 async function giftPaid(ctx: MutationCtx, raw: string) {
   const id = ctx.db.normalizeId("ttWalletVouchers", raw), x = id ? await ctx.db.get("ttWalletVouchers", id) : null; if (x?.status !== "waiting") return;
   await ctx.db.patch("ttWalletVouchers", x._id, { status: "active", balanceCents: x.valueCents }); const m = x.merchantId ? await ctx.db.get("ttMerchants", x.merchantId) : null;
-  if (x.recipientPhone) await queueWhatsApp(ctx, x.recipientPhone, `Jamii gift: a ${formatKes(x.valueCents)} voucher for ${m?.name ?? "a shop"}${x.message ? ` - "${x.message}"` : ""}. Code ${x.code}. Type it when you pay, or give it at the till. Ends ${x.expiresOn}.`);
+  if (x.recipientPhone) await tellPhone(ctx, x.recipientPhone, `Jamii gift: a ${formatKes(x.valueCents)} voucher for ${m?.name ?? "a shop"}${x.message ? ` - "${x.message}"` : ""}. Code ${x.code}. Type it when you pay, or give it at the till. Ends ${x.expiresOn}.`);
 }
 
 /** A bill to a Jamii business, paid by M-Pesa prompt. */
@@ -58,11 +58,11 @@ export const onMoneyOut = internalMutation({
       const u = await ctx.db.get("ttUsers", s.userId), to = s.how === "wallet" && s.toUserId ? await ctx.db.get("ttUsers", s.toUserId) : null, name = s.toName ?? s.toPhone.replace(/^254/, "0");
       await ctx.db.patch("ttWalletSends", s._id, { status: a.success ? "sent" : "failed", resultDesc: a.resultDesc || undefined, reference: a.reference, completedAt: nowIso() });
       await ctx.db.insert("ttNotices", { userId: s.userId, title: a.success ? `${formatKes(s.cents)} sent to ${name}` : `${formatKes(s.cents)} was not sent`, body: a.success ? `Ref ${a.providerRef}` : a.resultDesc || "Your money is still in your wallet.", link: await receiptLink(ctx, a.reference) });
-      if (u && a.success) await queueWhatsApp(ctx, u.phone, `Jamii: ${formatKes(s.cents)} sent to ${name}. Ref ${a.providerRef}.`);
+      if (u && a.success) await tellPhone(ctx, u.phone, `Jamii: ${formatKes(s.cents)} sent to ${name}. Ref ${a.providerRef}.`);
       if (to && a.success) {
         const log = await saveMoney(ctx, { ref: `${a.reference}:in`, dir: "in", kind: "received", title: `From ${u?.verifiedName ?? u?.name ?? "a friend"}${s.note ? `: ${s.note}` : ""}`.slice(0, 100), cents: s.cents, status: "success", userId: to._id, code: a.providerRef || undefined, payerName: u?.verifiedName ?? u?.name, payeeName: to.verifiedName ?? to.name, payeeTo: to.waasAccount, wallet: true });
         await ctx.db.insert("ttNotices", { userId: to._id, title: `${formatKes(s.cents)} received`, body: `From ${u?.name ?? "a friend"}${s.note ? `: ${s.note}` : ""}. It is in your Jamii Wallet.`, link: `/receipt/${log}` });
-        await queueWhatsApp(ctx, to.phone, `Jamii: you received ${formatKes(s.cents)} from ${u?.name ?? "a friend"}. It is in your Jamii Wallet. Ref ${a.providerRef}.`);
+        await tellPhone(ctx, to.phone, `Jamii: you received ${formatKes(s.cents)} from ${u?.name ?? "a friend"}. It is in your Jamii Wallet. Ref ${a.providerRef}.`);
       }
     } else if (what === "apr") {
       const id = ctx.db.normalizeId("ttPayments", raw);
@@ -97,7 +97,7 @@ export const onMoneyIn = internalMutation({
       const id = ctx.db.normalizeId("ttUsers", a.refId.slice(6));
       const l = await ctx.db.query("ttMoneyLog").withIndex("by_ref", (q) => q.eq("ref", a.reference)).first(), u = id ? await ctx.db.get("ttUsers", id) : null;
       if (u) await ctx.db.insert("ttNotices", { userId: u._id, title: a.success ? `${formatKes(l?.cents ?? 0)} added to your wallet` : "Money was not added", body: a.success ? `Ref ${a.providerRef}` : a.resultDesc || undefined, link: l ? `/receipt/${l._id}` : "/wallet" });
-      if (u && a.success) await queueWhatsApp(ctx, u.phone, `Jamii: ${formatKes(l?.cents ?? 0)} added to your Jamii Wallet. Ref ${a.providerRef}.`);
+      if (u && a.success) await tellPhone(ctx, u.phone, `Jamii: ${formatKes(l?.cents ?? 0)} added to your Jamii Wallet. Ref ${a.providerRef}.`);
     }
     return null;
   },
@@ -118,7 +118,7 @@ export const onOnboarding = internalMutation({
       userId: u._id, title: a.approved ? "Your Jamii Wallet is verified" : "We could not verify your ID",
       body: a.approved ? "Your name now has the blue tick." : "Open Wallet and send clearer ID photos.", link: "/wallet",
     });
-    await queueWhatsApp(ctx, u.phone, a.approved ? "Jamii: your Jamii Wallet is verified." : "Jamii: we could not verify your ID photos. Open Jamii > Wallet to try again.");
+    await tellPhone(ctx, u.phone, a.approved ? "Jamii: your Jamii Wallet is verified." : "Jamii: we could not verify your ID photos. Open Jamii > Wallet to try again.");
     return null;
   },
 });

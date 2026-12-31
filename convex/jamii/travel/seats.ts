@@ -14,7 +14,7 @@ import type { Ask, Handlers } from "../core/area";
 import type { ChargeInput } from "../core/charge";
 import { ensureCustomer } from "../core/customers";
 import { systemCollection } from "../core/payments";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { iso } from "../bills/engine";
 import { accountOf, createInvoice } from "../erp/invoices";
 import * as R from "../erp/records";
@@ -126,8 +126,8 @@ export async function fareResult(ctx: MutationCtx, b: Doc<"ttTravelBookings">, o
   const { t, o } = await tripOf(ctx, b.tripId), taken = await seatsTaken(ctx, t._id);
   if (b.seats.some((s) => taken.some((x) => x.seat === s && x.bookingId !== b._id))) { // paid so late that someone else has the seat
     await ctx.db.patch("ttTravelBookings", b._id, { status: "refund_due" });
-    const m = await ctx.db.get("ttMerchants", o.merchantId); await notify(ctx, [m?.ownerId], `Refund ${formatKes(b.cents)} to ${b.phone}`, `Their payment for booking ${b.code} arrived after the seat was sold to someone else.`, "/merchant/grow"); await queueWhatsApp(ctx, b.phone, `${o.name}: your payment for ${t.from} to ${t.to} arrived late and the seat was taken. The company will refund you. Ref ${b.code}.`); return;
+    const m = await ctx.db.get("ttMerchants", o.merchantId); await notify(ctx, [m?.ownerId], `Refund ${formatKes(b.cents)} to ${b.phone}`, `Their payment for booking ${b.code} arrived after the seat was sold to someone else.`, "/merchant/grow"); await tellPhone(ctx, b.phone, `${o.name}: your payment for ${t.from} to ${t.to} arrived late and the seat was taken. The company will refund you. Ref ${b.code}.`); return;
   }
   await ctx.db.patch("ttTravelBookings", b._id, { status: "paid", paidDay: nairobiDay() }); await freeSeats(ctx, b._id); for (const seat of b.seats) await ctx.db.insert("ttTravelSeats", { tripId: t._id, seat, bookingId: b._id });
-  const f = await ctx.db.get("ttTravelFleet", t.vehicleId); await queueWhatsApp(ctx, b.phone, `${o.name}: ${t.from} to ${t.to}, ${new Date(t.departsAt).toLocaleString("en-KE", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Nairobi" })}. ${f?.layout === "ferry" ? `${b.seats.length} places` : `Seat${b.seats.length > 1 ? "s" : ""} ${b.seats.join(", ")}`}${f?.plate ? `, ${f.plate}` : ""}. Ticket ${b.code}: ${appUrl}/travel/ticket/${b.code}`);
+  const f = await ctx.db.get("ttTravelFleet", t.vehicleId); await tellPhone(ctx, b.phone, `${o.name}: ${t.from} to ${t.to}, ${new Date(t.departsAt).toLocaleString("en-KE", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Nairobi" })}. ${f?.layout === "ferry" ? `${b.seats.length} places` : `Seat${b.seats.length > 1 ? "s" : ""} ${b.seats.join(", ")}`}${f?.plate ? `, ${f.plate}` : ""}. Ticket ${b.code}: ${appUrl}/travel/ticket/${b.code}`);
 }

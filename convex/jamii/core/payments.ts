@@ -12,7 +12,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import { internal } from "../../_generated/api";
 import { fail, formatKes, kes, maskPhone, nairobiDay } from "../kit";
 import { networkOf, nowIso, randomCode, randomToken } from "../lib";
-import { queueWhatsApp } from "./reawap";
+import { tellPhone } from "./reawap";
 import { modeOfRef, move } from "./ledger";
 import { logPayment } from "./money";
 import { scheduleHook } from "./hooks";
@@ -349,9 +349,9 @@ export const applyResult = internalMutation({
       link: logId ? `/receipt/${logId}` : undefined,
     });
     const buyer = (await ctx.db.get("ttUsers", p.clientId))?.phone ?? p.phone; // the prompt may have gone to another number
-    if (!p.isTraining) await queueWhatsApp(ctx, buyer, `Jamii: ${formatKes(p.amountCents)} paid to ${m?.name ?? "business"}${p.voucherCents ? ` and ${formatKes(p.voucherCents)} by voucher` : ""}.${a.transactionCode ? ` Ref ${a.transactionCode}.` : ""}${firstTicket ? ` Ticket ${firstTicket}.` : ""}`);
+    if (!p.isTraining) await tellPhone(ctx, buyer, `Jamii: ${formatKes(p.amountCents)} paid to ${m?.name ?? "business"}${p.voucherCents ? ` and ${formatKes(p.voucherCents)} by voucher` : ""}.${a.transactionCode ? ` Ref ${a.transactionCode}.` : ""}${firstTicket ? ` Ticket ${firstTicket}.` : ""}`);
     const dep = p.dependentId && !p.isTraining ? await ctx.db.get("ttClientDependents", p.dependentId) : null;
-    if (dep?.holderPhone && dep.notifyHolder !== false && dep.holderPhone !== buyer) await queueWhatsApp(ctx, dep.holderPhone, `Jamii: ${formatKes(p.amountCents)} paid at ${m?.name ?? "business"} with the "${dep.name}" QR.`);
+    if (dep?.holderPhone && dep.notifyHolder !== false && dep.holderPhone !== buyer) await tellPhone(ctx, dep.holderPhone, `Jamii: ${formatKes(p.amountCents)} paid at ${m?.name ?? "business"} with the "${dep.name}" QR.`);
     // seats, promo counts, shared income and the business's own systems
     await ctx.scheduler.runAfter(0, internal.jamii.business.tickets.afterSale, { paymentId: p._id });
     await scheduleHook(ctx, p, "SUCCESS");

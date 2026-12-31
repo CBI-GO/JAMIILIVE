@@ -7,7 +7,7 @@ import { fail, formatKes, kes, nairobiDay } from "../kit";
 import { inMs, nowIso, randomCode, randomToken } from "../lib";
 import { paymentOut } from "../core/payments";
 import { ensureCustomer } from "../core/customers";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { checkPhoto } from "../client";
 
 const iso = (d: { _creationTime: number }) => new Date(d._creationTime).toISOString();
@@ -97,7 +97,7 @@ export const transferTicket = internalMutation({
     const publicToken = randomToken(12); // the old holder's receipt link stops being an owner link
     await ctx.db.patch("ttTickets", t._id, { holderId: to._id, transferredFrom: me._id, dependentId: undefined, publicToken });
     await ctx.db.insert("ttNotices", { userId: to._id, title: `${me.name} sent you a ticket`, body: `${t.ticketNo} · ${c?.name ?? ""}`, link: `/t/${t.ticketNo}?k=${publicToken}` });
-    await queueWhatsApp(ctx, to.phone, `${me.name} sent you ticket ${t.ticketNo} for ${c?.name ?? "an event"}: ${a.appUrl}/t/${t.ticketNo}?k=${publicToken}`);
+    await tellPhone(ctx, to.phone, `${me.name} sent you ticket ${t.ticketNo} for ${c?.name ?? "an event"}: ${a.appUrl}/t/${t.ticketNo}?k=${publicToken}`);
     await ctx.db.insert("ttAudit", { userId: me._id, action: "ticket.transfer", entity: "ticket", entityId: t.ticketNo });
     return { ok: true };
   },
@@ -209,7 +209,7 @@ export const feedback = internalMutation({
       const o = m ? await ctx.db.get("ttUsers", m.ownerId) : null;
       if (m && o) {
         await ctx.db.insert("ttNotices", { userId: o._id, title: "A customer raised a complaint", body: `${m.name} · ${formatKes(p.amountCents)}. Please answer within 3 days.`, link: "/merchant/reviews" });
-        await queueWhatsApp(ctx, o.phone, "Jamii: a customer raised a complaint about a payment. Please answer within 3 days in the app (Reviews).");
+        await tellPhone(ctx, o.phone, "Jamii: a customer raised a complaint about a payment. Please answer within 3 days in the app (Reviews).");
       }
     }
     return { ok: true, id: fid, dueAt: dueAt ?? null };

@@ -137,7 +137,7 @@ function PersonSheet({ word, classes, onClose, onDone }) {
           <Field label="Gender"><select value={f.gender} onChange={set('gender')}><option value="">—</option><option value="F">Female</option><option value="M">Male</option></select></Field></div>
         {classes.length > 0 && <Field label="Class"><select value={f.classId} onChange={set('classId')}><option value="">No class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
         <Field label="Date of birth"><input type="date" value={f.dob} onChange={set('dob')} /></Field>
-        <b className="small">Parent / guardian {word === 'students' ? '(gets gate WhatsApp and the portal)' : '(next of kin)'}</b>
+        <b className="small">Parent / guardian {word === 'students' ? '(gets gate notices and the portal)' : '(next of kin)'}</b>
         <div className="grid-2"><input placeholder="Name" value={f.gName} onChange={set('gName')} /><input placeholder="Phone 07…" inputMode="tel" value={f.gPhone} onChange={set('gPhone')} /></div>
         <select value={f.gRel} onChange={set('gRel')}>{['Parent', 'Mother', 'Father', 'Guardian', 'Sponsor', 'Next of kin'].map((x) => <option key={x}>{x}</option>)}</select>
         <Msg msg={msg} /><Btn loading={busy} type="submit">Save</Btn>
@@ -180,7 +180,7 @@ export function Person() {
       {tab === 'info' && <>
         <section className="inst-sec"><div className="sec-h"><h3>Parents & guardians</h3>{can(o, 'people_edit') && <button type="button" className="link small" onClick={() => setSheet('guardian')}>+ Add</button>}</div>
           {x.guardians.map((g) => <div key={g.id} className="g-row"><Icon name="user" size={16} /><span className="grow"><b>{g.name}</b> <span className="small muted">{g.relation} · +{g.phone}</span></span>{g.invited_at && <span className="small ok-text">Portal sent</span>}</div>)}
-          {!x.guardians.length && <span className="small muted">None yet — add one so they get gate WhatsApp and the portal.</span>}
+          {!x.guardians.length && <span className="small muted">None yet — add one so they get gate notices and the portal.</span>}
         </section>
         <dl className="offer-dl">{p.gender && <div><dt>Gender</dt><dd>{p.gender === 'F' ? 'Female' : p.gender === 'M' ? 'Male' : '—'}</dd></div>}{p.dob && <div><dt>Born</dt><dd>{fmtDay(p.dob)}</dd></div>}{p.idNumber && <div><dt>ID / birth cert.</dt><dd>{p.idNumber}</dd></div>}</dl>
       </>}
@@ -200,7 +200,7 @@ function FeesFor({ p, x, o, onDone }) {
     <section className="fee-card"><span>Balance</span><b>{kes(Math.max(0, p.balance))}</b>{p.balance < 0 && <small>{kes(-p.balance)} paid ahead</small>}</section>
     {can(o, 'fees', 'cash') && <section className="inst-sec stack"><h3>Collect</h3>
       <input type="number" inputMode="decimal" placeholder="Amount" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      <div className="row gap"><Btn className="grow" loading={busy} disabled={!(Number(amt) > 0)} onClick={() => run(async () => { await api('/ims/fees/cash', { method: 'POST', body: { personId: p.id, amount: Number(amt) } }); setAmt(''); onDone(); }, 'Cash received — parents got a WhatsApp receipt')}><Icon name="cash" size={16} /> Cash received</Btn></div>
+      <div className="row gap"><Btn className="grow" loading={busy} disabled={!(Number(amt) > 0)} onClick={() => run(async () => { await api('/ims/fees/cash', { method: 'POST', body: { personId: p.id, amount: Number(amt) } }); setAmt(''); onDone(); }, 'Cash received — parents got a receipt in Jamii')}><Icon name="cash" size={16} /> Cash received</Btn></div>
       {can(o, 'fees') && <div className="row gap"><input className="grow" inputMode="tel" placeholder="Parent phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <Btn variant="ghost" loading={busy} disabled={!(Number(amt) > 0) || phone.length < 9} onClick={() => run(async () => { await api('/ims/fees/prompt', { method: 'POST', body: { personId: p.id, phone, amount: Number(amt) } }); setTimeout(onDone, 4000); }, 'M-Pesa prompt sent — it lands in your institution wallet')}>Send prompt</Btn></div>}
       <Msg msg={msg} />
@@ -222,7 +222,7 @@ function GuardianSheet({ p, onClose, onDone }) {
   return <Sheet title={`Parent / guardian of ${p.name}`} onClose={onClose}><div className="stack">
     <input placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><input placeholder="Phone 07…" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
     <select value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })}>{['Parent', 'Mother', 'Father', 'Guardian', 'Sponsor', 'Next of kin'].map((x) => <option key={x}>{x}</option>)}</select>
-    <p className="small muted">They get a WhatsApp message with the portal link, and a WhatsApp message each time {p.name} goes in or out.</p>
+    <p className="small muted">They get a notice in Jamii, and one each time {p.name} goes in or out.</p>
     <Msg msg={msg} /><Btn loading={busy} onClick={() => run(async () => { await api(`/ims/people/${p.id}/guardians`, { method: 'POST', body: f }); onDone(); })}>Save & send portal link</Btn></div></Sheet>;
 }
 function KycPanel({ p, onDone }) {
@@ -487,7 +487,7 @@ export function Gate() {
         <span className="gr-face">{last.person?.photo ? <img src={last.person.photo} alt="" /> : <Face p={last.person || { name: last.name }} size={64} />}</span>
         <div className="grow"><span className="gr-dir">{last.direction === 'in' ? 'IN' : 'OUT'} · {new Date(last.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
           <b>{last.person?.name || last.name}</b><span className="small">{last.kind === 'staff' ? `Staff · ${last.role}` : [last.person?.className, last.person?.refNo].filter(Boolean).join(' · ')}</span>
-          {last.notified > 0 && <span className="small">✓ {last.notified} parent{last.notified > 1 ? 's' : ''} told by WhatsApp</span>}
+          {last.notified > 0 && <span className="small">✓ {last.notified} parent{last.notified > 1 ? 's' : ''} told in Jamii</span>}
           {last.person?.feeBalance > 0 && <span className="small">Fee balance {kes(last.person.feeBalance)}</span>}</div>
       </div>}
       <div className="sec-h"><h3>Today</h3><span className="pill pill-ok">{log.data?.inside ?? 0} inside</span></div>
@@ -579,11 +579,11 @@ export function Updates() {
         <input placeholder="Title e.g. Half-term break" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
         <textarea rows={4} placeholder="Message" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         <select value={f.classId} onChange={(e) => setF({ ...f, classId: e.target.value })}><option value="">All parents</option>{(cl.data?.items || []).map((c) => <option key={c.id} value={c.id}>{c.name} parents</option>)}</select>
-        <label className="perm"><input type="checkbox" checked={f.sms} onChange={(e) => setF({ ...f, sms: e.target.checked })} /><span>Also send by WhatsApp</span></label>
+        <label className="perm"><input type="checkbox" checked={f.sms} onChange={(e) => setF({ ...f, sms: e.target.checked })} /><span>Also send a notice in Jamii</span></label>
         <Msg msg={msg} />
-        <Btn loading={busy} disabled={f.title.length < 3 || f.body.length < 3} onClick={() => run(async () => { const r = await api('/ims/updates', { method: 'POST', body: { ...f, classId: f.classId || null } }); setF({ title: '', body: '', classId: '', sms: true }); d.reload(); return r; }, (r) => `Posted${r.sent ? ` · WhatsApp to ${r.sent} parents` : ''}`)}><Icon name="megaphone" size={16} /> Send update</Btn>
+        <Btn loading={busy} disabled={f.title.length < 3 || f.body.length < 3} onClick={() => run(async () => { const r = await api('/ims/updates', { method: 'POST', body: { ...f, classId: f.classId || null } }); setF({ title: '', body: '', classId: '', sms: true }); d.reload(); return r; }, (r) => `Posted${r.sent ? ` · notice to ${r.sent} parents` : ''}`)}><Icon name="megaphone" size={16} /> Send update</Btn>
       </section>}
-      {(d.data?.items || []).map((u) => <div key={u.id} className="upd card"><b>{u.title}</b><span>{u.body}</span><span className="small muted">{u.class || 'All parents'} · {u.by} · {fmtDate(u.created_at)}{u.sms ? ' · WhatsApp sent' : ''}</span></div>)}
+      {(d.data?.items || []).map((u) => <div key={u.id} className="upd card"><b>{u.title}</b><span>{u.body}</span><span className="small muted">{u.class || 'All parents'} · {u.by} · {fmtDate(u.created_at)}{u.sms ? ' · notice sent' : ''}</span></div>)}
     </Page>
   );
 }

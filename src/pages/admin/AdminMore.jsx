@@ -122,7 +122,7 @@ export function Complaints() {
           <span className="muted small">{f.client_name} · {f.client_phone} {f.ticket_no ? `· ${f.ticket_no}` : ''} {f.amount ? `· ${kes(f.amount)}` : ''}</span>
           {f.response && <span className="small"><b>Reply:</b> {f.response}</span>}
           {f.kind === 'complaint' && f.status === 'open' && (
-            <div className="row gap"><input className="grow" placeholder="Reply to customer by WhatsApp (optional)" value={reply[f.id] || ''} onChange={(e) => setReply({ ...reply, [f.id]: e.target.value })} />
+            <div className="row gap"><input className="grow" placeholder="Reply to the customer in Jamii (optional)" value={reply[f.id] || ''} onChange={(e) => setReply({ ...reply, [f.id]: e.target.value })} />
               <Btn variant="ghost" onClick={() => resolve(f.id)}>Resolve</Btn></div>
           )}
         </div>

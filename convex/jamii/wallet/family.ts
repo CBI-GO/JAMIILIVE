@@ -8,7 +8,7 @@ import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Ask, Handlers } from "../core/area";
 import { ensureCustomer } from "../core/customers";
 import { systemCollection } from "../core/payments";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { checkPhoto } from "../client";
 import { fail, formatKes, kes, maskPhone, nairobiDay } from "../kit";
 import { normalizePhone, randomCode } from "../lib";
@@ -46,12 +46,12 @@ async function invitePayer(ctx: MutationCtx, d: Dep, from: string, url: string) 
   const lim = [`up to ${K(d.maxPerTxn)} per payment`, `${K(d.dailyLimit)} a day`, d.monthlyLimit ? `${K(d.monthlyLimit)} a month` : ""].filter(Boolean).join(", ");
   const u = await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", d.payerPhone ?? "")).first();
   if (u) await ctx.db.insert("ttNotices", { userId: u._id, title: `${from} wants you to pay for "${d.name}"`, body: `${lim}. You approve each time and can stop any time.`, link: `/p/pay-for/${payerToken}` });
-  await queueWhatsApp(ctx, d.payerPhone ?? "", `Jamii: ${from} wants YOU to pay when "${d.name}" pays with a Jamii QR (${lim}). You get a prompt each time and can stop any time. Accept or decline: ${url}/p/pay-for/${payerToken}`);
+  await tellPhone(ctx, d.payerPhone ?? "", `Jamii: ${from} wants YOU to pay when "${d.name}" pays with a Jamii QR (${lim}). You get a prompt each time and can stop any time. Accept or decline: ${url}/p/pay-for/${payerToken}`);
 }
 async function tells(ctx: MutationCtx, userId: Id<"ttUsers">, title: string, body: string) {
   await ctx.db.insert("ttNotices", { userId, title, body, link: "/family" });
   const u = await ctx.db.get("ttUsers", userId);
-  if (u) await queueWhatsApp(ctx, u.phone, `Jamii: ${title}. ${body}`);
+  if (u) await tellPhone(ctx, u.phone, `Jamii: ${title}. ${body}`);
 }
 async function tills(ctx: QueryCtx, codes?: string[], shops?: string[]) {
   if (!codes?.length && !shops?.length) return undefined;
@@ -132,7 +132,7 @@ export const handlers: Handlers = {
     const d = await ctx.db.get("ttClientDependents", id);
     if (!d) throw fail(500, "Could not save", "SERVER_ERROR");
     if (other) await invitePayer(ctx, d, r.user.name, r.appUrl);
-    if (holderPhone && holderPhone !== r.user.phone) await queueWhatsApp(ctx, holderPhone, `Jamii: ${r.user.name} made you a Jamii QR "${d.name}". Shops scan it and the payment is approved by ${other ? "your sponsor" : r.user.name}. Open it in Jamii (Family): ${r.appUrl}/family`);
+    if (holderPhone && holderPhone !== r.user.phone) await tellPhone(ctx, holderPhone, `Jamii: ${r.user.name} made you a Jamii QR "${d.name}". Shops scan it and the payment is approved by ${other ? "your sponsor" : r.user.name}. Open it in Jamii (Family): ${r.appUrl}/family`);
     return created({ item: await out(ctx, (await ctx.db.get("ttClientDependents", id)) ?? d), note: other ? "Waiting for the payer to accept. The QR works once they accept." : undefined });
   }),
   "PATCH /payfor/:id": write("user", async (ctx, r) => {
@@ -247,7 +247,7 @@ export const handlers: Handlers = {
     const url = `${r.appUrl}/p/ask/${code}`;
     const u = await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first();
     if (u) await ctx.db.insert("ttNotices", { userId: u._id, title: `${r.user.name} is asking you for ${K(b.amount)}`, body: b.note, link: `/p/ask/${code}` });
-    await queueWhatsApp(ctx, phone, `${r.user.name} is asking you for ${K(b.amount)}${b.note ? ` (${b.note})` : ""} on Jamii. Pay or ignore: ${url}`);
+    await tellPhone(ctx, phone, `${r.user.name} is asking you for ${K(b.amount)}${b.note ? ` (${b.note})` : ""} on Jamii. Pay or ignore: ${url}`);
     return created({ code, url });
   }),
   "GET /p2/ask/:code": read("public", async (ctx, r) => { const { q, u } = await request(ctx, r.params.code); return { from: u.name, amount: kes(q.cents), note: q.note ?? null, status: q.status === "prompted" ? "open" : q.status, payer: maskPhone(q.payerPhone) }; }),

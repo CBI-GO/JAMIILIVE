@@ -15,7 +15,7 @@ import type { Handlers } from "../core/area";
 import type { ChargeInput } from "../core/charge";
 import { ensureCustomer } from "../core/customers";
 import { systemCollection } from "../core/payments";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { iso } from "../bills/engine";
 import { cents, post as postBooks } from "./engine";
 import * as R from "./records";
@@ -41,7 +41,7 @@ export async function createInvoice(ctx: MutationCtx, m: Mid, b: { title: string
 }
 const url = (app: string, i: Inv) => `${app}/p/i/${i.code}`;
 export async function sendInvoice(ctx: MutationCtx, i: Inv, shop: string, app: string) {
-  if (i.phone) await queueWhatsApp(ctx, i.phone, `${shop}: ${i.title} — ${formatKes(i.totalCents - i.paidCents)} due${i.dueDate ? ` by ${i.dueDate}` : ""}. Pay any amount here: ${url(app, i)}`);
+  if (i.phone) await tellPhone(ctx, i.phone, `${shop}: ${i.title} — ${formatKes(i.totalCents - i.paidCents)} due${i.dueDate ? ` by ${i.dueDate}` : ""}. Pay any amount here: ${url(app, i)}`);
 }
 const invByCode = async (ctx: QueryCtx, code: string, m?: Mid) => { const i = await ctx.db.query("ttInvoices").withIndex("by_code", (q) => q.eq("code", code.toUpperCase())).first(); if (!i || (m && i.merchantId !== m)) throw fail(404, "Invoice not found", "NOT_FOUND"); return i; };
 const invoicesOf = (ctx: QueryCtx, a: Id<"ttInvAccounts">) => ctx.db.query("ttInvoices").withIndex("by_accountId", (q) => q.eq("accountId", a)).take(500);
@@ -68,7 +68,7 @@ async function issuePermit(ctx: MutationCtx, i: Inv, s: { kind: string; holder?:
   d.setUTCMonth(d.getUTCMonth() + (s.months ?? 12)); if (d.getUTCDate() !== day) d.setUTCDate(0); // 31 Jan + 1 month = end of February
   const validTo = d.toISOString().slice(0, 10), code = "PM" + randomCode(8), holderName = s.holder ?? i.customerName ?? "Holder";
   await ctx.db.insert("ttPermits", { merchantId: i.merchantId, kind: s.kind, code, holderName, phone: i.phone, accountId: i.accountId, details: JSON.stringify(s.details ?? {}), validFrom: nairobiDay(), validTo, status: "active", invoiceId: i._id });
-  if (i.phone) await queueWhatsApp(ctx, i.phone, `Your ${LABEL[s.kind] ?? "permit"} ${code} is active until ${validTo}.`);
+  if (i.phone) await tellPhone(ctx, i.phone, `Your ${LABEL[s.kind] ?? "permit"} ${code} is active until ${validTo}.`);
 }
 
 // ---------------- accounts ----------------
@@ -177,14 +177,14 @@ export const handlers: Handlers = {
       if ((await ctx.db.query("ttPermits").withIndex("by_accountId", (q) => q.eq("accountId", a._id)).take(50)).some((p) => p.kind === "exam_card" && jsonOr<R.Data>(p.details, {}).exam === b.exam)) continue;
       const code = "EX" + randomCode(8); issued++;
       await ctx.db.insert("ttPermits", { merchantId: r.m._id, kind: "exam_card", code, holderName: a.name, phone: a.phone, accountId: a._id, details: JSON.stringify({ exam: b.exam, admission: a.reference, class: a.groupName }), validFrom: nairobiDay(), validTo: b.validTo, status: "active" });
-      if (a.phone) await queueWhatsApp(ctx, a.phone, `${r.m.name}: ${a.name}'s exam card for ${b.exam} is ready: ${r.appUrl}/p/permit/${code}`);
+      if (a.phone) await tellPhone(ctx, a.phone, `${r.m.name}: ${a.name}'s exam card for ${b.exam} is ready: ${r.appUrl}/p/permit/${code}`);
     }
     return { issued, withBalance };
   }),
   "POST /merchant/billing/consent": write("manage", async (ctx, r) => {
     const b = r.body(z.object({ group: z.string().max(60).optional(), title: z.string().trim().min(2).max(100), consentText: z.string().trim().min(10).max(600), amount: z.number().positive().max(1e6), dueDate: DAY.optional() })), to = (await accountsOf(ctx, r.m._id, "student")).filter((a) => a.active && a.phone && (!b.group || a.groupName === b.group));
     if (to.length > 400) throw fail(400, "Choose one class at a time (up to 400 students)", "TOO_MANY");
-    for (const a of to) { const i = await createInvoice(ctx, r.m._id, { account: a, title: `${b.title} — ${a.name}`, lines: [{ label: b.title, amount: b.amount, qty: 1 }], dueDate: b.dueDate, onPaid: { consent: b.consentText }, userId: r.userId }); await queueWhatsApp(ctx, a.phone!, `${r.m.name}: ${b.title} for ${a.name}. Paying KES ${b.amount} means you agree: "${b.consentText.slice(0, 120)}${b.consentText.length > 120 ? "…" : ""}" ${url(r.appUrl, i)}`); }
+    for (const a of to) { const i = await createInvoice(ctx, r.m._id, { account: a, title: `${b.title} — ${a.name}`, lines: [{ label: b.title, amount: b.amount, qty: 1 }], dueDate: b.dueDate, onPaid: { consent: b.consentText }, userId: r.userId }); await tellPhone(ctx, a.phone!, `${r.m.name}: ${b.title} for ${a.name}. Paying KES ${b.amount} means you agree: "${b.consentText.slice(0, 120)}${b.consentText.length > 120 ? "…" : ""}" ${url(r.appUrl, i)}`); }
     return { sent: to.length };
   }),
   "POST /merchant/billing/fines": write("manage", async (ctx, r) => { const b = r.body(z.object({ accountId: ID, reason: z.string().trim().min(3).max(100), amount: z.number().positive().max(100000) })), a = await accountOf(ctx, r.m._id, b.accountId), i = await createInvoice(ctx, r.m._id, { account: a, title: `Fine: ${b.reason} — ${a.name}`, lines: [{ label: b.reason, amount: b.amount, qty: 1 }], userId: r.userId }); await sendInvoice(ctx, i, r.m.name, r.appUrl); return created({ invoice: invoiceRow(i) }); }),
@@ -192,7 +192,7 @@ export const handlers: Handlers = {
   // ---------------- fundraisers and giving ----------------
   "GET /merchant/billing/campaigns": read("staff", async (ctx, r) => { const items = []; for (const c of await R.list(ctx, r.m._id, "campaign", 100)) { const p = await R.list(ctx, r.m._id, `pledge:${c.key}`, 1000); items.push({ ...c.out, pledges: p.length, pledged: p.reduce((t, x) => t + x.d.amount, 0) }); } return { items, base: `${r.appUrl}/p/h/` }; }),
   "POST /merchant/billing/campaigns": write("manage", async (ctx, r) => { const b = r.body(z.object({ title: z.string().trim().min(3).max(100), story: z.string().max(2000).optional(), goal: z.number().positive().optional(), endsOn: DAY.optional(), showNames: z.boolean().default(true) })), code = "H" + randomCode(7), c = await R.add(ctx, r.m._id, "campaign", code, { code, title: b.title, story: b.story ?? null, goal: b.goal ?? null, raised: 0, givers: 0, ends_on: b.endsOn ?? null, show_names: b.showNames, active: true }, undefined, r.userId); return created({ campaign: c.out, url: `${r.appUrl}/p/h/${code}` }); }),
-  "POST /merchant/billing/campaigns/:code/pledges": write("staff", async (ctx, r) => { const b = r.body(z.object({ rows: z.array(z.object({ name: z.string().max(80).optional(), phone: PHONE, amount: z.number().positive() })).min(1).max(300) })), c = await R.find(ctx, r.m._id, "campaign", r.params.code.toUpperCase()); if (!c) throw fail(404, "Fundraiser not found", "NOT_FOUND"); for (const p of b.rows) { const phone = phoneOf(p.phone); await R.add(ctx, r.m._id, `pledge:${c.key}`, phone, { name: p.name ?? null, phone, amount: p.amount }); await queueWhatsApp(ctx, phone, `${r.m.name}: thank you for pledging KES ${p.amount} to ${c.d.title}. Pay any time: ${r.appUrl}/p/h/${c.key}`); } return created(OK); }),
+  "POST /merchant/billing/campaigns/:code/pledges": write("staff", async (ctx, r) => { const b = r.body(z.object({ rows: z.array(z.object({ name: z.string().max(80).optional(), phone: PHONE, amount: z.number().positive() })).min(1).max(300) })), c = await R.find(ctx, r.m._id, "campaign", r.params.code.toUpperCase()); if (!c) throw fail(404, "Fundraiser not found", "NOT_FOUND"); for (const p of b.rows) { const phone = phoneOf(p.phone); await R.add(ctx, r.m._id, `pledge:${c.key}`, phone, { name: p.name ?? null, phone, amount: p.amount }); await tellPhone(ctx, phone, `${r.m.name}: thank you for pledging KES ${p.amount} to ${c.d.title}. Pay any time: ${r.appUrl}/p/h/${c.key}`); } return created(OK); }),
   "GET /merchant/billing/giving/:phone": read("staff", async (ctx, r) => {
     const { year } = r.query(z.object({ year: z.coerce.number().int().min(2020).max(2100) })), phone = phoneOf(r.params.phone), u = await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first(), rows = [];
     if (u) for (const p of await ctx.db.query("ttPayments").withIndex("by_clientId_and_day", (q) => q.eq("clientId", u._id).gte("day", `${year}-01-01`).lte("day", `${year}-12-31`)).take(2000)) if (p.merchantId === r.m._id && p.status === "SUCCESS") rows.push({ completed_at: p.completedAt ?? null, paid_amount: kes(p.paidCents ?? p.amountCents), transaction_code: p.transactionCode ?? null, fund: (await ctx.db.get("ttCollections", p.collectionId))?.name ?? "" });
@@ -229,7 +229,7 @@ export const handlers: Handlers = {
     const b = r.body(z.object({ serviceId: ID, startsAt: z.string().datetime({ offset: true }), phone: PHONE, name: z.string().trim().min(2).max(80), note: z.string().max(200).optional() })), m = await tillShop(ctx, r.params.till), s = await R.one(ctx, m._id, "service", b.serviceId, "Service not found"), at = new Date(b.startsAt).toISOString();
     if (!s.d.active || !(await slots(ctx, s, nairobiDay(Date.parse(at)))).includes(at)) throw fail(400, "That time was just taken. Pick another.", "SLOT_TAKEN");
     const code = "BK" + randomCode(6), phone = phoneOf(b.phone), k = await R.add(ctx, m._id, "booking", code, { code, service_id: s._id, service: s.d.name, name: b.name, phone, starts_at: at, note: b.note ?? null, deposit: s.d.deposit, paid: 0 }, s.d.deposit > 0 ? "pending" : "confirmed");
-    if (s.d.deposit <= 0) { await queueWhatsApp(ctx, phone, `${m.name}: booking ${code} confirmed for ${when(at)}.`); return { json: { booking: code, confirmed: true }, charge: null }; }
+    if (s.d.deposit <= 0) { await tellPhone(ctx, phone, `${m.name}: booking ${code} confirmed for ${when(at)}.`); return { json: { booking: code, confirmed: true }, charge: null }; }
     return { json: { booking: code }, charge: (await chargeFor(ctx, m, { phone, name: b.name, cents: cents(s.d.deposit), label: `Deposit: ${s.d.name}`, refKind: "erp:booking", refId: k._id })).charge };
   }),
   "GET /p2/q/:code": read("public", async (ctx, r) => {
@@ -242,7 +242,7 @@ export const handlers: Handlers = {
     const seq = q.d.day === nairobiDay() ? q.d.seq + 1 : 1, number = `${q.d.prefix}${String(seq).padStart(3, "0")}`; await R.save(ctx, q, { seq, day: nairobiDay() });
     const t = await R.add(ctx, q.m, `qt:${q.key}`, number, { phone, name: b.name ?? null }, q.d.fee > 0 ? "unpaid" : "waiting"), json = { ticketId: t._id, number };
     if (q.d.fee > 0) return { json, charge: (await chargeFor(ctx, m, { phone, name: b.name, cents: cents(q.d.fee), label: `${q.d.name} ${number}`, refKind: "erp:queue", refId: t._id })).charge };
-    await queueWhatsApp(ctx, phone, `${m.name}: you are number ${number} in ${q.d.name}. Live: ${r.appUrl}/p/q/${q.key}?t=${t._id}`); return { json, charge: null };
+    await tellPhone(ctx, phone, `${m.name}: you are number ${number} in ${q.d.name}. Live: ${r.appUrl}/p/q/${q.key}?t=${t._id}`); return { json, charge: null };
   }),
   "GET /p2/track/:code": read("public", async (ctx, r) => { const d = await R.byCode(ctx, "delivery", r.params.code.toUpperCase(), "Delivery not found"), x = d.out; return { code: d.key, status: d.status, lat: x.lat ?? null, lng: x.lng ?? null, location_at: x.location_at ?? null, created_at: x.created_at, delivered_at: x.delivered_at ?? null, business_name: (await ctx.db.get("ttMerchants", d.m))?.name ?? "", rider: x.rider ?? null, rider_phone: d.status === "on_the_way" ? x.rider_phone ?? null : null }; }),
   "POST /p2/rider/:code": write("public", async (ctx, r) => { const b = r.body(z.object({ k: z.string().max(80), status: z.enum(["picked", "on_the_way", "delivered"]).optional(), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() })), d = await R.byCode(ctx, "delivery", r.params.code.toUpperCase(), "Delivery not found"); if (!d.d.k || d.d.k !== b.k) throw fail(404, "Delivery not found", "NOT_FOUND"); await R.save(ctx, d, { ...(b.lat !== undefined && b.lng !== undefined ? { lat: b.lat, lng: b.lng, location_at: nowIso() } : {}), ...(b.status === "delivered" ? { delivered_at: nowIso() } : {}) }, b.status ?? d.status); return OK; }),

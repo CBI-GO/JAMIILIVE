@@ -1,5 +1,5 @@
 /** v4 event extras shown inside an event collection: directory listing, 18+, festival credit, season series,
- *  livestream codes, emergency WhatsApp, post-event survey, printable tickets. Also /merchant/sessions/:id/print. */
+ *  livestream codes, emergency notice, post-event survey, printable tickets. Also /merchant/sessions/:id/print. */
 import { useParams } from 'react-router-dom';
 import { api, fmtDate } from '../../api.js';
 import { Btn, Field, QrImage, useAsync } from '../../components/ui.jsx';
@@ -31,14 +31,14 @@ export default function EventsPlus({ session: s, onChange }) {
         <Btn variant="ghost" onClick={() => stream.run(async () => { await api(`/merchant/events/${s.id}/settings`, { method: 'PATCH', body: { streamUrl: stream.f.url || null } }); const r = await api(`/merchant/events/${s.id}/stream-codes`, { method: 'POST' }); return `Sent ${r.sent} personal watch links`; })}>Send codes</Btn></div>
       <Msg msg={stream.msg} />
 
-      <b>Emergency WhatsApp</b>
+      <b>Emergency notice</b>
       <textarea rows={2} maxLength={300} placeholder="e.g. Heavy rain: please use Gate B. Event continues." {...em.bind('message')} />
       <label className="check"><input type="checkbox" {...em.bind('insideOnly', 'checkbox')} /> Only people inside now</label>
-      <Btn variant="danger" onClick={() => em.run(async () => { if (!confirm('Send to everyone?')) return 'Cancelled'; const r = await api(`/merchant/events/${s.id}/emergency`, { method: 'POST', body: { message: em.f.message, insideOnly: em.f.insideOnly } }); return `Sent to ${r.sent}`; })}>Send urgent WhatsApp</Btn>
+      <Btn variant="danger" onClick={() => em.run(async () => { if (!confirm('Send to everyone?')) return 'Cancelled'; const r = await api(`/merchant/events/${s.id}/emergency`, { method: 'POST', body: { message: em.f.message, insideOnly: em.f.insideOnly } }); return `Sent to ${r.sent}`; })}>Send urgent notice</Btn>
       <Msg msg={em.msg} />
 
       <div className="row gap">
-        <Btn variant="ghost" disabled={!!s.surveySentAt} onClick={() => set.run(async () => { const r = await api(`/merchant/events/${s.id}/survey`, { method: 'POST' }); onChange?.(); return `Rating WhatsApp sent to ${r.sent} guests`; })}>{s.surveySentAt ? 'Survey sent' : 'Send rating WhatsApp'}</Btn>
+        <Btn variant="ghost" disabled={!!s.surveySentAt} onClick={() => set.run(async () => { const r = await api(`/merchant/events/${s.id}/survey`, { method: 'POST' }); onChange?.(); return `Rating request sent to ${r.sent} guests`; })}>{s.surveySentAt ? 'Survey sent' : 'Ask for a rating'}</Btn>
         <a className="btn btn-ghost" href={`/merchant/sessions/${s.id}/print`}>Print tickets</a>
       </div>
       <p className="muted small">Selling to a company? Billing → New invoice → Corporate tickets: guests get tickets when the invoice is paid.</p>

@@ -1,7 +1,7 @@
 /**
- * WhatsApp messages through Reawap (https://reawap.com/docs): sign-in codes, receipts and notices.
- * Codes go out at once and are never stored. Everything else waits in ttOutbox and leaves one by one, so WhatsApp does not block the number.
- * Reawap answers at POST /reawap/webhook (convex/http.ts): delivery ticks, and what customers write back.
+ * WhatsApp through Reawap (https://reawap.com/docs) is for codes only. Nothing else is ever sent from the number, and nobody who writes to it gets an answer.
+ * Sign-in codes go out at once and are never stored. Codes another person must hand over (parcel, pick-up, new staff) wait in ttOutbox and leave one by one.
+ * Receipts, notices and offers go into the Jamii app (tellPhone). Reawap tells us at POST /reawap/webhook (convex/http.ts) if a code arrived.
  */
 import { v } from "convex/values";
 import { env, internalAction, internalMutation } from "../../_generated/server";
@@ -58,12 +58,30 @@ export async function reawapStatus(): Promise<{ ok: boolean; message: string }> 
 }
 
 // ---------------- the outbox ----------------
-/** Send a WhatsApp message from a mutation (goes out only if the mutation is saved). Does nothing until Reawap is connected. */
-export async function queueWhatsApp(ctx: MutationCtx, phone: string, text: string) {
+/** Send a one-time code from a mutation (goes out only if the mutation is saved). Only for codes: everything else is tellPhone. */
+export async function queueCode(ctx: MutationCtx, phone: string, text: string) {
   if (!reawapReady()) return;
-  await ctx.db.insert("ttOutbox", { phone, text, status: "waiting", tries: 0, dueAt: Date.now() });
+  await ctx.db.insert("ttOutbox", { phone, text, code: true, status: "waiting", tries: 0, dueAt: Date.now() });
   await ctx.scheduler.runAfter(0, internal.jamii.core.reawap.pump, {});
 }
+/** Tell the person with this number inside the Jamii app (bell and push), never on WhatsApp. A number without a Jamii account gets nothing. */
+export async function tellPhone(ctx: MutationCtx, phone: string | undefined, text: string) { await tellPhones(ctx, phone ? [phone] : [], text); }
+export async function tellPhones(ctx: MutationCtx, phones: string[], text: string) { const to = [...new Set(phones)]; for (let i = 0; i < to.length; i += 50) await ctx.scheduler.runAfter(0, internal.jamii.core.reawap.note, { phones: to.slice(i, i + 50), text, at: Date.now() }); }
+/** "Jamii: Title. More" or "Shop: what happened" becomes a notice. Skipped when the same action already made one for this person. */
+export const note = internalMutation({
+  args: { phones: v.array(v.string()), text: v.string(), at: v.number() },
+  handler: async (ctx, a): Promise<null> => {
+    const m = /^([^:.\n]{2,60}): ([\s\S]+)$/.exec(a.text), from = m && m[1] !== "Jamii" ? m[1] : null, rest = (m ? m[2] : a.text).trim(), url = /https?:\/\/[^\s/]+(\/[^\s]*)/.exec(rest)?.[1]?.replace(/[.,)]+$/, ""), body = rest.replace(/(\s(see|open|track it|approve|pay here|pay it here|pay or ignore|update it here|read it))?:?\s*https?:\/\/\S+/gi, "").trim(), cut = body.search(/[.!?](\s|$)/);
+    const title = from ?? (cut > 3 && cut < 90 ? body.slice(0, cut) : "Jamii"), text = from || title === "Jamii" ? body : body.slice(cut + 1).trim();
+    for (const phone of a.phones) {
+      const u = await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first(); if (!u || u.deletedAt) continue;
+      const same = (await ctx.db.query("ttNotices").withIndex("by_userId", (q) => q.eq("userId", u._id)).order("desc").take(8)).some((n) => n._creationTime >= a.at - 2_000 && (body.includes(n.title) || (n.body && (body.includes(n.body) || n.body.includes(body)))));
+      if (same) continue;
+      await ctx.db.insert("ttNotices", { userId: u._id, title: title.slice(0, 120), body: text.slice(0, 500) || undefined, link: url ?? "/notifications" });
+    }
+    return null;
+  },
+});
 /** Takes the next message. Null when nothing is due or another sender is busy. */
 export const claim = internalMutation({
   args: {},
@@ -72,6 +90,8 @@ export const claim = internalMutation({
     if (lock && lock.until > now) return null;
     const m = await ctx.db.query("ttOutbox").withIndex("by_status_and_dueAt", (q) => q.eq("status", "waiting").lte("dueAt", now)).first();
     if (!m) return null;
+    // left over from when receipts and notices went by WhatsApp: never sent
+    if (!m.code) { await ctx.db.patch("ttOutbox", m._id, { status: "off", text: "" }); await ctx.scheduler.runAfter(0, internal.jamii.core.reawap.pump, {}); return null; }
     await ctx.db.patch("ttOutbox", m._id, { status: "sending", tries: m.tries + 1 });
     if (lock) await ctx.db.patch("ttOutboxLock", lock._id, { until: now + LOCK_MS }); else await ctx.db.insert("ttOutboxLock", { until: now + LOCK_MS });
     return { id: m._id, phone: m.phone, text: m.text };
@@ -121,4 +141,4 @@ export async function fromReawap(header: string | null, raw: string): Promise<bo
   const hex = await hmacHex(secret, `${t}.${raw}`), base64 = btoa(String.fromCharCode(...(hex.match(/../g) ?? []).map((x) => parseInt(x, 16))));
   return same(v1.toLowerCase(), hex) || same(v1, base64);
 }
-export type ReawapEvent = { type?: string; numberId?: string; data?: { id?: string; numberId?: string; from?: string; chatId?: string; text?: unknown; fromMe?: boolean; isGroup?: boolean } };
+export type ReawapEvent = { type?: string; data?: { id?: string } };

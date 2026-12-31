@@ -99,7 +99,7 @@ export default function SessionDetail() {
                 <div className="right">
                   <StatusPill status={p.status} />
                   {['FAILED', 'TIMEOUT'].includes(p.status) && s.status === 'open' && <button className="link small" onClick={() => repromptOne(p.id)}>Re-prompt</button>}
-                  {p.status === 'SUCCESS' && <button className="link small" onClick={() => resend(p.id)}>Resend WhatsApp</button>}
+                  {p.status === 'SUCCESS' && <button className="link small" onClick={() => resend(p.id)}>Send again</button>}
                 </div>
               </div>
             ))}

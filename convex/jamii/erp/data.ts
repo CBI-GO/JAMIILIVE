@@ -9,7 +9,7 @@ import { normalizePhone, nowIso } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Ask, Handlers } from "../core/area";
 import { holderByCode, parseQr } from "../core/customers";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { iso } from "../bills/engine";
 import * as E from "./engine";
 
@@ -465,7 +465,7 @@ export const handlers: Handlers = {
     E.need(r, "pos");
     const s = await saleOf(ctx, r.m._id, r.params.id, SOLD), c = s.customerId ? await ctx.db.get("ttErpCustomers", s.customerId) : null;
     if (!c?.phone) throw fail(400, "No customer phone on this sale", "NO_PHONE");
-    await queueWhatsApp(ctx, c.phone, `${r.m.name}: receipt ${s.receiptNo}, ${formatKes(s.totalCents)}${s.pointsEarned ? `, +${s.pointsEarned} points` : ""}. ${r.appUrl}/r/${s._id}?k=${s.token}`);
+    await tellPhone(ctx, c.phone, `${r.m.name}: receipt ${s.receiptNo}, ${formatKes(s.totalCents)}${s.pointsEarned ? `, +${s.pointsEarned} points` : ""}. ${r.appUrl}/r/${s._id}?k=${s.token}`);
     return OK;
   }),
   // ---------------- buying ----------------
@@ -509,7 +509,7 @@ export const handlers: Handlers = {
     if (po.createdBy === r.userId && role !== "admin") throw fail(400, "Another person must approve this order", "SAME_PERSON");
     await ctx.db.patch("ttErpPurchases", po._id, { status: "sent", approvedBy: r.userId });
     const s = await ctx.db.get("ttErpSuppliers", po.supplierId);
-    if (s?.phone) await queueWhatsApp(ctx, s.phone, `${r.m.name} order ${po.poNo}: ${po.lines.map((l) => `${l.qty} x ${l.name}`).join(", ").slice(0, 300)}. Total ${formatKes(po.totalCents)}.`);
+    if (s?.phone) await tellPhone(ctx, s.phone, `${r.m.name} order ${po.poNo}: ${po.lines.map((l) => `${l.qty} x ${l.name}`).join(", ").slice(0, 300)}. Total ${formatKes(po.totalCents)}.`);
     return OK;
   }),
   "POST /erp/grn": write("staff", async (ctx, r) => {
@@ -700,8 +700,8 @@ export const handlers: Handlers = {
     if (status === "cancelled" && o.status !== "awaiting_payment") throw fail(400, "This order is paid. Refund it from Sales (Return), then mark it completed.", "ALREADY_PAID");
     await ctx.db.patch("ttErpOrders", o._id, { status });
     const track = o.token ? ` Track: ${r.appUrl}/s/${r.m.slug}/o/${o.orderNo}?k=${o.token}` : "";
-    if (status === "ready") await queueWhatsApp(ctx, o.phone, `${r.m.name}: order ${o.orderNo} is ready${o.fulfilment === "pickup" ? " for pickup" : ""}.`);
-    if (status === "out_for_delivery") await queueWhatsApp(ctx, o.phone, `${r.m.name}: order ${o.orderNo} is on the way.${track}`);
+    if (status === "ready") await tellPhone(ctx, o.phone, `${r.m.name}: order ${o.orderNo} is ready${o.fulfilment === "pickup" ? " for pickup" : ""}.`);
+    if (status === "out_for_delivery") await tellPhone(ctx, o.phone, `${r.m.name}: order ${o.orderNo} is on the way.${track}`);
     return OK;
   }),
 };

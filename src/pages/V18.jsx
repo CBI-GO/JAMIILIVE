@@ -91,7 +91,7 @@ export function Farmer() {
   return (
     <Page title="My farm" subtitle="Co-op deliveries & payments" back={-1}>
       {!x ? (d.error ? <Alert>{d.error}</Alert> : <Skel />) : !x.coops.length ? <div className="empty-card"><Icon name="leaf" size={28} /><b>No co-op yet</b>
-        <span className="small muted">Ask your co-op or dairy to add you on Jamii with your phone number. Every delivery and payment will show here and come by WhatsApp.</span>
+        <span className="small muted">Ask your co-op or dairy to add you on Jamii with your phone number. Every delivery and payment will show here.</span>
         <Link className="btn btn-ghost" to="/market">Sell produce on Jamii Market</Link></div> : <>
         <div className="stat-row"><div className="stat"><div className="stat-value">{kes(x.unpaid)}</div><div className="stat-label">Waiting to be paid</div></div>
           <div className="stat stat-ok"><div className="stat-value">{kes(x.paid90)}</div><div className="stat-label">Paid in 90 days</div></div></div>
@@ -142,7 +142,7 @@ function Deliver({ rates, onDone }) {
     <div className="grid-2"><input type="number" inputMode="decimal" placeholder={`Quantity (${rate?.unit || 'kg'})`} value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} /><input placeholder="Centre (optional)" value={f.centre} onChange={(e) => setF({ ...f, centre: e.target.value })} /></div>
     {rate && Number(f.qty) > 0 && <p className="small">{f.qty} {rate.unit} × {kes(rate.rate)} = <b>{kes(Number(f.qty) * Number(rate.rate))}</b></p>}
     <Alert>{err}</Alert>
-    <Btn className="btn-lg" loading={busy} disabled={!f.member || !(Number(f.qty) > 0) || !rate} onClick={go}>Record & WhatsApp farmer</Btn>
+    <Btn className="btn-lg" loading={busy} disabled={!f.member || !(Number(f.qty) > 0) || !rate} onClick={go}>Record and tell the farmer</Btn>
     {last && <Alert kind="ok">{last.member.name} ({last.member.member_no}): {Number(last.delivery.qty)} {last.delivery.unit} = {kes(last.delivery.amount)}. Owed now {kes(last.unpaid)}. Receipt {last.delivery.receipt_no}</Alert>}
   </section>;
 }
@@ -154,7 +154,7 @@ function Members() {
     <details className="card"><summary><b>Add a farmer</b></summary><div className="stack">
       <input placeholder="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><input placeholder="Phone" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
       <div className="grid-2"><input placeholder="Crops (coffee, milk…)" value={f.crops} onChange={(e) => setF({ ...f, crops: e.target.value })} /><input placeholder="Centre" value={f.centre} onChange={(e) => setF({ ...f, centre: e.target.value })} /></div>
-      <Alert>{err}</Alert><Btn loading={busy} disabled={f.name.length < 2 || f.phone.length < 9} onClick={add}>Add & WhatsApp member number</Btn></div></details>
+      <Alert>{err}</Alert><Btn loading={busy} disabled={f.name.length < 2 || f.phone.length < 9} onClick={add}>Add member</Btn></div></details>
     <input type="search" placeholder="Search name, number or phone" value={q} onChange={(e) => setQ(e.target.value)} />
     {(d.data?.items || []).map((m) => <div key={m.id} className="list-row"><span className="small"><b>{m.name}</b> · {m.member_no}<br /><span className="muted">{m.phone}{m.centre ? ' · ' + m.centre : ''} · {Number(m.qty_month)} this month</span></span><b>{kes(m.unpaid)}</b></div>)}
     {d.data && !d.data.items.length && <Empty>No farmers yet.</Empty>}

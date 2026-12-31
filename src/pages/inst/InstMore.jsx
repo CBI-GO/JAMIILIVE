@@ -22,9 +22,9 @@ export function RollCall() {
   useEffect(() => { if (d.data) setSt(Object.fromEntries(d.data.rows.map((r) => [r.id, r.status || (r.inside ? 'present' : 'absent')]))); }, [d.data]);
   const rows = d.data?.rows || [];
   const n = (k) => Object.values(st).filter((v) => v === k).length;
-  const save = async () => { setBusy(true); try { const r = await api('/ims/attendance', { method: 'PUT', body: { classId: c, date, rows: rows.map((x) => ({ personId: x.id, status: st[x.id] || 'present' })) } }); setMsg(`Saved. ${r.absent} parent${r.absent === 1 ? '' : 's'} told by WhatsApp.`); feedback(true); } catch (e) { setMsg(e.message); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); try { const r = await api('/ims/attendance', { method: 'PUT', body: { classId: c, date, rows: rows.map((x) => ({ personId: x.id, status: st[x.id] || 'present' })) } }); setMsg(`Saved. ${r.absent} parent${r.absent === 1 ? '' : 's'} told in Jamii.`); feedback(true); } catch (e) { setMsg(e.message); } finally { setBusy(false); } };
   return (
-    <Page title="Roll call" subtitle="Absent → the parent gets a WhatsApp message" back="/inst">
+    <Page title="Roll call" subtitle="Absent → the parent gets a notice in Jamii" back="/inst">
       <div className="row gap"><select className="grow" value={c} onChange={(e) => setC(e.target.value)}>{(cls.data?.items || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></div>
       <div className="rc-sum"><span className="ok">{n('present')} present</span><span className="bad">{n('absent')} absent</span><span className="warn">{n('late')} late</span><span>{n('excused')} excused</span></div>
       <p className="small muted">Pre-filled from the gate: in school = present. Tap to change.</p>
@@ -55,7 +55,7 @@ export function GateDesk() {
         <button type="button" onClick={() => nav('/inst/gate')}>ID scan</button></div>
       {res && <div className={`gate-result ${res.ok ? 'in' : 'bad'}`}><Icon name={res.ok ? 'check' : 'close'} size={30} /><div className="grow"><b>{res.title}</b>{res.sub && <span className="small">{res.sub}</span>}</div></div>}
       {mode === 'pickup' && <section className="inst-sec stack"><h3><Icon name="family" size={18} /> Child going home</h3>
-        <span className="small muted">Scan or type the child’s ID, then the grown-up’s pick-up code (they got it by WhatsApp).</span>
+        <span className="small muted">Scan or type the child’s ID, then the grown-up’s pick-up code (they got it in Jamii).</span>
         {scan ? <QrScanner onScan={(t) => { setChild(t.replace(/^.*:/, '')); setScan(false); }} /> : <button type="button" className="btn btn-ghost" onClick={() => setScan(true)}><Icon name="scan" size={16} /> Scan child’s ID card</button>}
         <input placeholder="Child’s ID or admission no." value={child} onChange={(e) => setChild(e.target.value)} />
         <input placeholder="Pick-up code e.g. PU7K2M…" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
@@ -83,13 +83,13 @@ export function Exeats() {
   const ppl = useAsync(() => api('/ims/people?limit=500'), []);
   const [f, setF] = useState({ personId: '', reason: '', leavesAt: '', returnsAt: '' }); const [err, setErr] = useState(''); const [made, setMade] = useState(null);
   return (
-    <Page title="Leave-out passes" subtitle="Exeats — parents told by WhatsApp" back="/inst">
+    <Page title="Leave-out passes" subtitle="Exeats — parents get a notice in Jamii" back="/inst">
       <section className="inst-sec stack"><h3><Icon name="key" size={18} /> New pass</h3>
         <select value={f.personId} onChange={(e) => setF({ ...f, personId: e.target.value })}><option value="">Learner</option>{(ppl.data?.items || []).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.refNo || ''}</option>)}</select>
         <input placeholder="Reason e.g. Hospital visit, half-term" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
         <div className="grid-2"><label className="small">Leaves<input type="datetime-local" value={f.leavesAt} onChange={(e) => setF({ ...f, leavesAt: e.target.value })} /></label><label className="small">Returns<input type="datetime-local" value={f.returnsAt} onChange={(e) => setF({ ...f, returnsAt: e.target.value })} /></label></div>
         <Alert>{err}</Alert>
-        <Btn disabled={!f.personId || f.reason.length < 3 || !f.leavesAt || !f.returnsAt} onClick={async () => { try { const r = await api('/ims/exeats', { method: 'POST', body: { ...f, leavesAt: new Date(f.leavesAt).toISOString(), returnsAt: new Date(f.returnsAt).toISOString() } }); setMade(r.exeat); d.reload(); feedback(true); } catch (e) { setErr(e.message); } }}>Approve & WhatsApp parent</Btn>
+        <Btn disabled={!f.personId || f.reason.length < 3 || !f.leavesAt || !f.returnsAt} onClick={async () => { try { const r = await api('/ims/exeats', { method: 'POST', body: { ...f, leavesAt: new Date(f.leavesAt).toISOString(), returnsAt: new Date(f.returnsAt).toISOString() } }); setMade(r.exeat); d.reload(); feedback(true); } catch (e) { setErr(e.message); } }}>Approve and tell the parent</Btn>
         {made && <Alert kind="info">Pass {made.code} issued. Gate scans it out and back in.</Alert>}</section>
       <section className="inst-sec"><h3>Passes</h3>{(d.data?.items || []).map((e) => <div key={e.id} className="list-row"><span><b>{e.name}</b> <span className="small muted">· {e.reason} · back {fmtDate(e.returns_at)}</span></span><span className={`pill ${e.status === 'closed' ? 'ok' : e.used_out ? 'warn' : ''}`}>{e.status === 'closed' ? 'Back' : e.used_out ? 'Out' : 'Approved'}</span></div>)}</section>
     </Page>

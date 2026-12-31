@@ -1,5 +1,6 @@
 /** v4 customer money tools: points, vouchers, gift a voucher, ask a friend to pay, split a bill, budgets,
  *  festival credit, and (when switched on) the Jamii Wallet with no-PIN small payments and round-up savings. */
+import { WaButton } from '../../components/Engage.jsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, kes, fmtDate } from '../../api.js';
@@ -69,7 +70,7 @@ function Gift() {
   const [pay, setPay] = useState(null);
   return (
     <Section title="Gift a voucher">
-      {pay ? <PayStatus pay={pay} onRetry={() => setPay(null)} successExtra={<Alert kind="ok">We sent the voucher code to them by WhatsApp.</Alert>} /> : (
+      {pay ? <PayStatus pay={pay} onRetry={() => setPay(null)} successExtra={<Alert kind="ok">If they use Jamii, the voucher code is in their app. You can also send it yourself from My vouchers.</Alert>} /> : (
         <>
           <Field label="Shop's till code (on their Pay-me QR)"><input {...bind('till')} placeholder="M…" /></Field>
           <Field label="Amount"><input type="number" min={50} {...bind('amount', 'number')} /></Field>
@@ -85,15 +86,15 @@ function Gift() {
 
 function Ask() {
   const { f, msg, busy, run, bind } = useForm({ phone: '', amount: '', note: '' });
-  const list = useAsync(() => api('/me/requests'), []);
+  const list = useAsync(() => api('/me/requests'), []), [link, setLink] = useState(null);
   return (
     <Section title="Ask someone to pay you">
-      <p className="small">They get a WhatsApp message with a link. If they pay, the money goes straight into your own Jamii Wallet.</p>
+      <p className="small">If they use Jamii, they get a notice. You can also send them the link. If they pay, the money goes straight into your own Jamii Wallet.</p>
       <Field label="Their phone"><input inputMode="tel" {...bind('phone')} /></Field>
       <Field label="Amount"><input type="number" min={10} {...bind('amount', 'number')} /></Field>
       <Field label="What for?"><input maxLength={80} {...bind('note')} placeholder="e.g. School trip money" /></Field>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
-      <Btn loading={busy} onClick={() => run(async () => { await api('/me/requests', { method: 'POST', body: { phone: f.phone, amount: Number(f.amount), note: f.note || undefined } }); list.reload(); return 'Request sent'; })}>Send request</Btn>
+      <Btn loading={busy} onClick={() => run(async () => { const r = await api('/me/requests', { method: 'POST', body: { phone: f.phone, amount: Number(f.amount), note: f.note || undefined } }); setLink({ phone: f.phone, text: `Please pay me KES ${f.amount}${f.note ? ` (${f.note})` : ''} with Jamii: ${r.url}` }); list.reload(); return 'Request made. If they use Jamii, it is in their app.'; })}>Send request</Btn>{link && <WaButton {...link} />}
       <div className="list">{(list.data?.items || []).map((r) => <div key={r.code} className="list-row"><span className="small">{r.payer_phone} · {r.note || ''}</span><span>{kes(r.amount)} <span className={`pill ${r.status === 'paid' ? 'pill-ok' : ''}`}>{r.status}</span></span></div>)}</div>
     </Section>
   );
@@ -122,7 +123,7 @@ function Budgets() {
   const { f, msg, busy, run, bind } = useForm({ category: 'Food', limit: '' });
   return (
     <Section title="Monthly budgets">
-      <p className="small">We WhatsApp you when you reach 80% of a budget.</p>
+      <p className="small">We tell you when you reach 80% of a budget.</p>
       {(list.data?.items || []).map((b) => {
         const pct = Math.min(100, Math.round((Number(b.spent) / Number(b.monthly_limit)) * 100));
         return <div key={b.category}><div className="row between small"><span>{b.category}</span><span>{kes(b.spent)} / {kes(b.monthly_limit)}</span></div><div className={`progress ${pct >= 80 ? 'warn' : ''}`}><span style={{ width: `${pct}%` }} /></div></div>;

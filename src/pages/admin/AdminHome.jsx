@@ -168,7 +168,7 @@ const ALERT_TEXT = {
   agent_burst: 'Agent registered many customers in 30 minutes',
   name_mismatch: 'Name differs from M-Pesa registered name',
   duplicate_id: 'ID number already used on another phone',
-  card_blocked_by_sms: 'Customer blocked their card by WhatsApp',
+  card_blocked_by_sms: 'Customer blocked their card',
 };
 
 function Alerts() {

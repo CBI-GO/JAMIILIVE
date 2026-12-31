@@ -3,14 +3,14 @@ import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import { formatKes } from "../kit";
 import { nowIso } from "../lib";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { showPlate, startPass, streetPaid } from "./data";
 
 export const onPayment = internalMutation({
   args: { paymentId: v.id("ttPayments"), status: v.string(), refKind: v.string(), refId: v.string() },
   handler: async (ctx, a): Promise<null> => {
     const p = await ctx.db.get("ttPayments", a.paymentId), ok = a.status === "SUCCESS", kind = a.refKind.slice(7); if (!p) return null;
-    const ref = p.transactionCode ?? p.accountReference, cents = p.paidCents ?? p.amountCents, sms = (text: string) => queueWhatsApp(ctx, p.phone, text);
+    const ref = p.transactionCode ?? p.accountReference, cents = p.paidCents ?? p.amountCents, sms = (text: string) => tellPhone(ctx, p.phone, text);
     if (kind === "street") { const id = ctx.db.normalizeId("ttCountyStreet", a.refId), t = id ? await ctx.db.get("ttCountyStreet", id) : null; if (t && ok) await streetPaid(ctx, t, p); else if (t?.status === "pending") await ctx.db.patch("ttCountyStreet", t._id, { status: "failed" }); return null; }
     if (!ok) return null;
     if (kind === "season" || kind === "lot_pass") { const id = ctx.db.normalizeId("ttCountyPasses", a.refId), x = id ? await ctx.db.get("ttCountyPasses", id) : null; if (x?.status !== "pending") return null; const t = await startPass(ctx, x, p._id); await sms(`${kind === "season" ? "County season parking" : "Jamii: monthly parking pass"} for ${showPlate(x.plate)} is active until ${t.validTo}. Sticker code ${x.code}. Receipt ${ref}.`); }

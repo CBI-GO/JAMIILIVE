@@ -8,7 +8,7 @@ import { normalizePhone } from "../lib";
 import type { ChargeInput } from "../core/charge";
 import { ensureCustomer, holderByCode, parseQr } from "../core/customers";
 import { systemCollection } from "../core/payments";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { ensureShopCustomer, needShift, runOf, saleOf, saleView, shiftOf } from "./data";
 import * as E from "./engine";
 import * as R from "./records";
@@ -157,7 +157,7 @@ export async function moneyOutResult(ctx: MutationCtx, refId: string, ok: boolea
     await ctx.db.patch("ttErpPayslips", s._id, { payStatus: ok ? "paid" : "failed" });
     if (!ok) return tell(p.merchantId, `${e.name}'s salary was not sent`);
     await E.post(ctx, p.merchantId, { memo: `Salary ${p.period}: ${e.name}`, source: "payroll_pay", sourceId: s._id, lines: [{ key: "wages", debit: s.netCents }, { key: "wallet", credit: s.netCents }] });
-    await queueWhatsApp(ctx, e.phone, `${(await ctx.db.get("ttMerchants", p.merchantId))?.name}: your ${p.period} salary of KES ${kes(s.netCents)} has been sent.`);
+    await tellPhone(ctx, e.phone, `${(await ctx.db.get("ttMerchants", p.merchantId))?.name}: your ${p.period} salary of KES ${kes(s.netCents)} has been sent.`);
   } else if (!ok && what === "supplier") {
     const id = ctx.db.normalizeId("ttErpSupplierBills", raw), b = id ? await ctx.db.get("ttErpSupplierBills", id) : null;
     if (!b) return;

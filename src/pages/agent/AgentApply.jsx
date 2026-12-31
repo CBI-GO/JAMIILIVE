@@ -18,7 +18,7 @@ export default function AgentApply() {
       const r = await api('/agent/apply', { method: 'POST', body: f });
       await refresh();
       if (r.status === 'active') navigate('/agent', { replace: true });
-      else setDone('Application received. You will get a WhatsApp message once approved and issued QR cards.');
+      else setDone('Application received. You will get a notice in Jamii once approved and issued QR cards.');
     } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
 

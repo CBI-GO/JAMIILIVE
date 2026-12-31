@@ -87,7 +87,7 @@ function AccountDetail({ id, onClose }) {
       {a.kind === 'student' && <div className="row gap no-print"><input aria-label="Fine reason" placeholder="Fine reason" {...fine.bind('reason')} /><input aria-label="Amount" type="number" placeholder="Amount" {...fine.bind('amount', 'number')} style={{ width: 90 }} />
         <Btn onClick={() => fine.run(async () => { await api('/merchant/billing/fines', { method: 'POST', body: { accountId: id, reason: fine.f.reason, amount: Number(fine.f.amount) } }); d.reload(); return 'Fine sent'; })}>Fine</Btn></div>}
       {a.kind === 'patient' && <div className="row gap no-print"><input aria-label="Deposit" type="number" placeholder="Deposit / bill amount" {...dep.bind('amount', 'number')} />
-        <Btn onClick={() => dep.run(async () => { await api(`/merchant/billing/patients/${id}/deposit`, { method: 'POST', body: { amount: Number(dep.f.amount) } }); d.reload(); return 'Sent to the family by WhatsApp'; })}>Request</Btn></div>}
+        <Btn onClick={() => dep.run(async () => { await api(`/merchant/billing/patients/${id}/deposit`, { method: 'POST', body: { amount: Number(dep.f.amount) } }); d.reload(); return 'Sent to the family in Jamii'; })}>Request</Btn></div>}
       <Msg msg={fine.msg} /><Msg msg={dep.msg} />
     </div>
   );
@@ -126,7 +126,7 @@ function ExamCards() {
   const { f, msg, busy, run, bind } = useForm({ exam: 'End of Term 1', group: '', validTo: '' });
   return (
     <Section title="Exam cards">
-      <p className="small">Issued only to students with no unpaid fees. Parents get the card by WhatsApp; invigilators scan it at the door.</p>
+      <p className="small">Issued only to students with no unpaid fees. Parents get the card in Jamii; invigilators scan it at the door.</p>
       <Field label="Exam"><input {...bind('exam')} /></Field>
       <div className="row gap"><Field label="Class (optional)"><input {...bind('group')} /></Field><Field label="Valid until"><input type="date" {...bind('validTo')} /></Field></div>
       <Btn loading={busy} onClick={() => run(async () => { const r = await api('/merchant/billing/exam-cards', { method: 'POST', body: { exam: f.exam, group: f.group || undefined, validTo: f.validTo } }); return `${r.issued} cards issued. ${r.withBalance} students still have a balance.`; })}>Issue exam cards</Btn>
@@ -160,7 +160,7 @@ function NewInvoice() {
       <div className="row gap"><Field label="Customer"><input {...bind('customerName')} /></Field><Field label="Phone"><input inputMode="tel" {...bind('phone')} /></Field></div>
       <div className="row gap"><Field label="Item"><input {...bind('label')} /></Field><Field label="Price"><input type="number" {...bind('amount', 'number')} /></Field><Field label="Qty"><input type="number" {...bind('qty', 'number')} /></Field></div>
       {f.mode === 'tickets' && <><Field label="Event"><select {...bind('sessionId')}><option value="">Choose…</option>{events.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-        <Field label="Guests: name, phone per line" hint="Each gets their ticket by WhatsApp once the invoice is fully paid."><textarea rows={4} {...bind('guests')} /></Field></>}
+        <Field label="Guests: name, phone per line" hint="Each gets their ticket in Jamii once the invoice is fully paid."><textarea rows={4} {...bind('guests')} /></Field></>}
       {f.mode === 'permit' && <div className="row gap"><Field label="Type"><select {...bind('permitKind')}><option value="business">Business permit</option><option value="health">Health certificate</option><option value="liquor">Liquor licence</option><option value="hawker">Hawker permit</option><option value="other">Other</option></select></Field>
         <Field label="Months valid"><input type="number" {...bind('months', 'number')} /></Field></div>}
       <Field label="Due date"><input type="date" {...bind('dueDate')} /></Field>

@@ -50,7 +50,7 @@ export function QrFull() {
           <QrImage value={c.qrPayload} size={Math.min(300, (typeof window !== 'undefined' ? window.innerWidth : 360) - 90)} dark="#15213B" />
           <div className="qr-code-text">{c.qrCode.replace(/(.{4})/g, '$1 ').trim()}</div>
         </div>
-        <div className="qr-steps"><span><b>1</b> Cashier scans</span><span><b>2</b> You approve</span><span><b>3</b> WhatsApp receipt</span></div>
+        <div className="qr-steps"><span><b>1</b> Cashier scans</span><span><b>2</b> You approve</span><span><b>3</b> Receipt in the app</span></div>
         {!c.promptsEnabled ? <div className="qr-choose"><b>How do you want to pay?</b><button type="button" className="btn btn-primary" onClick={() => api('/client/settings', { method: 'PATCH', body: { promptsEnabled: true } }).then(d.reload).catch(() => { })}>Prompt my number</button><Link className="btn" to="/wallet">Create a Jamii Wallet</Link></div>
           : (c.waas_status || c.waasStatus) === "active" ? <p>You can pay from your wallet or with an M-Pesa prompt.</p> : <p>You get an M-Pesa prompt on your number. <Link to="/wallet">Create a Jamii Wallet</Link> to pay faster.</p>}
       </>}
@@ -111,7 +111,7 @@ function PayBill({ bill, onDone }) {
     <div className="stack" style={{ marginTop: 10 }}>
       <input className="big-input" aria-label="Amount" inputMode="decimal" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" />
       <PayWith amount={Number(amount)} start={bill.pay_source === 'mpesa' ? 'me' : undefined} pay={(how) => api(`/w/bills/${bill.id}/pay`, { method: 'POST', body: { amount: Number(amount), source: how.payWith === 'wallet' ? 'wallet' : 'mpesa', payPhone: how.payPhone, network: how.network, pin: how.pin } })}
-        onDone={(r, k) => { setMsg({ ok: k === 'wallet' ? 'Paying. You get a WhatsApp receipt.' : 'Check the phone and enter the PIN. The bill is paid as soon as you do.' }); onDone(); }} />
+        onDone={(r, k) => { setMsg({ ok: k === 'wallet' ? 'Paying. The receipt comes here.' : 'Check the phone and enter the PIN. The bill is paid as soon as you do.' }); onDone(); }} />
       <Msg msg={msg} />
       <button className="link small" onClick={async () => { if (confirm('Remove this saved bill?')) { await api(`/w/bills/${bill.id}`, { method: 'DELETE' }); onDone(); } }}>Remove</button>
     </div>

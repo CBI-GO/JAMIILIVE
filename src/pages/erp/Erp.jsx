@@ -200,7 +200,7 @@ function Buying({ me }) {
       </Section>
       <Section title="Purchase orders">
         <div className="list">{(pos.data?.items || []).map((o) => <div key={o.id} className="list-row"><span>{o.po_no} · {o.supplier}<span className="small muted"> {fmtDate(o.created_at)}</span></span>
-          <span>{kes(o.total)} {o.status === 'draft' ? <Btn className="btn-small" onClick={async () => { await api(`/erp/purchase-orders/${o.id}/approve`, { method: 'POST' }).catch((e) => alert(e.message)); pos.reload(); }}>Approve & WhatsApp</Btn> : <span className="pill">{o.status}</span>}</span></div>)}</div>
+          <span>{kes(o.total)} {o.status === 'draft' ? <Btn className="btn-small" onClick={async () => { await api(`/erp/purchase-orders/${o.id}/approve`, { method: 'POST' }).catch((e) => alert(e.message)); pos.reload(); }}>Approve</Btn> : <span className="pill">{o.status}</span>}</span></div>)}</div>
         <select aria-label="Supplier" {...po.bind('supplierId')}><option value="">Supplier…</option>{(sup.data?.items || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <LineRows form={po} />
         <Btn variant="ghost" onClick={() => po.run(async () => { const r = await api('/erp/purchase-orders', { method: 'POST', body: { supplierId: po.f.supplierId, lines: clean(po.f.lines) } }); pos.reload(); return `Draft ${r.po.po_no} — another person approves it`; })}>Create order</Btn>

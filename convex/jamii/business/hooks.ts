@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { internalMutation } from "../../_generated/server";
 import { addPoints, giveBack } from "../core/vouchers";
 import { nowIso } from "../lib";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { billDone } from "./partner";
 import { afterRefund, resaleDone, seasonPaid, sharesDone } from "./tickets";
 
@@ -42,7 +42,7 @@ export const onMoneyOut = internalMutation({
       if (c) await ctx.db.patch("ttCollections", c._id, { paidCents: Math.max(0, (c.paidCents ?? 0) - cents), monthCents: c.month === p.day.slice(0, 7) ? Math.max(0, (c.monthCents ?? 0) - cents) : c.monthCents });
       await ctx.db.insert("ttNotices", { userId: r.userId, title: `${m?.name ?? "The business"} refunded you`, body: a.providerRef ? `Ref ${a.providerRef}` : undefined, link: "/activity" });
       const u = await ctx.db.get("ttUsers", r.userId);
-      if (u) await queueWhatsApp(ctx, u.phone, `Jamii: ${m?.name ?? "The business"} refunded your payment. Ref ${a.providerRef}`);
+      if (u) await tellPhone(ctx, u.phone, `Jamii: ${m?.name ?? "The business"} refunded your payment. Ref ${a.providerRef}`);
     } else if (m) await ctx.db.insert("ttNotices", { userId: m.ownerId, title: "A refund could not be sent", body: a.resultDesc || "Check your wallet balance and try again.", link: "/merchant/grow" });
     return null;
   },
@@ -61,7 +61,7 @@ export const onOnboarding = internalMutation({
     const body = a.approved ? "You can now collect payments. Money goes straight to your wallet." : "Jamii support will contact you.";
     await ctx.db.insert("ttNotices", { userId: m.ownerId, title, body, link: "/merchant" });
     const o = await ctx.db.get("ttUsers", m.ownerId);
-    if (o) await queueWhatsApp(ctx, o.phone, `Jamii: ${title}. ${body}`);
+    if (o) await tellPhone(ctx, o.phone, `Jamii: ${title}. ${body}`);
     return null;
   },
 });

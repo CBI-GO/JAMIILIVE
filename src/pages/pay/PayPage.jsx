@@ -286,7 +286,7 @@ function Waitlist({ sessionId, phone, name }) {
     try { await api('/pay/waitlist', { method: 'POST', body: { sessionId, phone, name: name || undefined } }); setDone(true); }
     catch (e) { setErr(e.message); }
   };
-  return done ? <Alert kind="ok">You're on the waiting list. We'll WhatsApp you if tickets come back.</Alert> : (
+  return done ? <Alert kind="ok">You're on the waiting list. We tell you in the Jamii app if tickets come back.</Alert> : (
     <div className="stack"><Alert kind="info">Sold out.</Alert><button type="button" className="btn btn-primary btn-lg" onClick={join} disabled={!phone}>Join the waiting list</button>{err && <Alert>{err}</Alert>}</div>
   );
 }

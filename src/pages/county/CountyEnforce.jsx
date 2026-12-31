@@ -69,7 +69,7 @@ export default function CountyEnforce() {
           <b>Penalty {pen.code} · {kes(pen.amount)}</b>
           <span className="small">{pen.plate} · {pen.reason}{pen.clamped ? ' · CLAMPED' : ''}</span>
           <div style={{ alignSelf: 'center' }}><QrImage value={pen.payUrl} size={200} /></div>
-          <span className="small">Driver scans to pay with M-Pesa. Leave a printed notice on the windscreen with this QR. Owners who registered the plate in Jamii also got a WhatsApp message.</span>
+          <span className="small">Driver scans to pay with M-Pesa. Leave a printed notice on the windscreen with this QR. Owners who registered the plate in Jamii also got a notice in Jamii.</span>
           <code className="code-block">{pen.payUrl}</code>
         </div>
       )}

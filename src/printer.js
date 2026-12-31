@@ -145,7 +145,7 @@ export function buildBillSlip({ shop, bill, slip }, width = 32) {
   push(GS, 0x28, 0x6b, 3, 0, 0x31, 0x45, 0x31);                // error correction M
   push(GS, 0x28, 0x6b, len & 0xff, len >> 8, 0x31, 0x50, 0x30); parts.push(data);   // store
   push(GS, 0x28, 0x6b, 3, 0, 0x31, 0x51, 0x30);                // print
-  text('\nM-Pesa or Jamii app. Receipt by WhatsApp.\nPowered by Jamii\n\n\n');
+  text('\nM-Pesa or Jamii app. Receipt in the app.\nPowered by Jamii\n\n\n');
   push(GS, 0x56, 0x42, 0);
   const total = parts.reduce((n, p) => n + p.length, 0);
   const out = new Uint8Array(total); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }

@@ -20,7 +20,7 @@ export default function AdminPrintCards() {
               <div className="logo-word small-logo">jamii</div>
               <div className="print-tag">Scan · Prompt · Paid</div>
               <div className="print-code">{c.code.replace(/(.{4})/g, '$1 ').trim()}</div>
-              <div className="print-help">Lost it? Reply BLOCK to any Jamii WhatsApp.</div>
+              <div className="print-help">Lost it? Block it in Jamii: Settings, or call support.</div>
             </div>
             <QrImage value={`${window.location.origin}/n/${c.code}`} size={120} dark="#000000" />
           </div>

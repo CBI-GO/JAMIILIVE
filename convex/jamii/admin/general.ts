@@ -6,7 +6,7 @@ import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Ask, Handlers } from "../core/area";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { checkPhoto } from "../client";
 import { billOut } from "../wallet/data";
 import { logActivity } from "../business/team";
@@ -21,7 +21,7 @@ const audit = (ctx: MutationCtx, userId: Id<"ttUsers">, action: string, entity: 
 async function tell(ctx: MutationCtx, userId: Id<"ttUsers">, title: string, body: string, link: string) {
   await ctx.db.insert("ttNotices", { userId, title, body, link });
   const u = await ctx.db.get("ttUsers", userId);
-  if (u) await queueWhatsApp(ctx, u.phone, `Jamii: ${title}. ${body}`);
+  if (u) await tellPhone(ctx, u.phone, `Jamii: ${title}. ${body}`);
 }
 const gone = () => fail(404, "Not found", "NOT_FOUND");
 async function myPayment(ctx: QueryCtx, r: Ask, id: string) {
@@ -421,7 +421,7 @@ export const changePhone = internalMutation({
     if (await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", a.phone)).first()) throw fail(400, "That number already has a Jamii account", "EXISTS");
     await ctx.db.patch("ttUsers", u._id, { phone: a.phone, phoneProof: "whatsapp", phoneVerifiedAt: nowIso(), pausedUntil: inMs(864e5) });
     await audit(ctx, u._id, "client.phone_change", "user", u._id, { from: u.phone.slice(-4), to: a.phone.slice(-4) });
-    await queueWhatsApp(ctx, u.phone, "Jamii: your account moved to a new number. Prompts are paused for 24 hours for safety. Call support if this was not you.");
+    await tellPhone(ctx, u.phone, "Jamii: your account moved to a new number. Prompts are paused for 24 hours for safety. Call support if this was not you.");
     return null;
   },
 });

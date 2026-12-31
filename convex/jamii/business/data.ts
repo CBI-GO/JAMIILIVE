@@ -9,7 +9,7 @@ import { fail, formatKes, jsonOr, kes, maskPhone, nairobiDay } from "../kit";
 import { inMs, nowIso, randomCode } from "../lib";
 import { joinBusiness } from "../accounts";
 import { ensureCustomer } from "../core/customers";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 import { seedPreset } from "../bills/engine";
 import { categoryByKey, kindFor } from "./catalog";
 
@@ -23,7 +23,7 @@ async function audit(ctx: MutationCtx, userId: Id<"ttUsers">, action: string, en
 async function notify(ctx: MutationCtx, userId: Id<"ttUsers">, title: string, body: string, link: string) {
   await ctx.db.insert("ttNotices", { userId, title, body, link });
   const u = await ctx.db.get("ttUsers", userId);
-  if (u) await queueWhatsApp(ctx, u.phone, `Jamii: ${title}. ${body}`);
+  if (u) await tellPhone(ctx, u.phone, `Jamii: ${title}. ${body}`);
 }
 async function biz(ctx: QueryCtx, id: string) {
   const mid = ctx.db.normalizeId("ttMerchants", id);
@@ -227,7 +227,7 @@ export const invite = internalMutation({
     const row = { phone: a.phone, role: a.role, staffRole: a.staffRole, acceptedAt: undefined };
     if (old) await ctx.db.patch("ttBusinessInvites", old._id, row);
     else await ctx.db.insert("ttBusinessInvites", { merchantId: m._id, email, invitedBy: a.adminId, ...row });
-    await queueWhatsApp(ctx, a.phone, `Jamii: you can now sign in to ${m.name} with ${email}. Open ${a.appUrl}/login`);
+    await tellPhone(ctx, a.phone, `Jamii: you can now sign in to ${m.name} with ${email}. Open ${a.appUrl}/login`);
     await audit(ctx, a.adminId, "admin.invite", "merchant", m._id, { email, role: a.role });
     return { ok: true };
   },
@@ -432,7 +432,7 @@ export const addStaff = internalMutation({
     const u = await ensureCustomer(ctx, a.phone, a.name);
     await joinBusiness(ctx, m._id, u._id, a.role);
     await audit(ctx, a.userId, "merchant.staff_add", "merchant", m._id, { user: u._id, role: a.role });
-    await queueWhatsApp(ctx, a.phone, `You have been added as ${a.role} for ${m.name} on Jamii. Log in at ${a.appUrl} with this number.`);
+    await tellPhone(ctx, a.phone, `You have been added as ${a.role} for ${m.name} on Jamii. Log in at ${a.appUrl} with this number.`);
     return { ok: true };
   },
 });
@@ -527,7 +527,7 @@ export const addLink = internalMutation({
       merchantId: m._id, code: "L" + randomCode(9), cents: a.cents, description: a.description, phone: a.phone, status: "open", expiresAt: inMs(a.days * 86_400_000), createdBy: a.userId,
     });
     const l = await ctx.db.get("ttBusinessLinks", id);
-    if (l && a.phone) await queueWhatsApp(ctx, a.phone, `${m.name} asks you to pay ${formatKes(a.cents)} for ${a.description}. Pay here: ${a.appUrl}/p/l/${l.code}`);
+    if (l && a.phone) await tellPhone(ctx, a.phone, `${m.name} asks you to pay ${formatKes(a.cents)} for ${a.description}. Pay here: ${a.appUrl}/p/l/${l.code}`);
     return l && linkOut(l);
   },
 });
@@ -577,7 +577,7 @@ export const addMandate = internalMutation({
       merchantId: m._id, clientId: u._id, cents: a.cents, description: a.description, frequency: a.frequency, startDay: a.startDate, nextRun: a.startDate, runs: 0, maxRuns: a.maxRuns, approveCode, status: "pending", createdBy: a.userId,
     });
     await ctx.db.insert("ttNotices", { userId: u._id, title: `${m.name} asks for a repeat payment`, body: `${formatKes(a.cents)} ${a.frequency} for ${a.description}. You still enter your PIN each time.`, link: `/p/r/${approveCode}` });
-    await queueWhatsApp(ctx, u.phone, `${m.name} asks to prompt you ${formatKes(a.cents)} ${a.frequency} for ${a.description}. You still enter your PIN each time. Approve: ${a.appUrl}/p/r/${approveCode}`);
+    await tellPhone(ctx, u.phone, `${m.name} asks to prompt you ${formatKes(a.cents)} ${a.frequency} for ${a.description}. You still enter your PIN each time. Approve: ${a.appUrl}/p/r/${approveCode}`);
     await audit(ctx, a.userId, "mandate.create", "mandate", id);
     return { id, amount: kes(a.cents), description: a.description, frequency: a.frequency, next_run: a.startDate, max_runs: a.maxRuns ?? null, status: "pending", approve_code: approveCode };
   },

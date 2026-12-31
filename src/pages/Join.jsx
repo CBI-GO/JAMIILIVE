@@ -99,7 +99,7 @@ export function BusinessApply() {
       <div className="status-card wait">
         <span className="status-ico"><Icon name="clock" size={26} /></span>
         <b>{app.data.businessName} — waiting for Jamii</b>
-        <span>We are checking your details. You will get a WhatsApp message and a notice here when it is verified. Sent {fmtDate(app.submittedAt)}.</span>
+        <span>We are checking your details. You will get a notice here when it is verified. Sent {fmtDate(app.submittedAt)}.</span>
       </div>
       <p className="lead">Meanwhile, keep using Jamii as a customer.</p>
       <Link className="btn btn-primary btn-lg" to="/">Continue as customer</Link>

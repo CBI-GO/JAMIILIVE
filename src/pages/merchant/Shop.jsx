@@ -164,7 +164,7 @@ function Queues() {
   const { f, msg, busy, run, bind } = useForm({ name: '', prefix: 'A', fee: '0', counter: 'Counter 1' });
   return (
     <Section title="Virtual queue" badge={d.data?.items.length}>
-      <p className="small">Customers scan a QR, get a number and leave. We WhatsApp them when 3 people are ahead and when it's their turn. Put the display on a TV.</p>
+      <p className="small">Customers scan a QR, get a number and leave. The Jamii app tells them when 3 people are ahead and when it's their turn. Put the display on a TV.</p>
       {(d.data?.items || []).map((q) => (
         <div key={q.id} className="card stack">
           <div className="row between"><b>{q.name}</b><span>{q.waiting} waiting</span></div>

@@ -41,7 +41,10 @@ export function Sheet({ title, onClose, children }) {
     </div>, document.body);
 }
 
-/** Share to WhatsApp, WhatsApp, Facebook, X, copy, or the phone's own share menu */
+/** Opens the person's own WhatsApp with the message ready: Jamii itself never writes to anybody. */
+export const WaButton = ({ phone, text, children = 'Send it from my WhatsApp' }) => { const n = String(phone || '').replace(/\D/g, '').replace(/^0/, '254'); return <a className="btn btn-small btn-ghost" href={`https://wa.me/${n}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">{children}</a>; };
+
+/** Share to WhatsApp, Facebook, X, copy, or the phone's own share menu */
 export function ShareSheet({ title, text, url, onClose, onShared }) {
   const [copied, setCopied] = useState(false);
   const msg = `${text || title} ${url}`;

@@ -13,7 +13,7 @@ export default function MerchantRepeat() {
     e.preventDefault(); setBusy(true); setMsg({});
     try {
       await api('/merchant/tools/mandates', { method: 'POST', body: { ...f, amount: Number(f.amount), maxRuns: f.maxRuns ? Number(f.maxRuns) : undefined, name: f.name || undefined } });
-      setMsg({ ok: 'Request sent. The customer approves it from the WhatsApp link.' }); setF({ ...f, phone: '', name: '', amount: '', description: '' }); d.reload();
+      setMsg({ ok: 'Request sent. The customer approves it in the Jamii app.' }); setF({ ...f, phone: '', name: '', amount: '', description: '' }); d.reload();
     } catch (e2) { setMsg({ err: e2.message }); } finally { setBusy(false); }
   };
   const cancel = async (id) => { if (confirm('Cancel this repeat payment?')) { await api(`/merchant/tools/mandates/${id}/cancel`, { method: 'POST' }); d.reload(); } };

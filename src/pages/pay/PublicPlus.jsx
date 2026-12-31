@@ -79,7 +79,7 @@ export function BookPage() {
       {d.data && (
         <>
           <div className="pay-merchant"><h2>Book at {d.data.merchant.name}</h2><Verified on={d.data.merchant.verified} /></div>
-          {done?.confirmed ? <Alert kind="ok">Booked! Ref {done.booking}. We sent you a WhatsApp message.</Alert> : pick?.startsAt ? (
+          {done?.confirmed ? <Alert kind="ok">Booked! Ref {done.booking}. Keep this reference.</Alert> : pick?.startsAt ? (
             <>
               <div className="card"><b>{svc?.name}</b><div className="small">{new Date(pick.startsAt).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
                 {Number(svc?.deposit) > 0 && <div className="small">Deposit {money(svc.deposit)} now, rest {money(svc.price - svc.deposit)} on the day</div>}</div>
@@ -188,7 +188,7 @@ export function QueuePage() {
             <div className="card center"><span className="muted small">Your number</span><div className="big-num">{d.mine.number}</div>
               {d.mine.status === 'called' ? <Alert kind="ok">It's your turn{d.mine.counter ? ` at ${d.mine.counter}` : ''}! Please go now.</Alert>
                 : d.mine.status === 'unpaid' ? <span className="small">Waiting for your payment…</span>
-                : d.mine.status === 'waiting' ? <span>{d.mine.ahead} ahead of you. We'll WhatsApp you when you're 3rd.</span> : <span className="muted">{d.mine.status}</span>}</div>
+                : d.mine.status === 'waiting' ? <span>{d.mine.ahead} ahead of you. Keep this page open; the Jamii app tells you when you're 3rd.</span> : <span className="muted">{d.mine.status}</span>}</div>
           ) : joined?.paymentId ? <PayStatus pay={joined} onRetry={() => setJoined(null)} /> : d.active ? (
             Number(d.fee) > 0
               ? <PayForm path={`/p2/q/${code}`} amount={Number(d.fee)} label="Join queue — pay" onDone={onJoin} />
@@ -204,7 +204,7 @@ function JoinFree({ code, onDone }) {
   const [err, setErr] = useState('');
   return (
     <form className="stack" onSubmit={async (e) => { e.preventDefault(); try { savePhone(phone); onDone(await api(`/p2/q/${code}`, { method: 'POST', body: { phone } })); } catch (e2) { setErr(e2.message); } }}>
-      <Field label="Your phone (we WhatsApp you when it's nearly your turn)"><input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required /></Field>
+      <Field label="Your phone (the Jamii app tells you when it's nearly your turn)"><input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required /></Field>
       <Alert>{err}</Alert><Btn type="submit">Get a number</Btn>
     </form>
   );
@@ -465,5 +465,5 @@ export function StatusPage() {
 
 // ---------------- /p/card-done (return from card checkout) ----------------
 export function CardDone() {
-  return <Shell title="Card payment"><Alert kind="ok">Thanks! If your card payment went through, your receipt comes by WhatsApp in a moment.</Alert><Link className="btn btn-ghost" to="/">Open Jamii</Link></Shell>;
+  return <Shell title="Card payment"><Alert kind="ok">Thanks! If your card payment went through, your receipt is in the Jamii app in a moment.</Alert><Link className="btn btn-ghost" to="/">Open Jamii</Link></Shell>;
 }

@@ -8,7 +8,7 @@ import { fail, jsonOr, kes, nairobiDay, toCents } from "../kit";
 import { nowIso, randomCode } from "../lib";
 import { paymentOut } from "../core/payments";
 import { holderByCode, identityOf, parseQr } from "../core/customers";
-import { queueWhatsApp } from "../core/reawap";
+import { tellPhone } from "../core/reawap";
 
 export type Item = { id: string; label: string; amount: number; earlyAmount?: number; earlyUntil?: string; entries?: number; available?: boolean; stock?: number; lowStock?: number; image?: string };
 export type Happy = { days: number[]; from: string; to: string; percentOff: number };
@@ -222,7 +222,7 @@ export const scan = internalMutation({
         if (h.dependent?.attendanceSms) {
           const time = new Date(Date.now() + 3 * 3600_000).toISOString().slice(11, 16);
           await ctx.db.insert("ttNotices", { userId: h.user._id, title: `${h.dependent.name} arrived at ${m.name}`, body: time });
-          await queueWhatsApp(ctx, h.user.phone, `Jamii: ${h.dependent.name} arrived at ${m.name} at ${time}.`);
+          await tellPhone(ctx, h.user.phone, `Jamii: ${h.dependent.name} arrived at ${m.name} at ${time}.`);
         }
       }
       return { kind: "attendance" as const, identity, attendance: { name: identity.name, duplicate, at: nowIso() } };
@@ -243,7 +243,7 @@ async function wrongPerson(ctx: MutationCtx, merchantId: Id<"ttMerchants">, oper
   if (!u) return;
   const text = `Someone used your QR/card at ${m?.name ?? "a business"} and staff said it was not you. Nothing is charged without your PIN. If your card is lost, block it in Settings.`;
   await ctx.db.insert("ttNotices", { userId: u._id, title: "Was this you?", body: text, link: "/settings" });
-  await queueWhatsApp(ctx, u.phone, `Jamii: ${text}`);
+  await tellPhone(ctx, u.phone, `Jamii: ${text}`);
 }
 
 export const answerPreview = internalMutation({
@@ -302,7 +302,7 @@ export const resendReceipt = internalMutation({
     const { p } = await minePayment(ctx, a.merchantId, a.id, a.paymentId);
     if (p.status !== "SUCCESS") throw fail(404, "Paid payment not found", "NOT_FOUND");
     const m = await ctx.db.get("ttMerchants", a.merchantId);
-    await queueWhatsApp(ctx, p.phone, `Jamii receipt: KES ${kes(p.paidCents ?? p.amountCents)} to ${m?.name ?? "business"}. Ref ${p.transactionCode ?? "-"}${p.ticketNo ? `. Ticket ${p.ticketNo}` : ""}`);
+    await tellPhone(ctx, p.phone, `Jamii receipt: KES ${kes(p.paidCents ?? p.amountCents)} to ${m?.name ?? "business"}. Ref ${p.transactionCode ?? "-"}${p.ticketNo ? `. Ticket ${p.ticketNo}` : ""}`);
     return { ok: true };
   },
 });

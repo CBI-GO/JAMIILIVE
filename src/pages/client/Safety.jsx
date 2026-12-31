@@ -37,7 +37,7 @@ export default function Safety() {
 
       <div className="card stack">
         <b>Trusted contact</b>
-        <p className="small">A family member gets a WhatsApp message every time you pay. Good for elderly parents or teens.{d.data?.trustedPhone ? ` Now: ${d.data.trustedPhone}` : ''}</p>
+        <p className="small">A family member gets a notice in Jamii every time you pay. Good for elderly parents or teens.{d.data?.trustedPhone ? ` Now: ${d.data.trustedPhone}` : ''}</p>
         <div className="row gap"><input aria-label="Trusted phone" inputMode="tel" placeholder="0712 345 678" value={trusted} onChange={(e) => setTrusted(e.target.value)} />
           <Btn onClick={() => run(async () => { await api('/me/trusted', { method: 'POST', body: { phone: trusted || null } }); d.reload(); return trusted ? 'Saved' : 'Removed'; })}>{trusted ? 'Save' : 'Remove'}</Btn></div>
       </div>

@@ -42,7 +42,7 @@ export default function Drive() {
   const ride = x.current; const offer = x.offer; const job = x.job;
   return (
     <Page title="Drive" subtitle={`${drv.vehicle} · ${drv.plate}`} back="/getgo/rides">
-      {drv.status === 'pending' && <Alert kind="info">Your licence and ID are being checked. We will WhatsApp you when you can go online.</Alert>}
+      {drv.status === 'pending' && <Alert kind="info">Your licence and ID are being checked. You get a notice here when you can go online.</Alert>}
       {drv.status === 'suspended' && <Alert>Your driver account is suspended. Contact Jamii support.</Alert>}
       <section className={`drive-switch ${drv.online ? 'on' : ''}`}>
         <div className="grow"><b>{drv.online ? 'You are online' : 'You are offline'}</b><small>{drv.online ? 'You get ride and parcel offers near you' : 'Go online to get trips'}</small></div>

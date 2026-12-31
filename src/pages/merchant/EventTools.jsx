@@ -53,7 +53,7 @@ function Guests({ session }) {
   };
   return (
     <form className="stack" onSubmit={send}>
-      <span className="muted small">Free tickets for VIPs, press and sponsors. One guest per line: "Name 0712345678". Each gets a WhatsApp message; their Jamii QR is the ticket.</span>
+      <span className="muted small">Free tickets for VIPs, press and sponsors. One guest per line: "Name 0712345678". Each gets a notice in Jamii; their Jamii QR is the ticket.</span>
       {session.items?.length > 0 && <select value={itemId} onChange={(e) => setItemId(e.target.value)}>{session.items.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select>}
       <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Jane Wanjiku 0712345678\nBrian 0722111222'} required />
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
@@ -106,8 +106,8 @@ function Waitlist({ id, canManage }) {
     <div className="stack">
       <span className="small">{list.length} waiting · {list.filter((w) => !w.notified_at).length} not yet told</span>
       {list.slice(0, 20).map((w, i) => <div key={i} className="row-between small"><span>{w.name || '—'} ×{w.qty}</span><span className="muted">{w.notified_at ? `told ${fmtDate(w.notified_at)}` : fmtDate(w.created_at)}</span></div>)}
-      {canManage && <span className="muted small">Raise capacity or release seats, then tell the waiting list by WhatsApp.</span>}
-      {canManage && <Btn variant="ghost" onClick={notify} disabled={!list.some((w) => !w.notified_at)}>WhatsApp the waiting list</Btn>}
+      {canManage && <span className="muted small">Raise capacity or release seats, then tell the waiting list.</span>}
+      {canManage && <Btn variant="ghost" onClick={notify} disabled={!list.some((w) => !w.notified_at)}>Tell the waiting list</Btn>}
       {msg && <span className="small">{msg}</span>}
     </div>
   );

@@ -33,7 +33,7 @@ export default function Store() {
               <AddBrandApp kind="b" slug={slug} name={x.store.name} />
               <Link className="btn btn-ghost btn-small" to={`/chat/to-business?slug=${slug}`}>Chat with the shop</Link>
               {x.branches.length > 1 && <select aria-label="Branch" value={branch || x.branchId} onChange={(e) => { setBranch(e.target.value); setCart({}); }}>{x.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>}</div>
-            {pay ? <PayStatus pay={pay} onRetry={() => setPay(null)} successExtra={<Alert kind="ok">Order {pay.orderNo} placed. We'll WhatsApp you when it's ready. <a className="link" href={pay.trackUrl}>Track</a></Alert>} /> : step === 'shop' ? (
+            {pay ? <PayStatus pay={pay} onRetry={() => setPay(null)} successExtra={<Alert kind="ok">Order {pay.orderNo} placed. The Jamii app tells you when it's ready. <a className="link" href={pay.trackUrl}>Track</a></Alert>} /> : step === 'shop' ? (
               <>
                 <input aria-label="Search" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
                 <div className="store-grid">{items.slice(0, 200).map((p) => (

@@ -53,7 +53,7 @@ export function Support() {
           <input aria-label="Subject" placeholder="What's it about?" {...n.bind('subject')} />
           <textarea rows={4} aria-label="Message" placeholder="Tell us what happened (amount, time, shop)" {...n.bind('message')} />
           {activeMerchant && <label className="check"><input type="checkbox" {...n.bind('asBusiness', 'checkbox')} /> About my business ({activeMerchant.businessName || activeMerchant.business_name})</label>}
-          <Btn loading={n.busy} onClick={() => n.run(async () => { await post('/v6/support', { subject: n.f.subject, message: n.f.message, merchantId: n.f.asBusiness ? activeMerchant?.id : undefined }); d.reload(); return 'Sent — we reply here and by WhatsApp'; })}>Send</Btn>
+          <Btn loading={n.busy} onClick={() => n.run(async () => { await post('/v6/support', { subject: n.f.subject, message: n.f.message, merchantId: n.f.asBusiness ? activeMerchant?.id : undefined }); d.reload(); return 'Sent — we reply here'; })}>Send</Btn>
           <Msg msg={n.msg} /></div>
       </>}
     </Page>
@@ -156,7 +156,7 @@ export function More() {
       <Section title="Language">
         <select aria-label="Language" value={loc} onChange={async (e) => { setLoc(e.target.value); setLang(e.target.value); await api('/v6/me/locale', { method: 'PUT', body: { locale: e.target.value } }).catch(() => { }); }}>
           <option value="en">English</option><option value="sw">Kiswahili</option><option value="so">Soomaali</option><option value="ki">Gĩkũyũ</option><option value="luo">Dholuo</option></select>
-        <span className="muted small">Kiswahili covers the whole app; Somali, Kikuyu and Luo cover the main screens and WhatsApp greetings (translations to be checked by native speakers).</span>
+        <span className="muted small">Kiswahili covers the whole app; Somali, Kikuyu and Luo cover the main screens (translations to be checked by native speakers).</span>
       </Section>
       <Link className="btn btn-ghost" to="/support">Help & support</Link>
     </Page>
@@ -366,7 +366,7 @@ function BooksPlus() {
       <Field label="Paste rows: date, description, ref, amount (− for money out)"><textarea rows={4} {...bank.bind('text')} /></Field>
       <Btn disabled={!rows.length} onClick={() => bank.run(async () => { const r = await post(`${E}/bank/import`, { rows }); return `${r.matched} matched, ${r.unmatched} need a look`; })}>Import & match {rows.length}</Btn><Msg msg={bank.msg} />
     </Section>
-    <Crud title="Credit customers" create={{ path: `${E}/customers/statements`, button: 'WhatsApp all statements', fields: [], done: (r) => `Sent to ${r.sent}` }} />
+    <Crud title="Credit customers" create={{ path: `${E}/customers/statements`, button: 'Send all statements in Jamii', fields: [], done: (r) => `Sent to ${r.sent}` }} />
   </>;
 }
 function CountyMore({ till }) {
@@ -385,7 +385,7 @@ function CountyMore({ till }) {
       <div className="row gap"><Btn variant="ghost" onClick={() => pub.run(async () => `Published: ${(await api(`${E}/public-dashboard`, { method: 'PUT', body: { on: true } })).url}`)}>Publish</Btn><Btn variant="ghost" onClick={() => pub.run(async () => { await api(`${E}/public-dashboard`, { method: 'PUT', body: { on: false } }); return 'Hidden'; })}>Hide</Btn></div>
       {till && <Link className="link small" to={`/revenue/${till}`}>Open</Link>}<Msg msg={pub.msg} />
     </Section>
-    <Section title="WhatsApp all permit holders"><textarea rows={2} aria-label="Message" {...sms.bind('message')} /><Btn onClick={() => sms.run(async () => `Sent to ${(await post(`${E}/permit-holders/sms`, { message: sms.f.message })).sent}`)}>Send</Btn><Msg msg={sms.msg} /></Section>
+    <Section title="Tell all permit holders"><textarea rows={2} aria-label="Message" {...sms.bind('message')} /><Btn onClick={() => sms.run(async () => `Sent to ${(await post(`${E}/permit-holders/sms`, { message: sms.f.message })).sent}`)}>Send</Btn><Msg msg={sms.msg} /></Section>
     <WardTagger />
     <p className="muted small">Your county revenue system gets every payment by webhook (Business → Integrations).</p>
   </>;
@@ -724,7 +724,7 @@ function VehicleTools() {
     <Section title="Vehicles: speed limit & parents' bus link">
       <select aria-label="Vehicle" {...x.bind('vehicleId')}><option value="">Vehicle…</option>{vehOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       <div className="row gap"><Field label="Speed limit (km/h)"><input inputMode="numeric" {...x.bind('limit')} /></Field>
-        <Btn variant="ghost" disabled={!x.f.vehicleId} onClick={() => x.run(async () => { await api(`${E}/vehicles/${x.f.vehicleId}/speed-limit`, { method: 'PUT', body: { limit: Number(x.f.limit) } }); return 'Saved — the owner gets a WhatsApp message if it goes faster'; })}>Save</Btn></div>
+        <Btn variant="ghost" disabled={!x.f.vehicleId} onClick={() => x.run(async () => { await api(`${E}/vehicles/${x.f.vehicleId}/speed-limit`, { method: 'PUT', body: { limit: Number(x.f.limit) } }); return 'Saved — the owner gets a notice if it goes faster'; })}>Save</Btn></div>
       <Btn variant="ghost" disabled={!x.f.vehicleId} onClick={() => x.run(async () => { const r = await api(`${E}/vehicles/${x.f.vehicleId}/bus-link`); setLink(r.url); return 'Link ready'; })}>Get school-bus link for parents</Btn>
       {link && <div className="row gap"><code className="small mono" style={{ wordBreak: 'break-all' }}>{link}</code><button className="link" onClick={() => navigator.clipboard?.writeText(link)}>Copy</button></div>}
       <Msg msg={x.msg} />

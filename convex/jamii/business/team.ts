@@ -6,7 +6,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import { askArgs, created, read, refuse, runRead, runWrite, write } from "../core/area";
 import type { Ask, Handlers } from "../core/area";
 import { noRealMoney } from "../core/olefi";
-import { queueWhatsApp, reawapReady } from "../core/reawap";
+import { queueCode, tellPhone, reawapReady } from "../core/reawap";
 import { fail, jsonOr, kes, nairobiDay } from "../kit";
 import { inMs, normalizePhone, nowIso, randomCode, randomDigits, sha256Hex } from "../lib";
 import { joinBusiness } from "../accounts";
@@ -84,7 +84,7 @@ const inviteOut = (i: Invite, label?: string) => ({
 const hash = (kind: string, id: string, code: string) => sha256Hex(`${kind}:${id}:${code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`);
 /** Codes go to the staff member only: by WhatsApp, and as a notice if they already use Jamii. In test mode without WhatsApp the screen shows them. */
 async function tellStaff(ctx: MutationCtx, phone: string, title: string, body: string) {
-  await queueWhatsApp(ctx, phone, `Jamii: ${title}. ${body}`);
+  await queueCode(ctx, phone, `Jamii: ${title}. ${body}`);
   const u = await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first();
   if (u) await ctx.db.insert("ttNotices", { userId: u._id, title, body, link: "/" });
 }
@@ -467,7 +467,7 @@ export const handlers: Handlers = {
       const u = await ctx.db.get("ttUsers", s.userId);
       if (u?.status !== "active") continue;
       await ctx.db.insert("ttNotices", { userId: u._id, title: r.m.name, body: message });
-      await queueWhatsApp(ctx, u.phone, `${r.m.name}: ${message}\nStop offers: Jamii > Settings.`);
+      await tellPhone(ctx, u.phone, `${r.m.name}: ${message}\nStop offers: Jamii > Settings.`);
     }
     const id = await ctx.db.insert("ttBusinessPromos", { merchantId: r.m._id, message, recipients: subs.length, createdBy: r.userId });
     return created({ campaign: { id, message, recipients: subs.length, created_at: nowIso() } });

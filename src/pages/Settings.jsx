@@ -99,16 +99,9 @@ export default function Settings() {
               {Object.entries(profile.data?.networks || NETWORKS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <div className="grid-2">
+          <div>
             <Field label="Language / Lugha">
               <select value={form.lang} onChange={(e) => setForm({ ...form, lang: e.target.value })}><option value="en">English</option><option value="sw">Kiswahili</option></select>
-            </Field>
-            <Field label="Receipts by">
-              <select value={form.receiptChannel} onChange={(e) => setForm({ ...form, receiptChannel: e.target.value })}>
-                <option value="sms">WhatsApp</option>
-                {profile.data?.whatsappEnabled && <option value="whatsapp">WhatsApp</option>}
-                {profile.data?.whatsappEnabled && <option value="both">WhatsApp + WhatsApp</option>}
-              </select>
             </Field>
           </div>
           <div className="grid-2">
@@ -267,7 +260,7 @@ function VehiclesSection() {
   return (
     <section className="card stack">
       <b>My vehicles</b>
-      <span className="muted small">Parking attendants can scan your Jamii QR instead of typing your plate, and we'll WhatsApp you about county parking penalties.</span>
+      <span className="muted small">Parking attendants can scan your Jamii QR instead of typing your plate, and you get a notice about county parking penalties.</span>
       {(x?.vehicles || []).map((v) => <div key={v.plate} className="row-between"><span className="plate-big">{v.plate}</span><button className="link danger" onClick={() => remove(v.plate)}>Remove</button></div>)}
       {(x?.passes || []).map((p, i) => <div key={i} className="small">✓ {p.plate} · {p.kind === 'county_season' ? 'season sticker' : 'monthly pass'} · {p.business_name} · to {String(p.valid_to).slice(0, 10)}</div>)}
       {(x?.penalties || []).map((p) => <a key={p.code} className="alert alert-error" href={`/p/pen/${p.code}`}>Unpaid penalty {p.plate}: KES {p.amount} — {p.reason}. Tap to pay.</a>)}

@@ -49,7 +49,7 @@ export function ZonePay() {
           <div className="pay-merchant"><span className="muted small">{z.county}</span><h2>Parking · {z.name}</h2>
             <span className="small">{z.rateHour ? `${money(z.rateHour, z.currency)}/hour · ` : ''}{money(z.rateDay, z.currency)}/day · charged {z.startHour}:00–{z.endHour}:00</span></div>
           {!d.data.now.chargeable ? <Alert kind="ok">{d.data.now.reason}. No payment needed.</Alert> : pay ? (
-            <PayStatus pay={pay} onRetry={() => setPay(null)} successExtra={<Alert kind="ok">You're covered for {f.plate.toUpperCase()}. Keep the WhatsApp. We'll remind you 10 minutes before it ends.</Alert>} />
+            <PayStatus pay={pay} onRetry={() => setPay(null)} successExtra={<Alert kind="ok">You're covered for {f.plate.toUpperCase()}. Keep this page. If you use Jamii, we remind you 10 minutes before it ends.</Alert>} />
           ) : (
             <form className="stack" onSubmit={start}>
               <Field label="Number plate"><input className="plate-input" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toUpperCase() })} placeholder="KBX 123A" required /></Field>
@@ -154,7 +154,7 @@ export function PenaltyPay() {
             <div className="row-between"><span>Reason</span><span>{p.reason}</span></div>
             {p.zone && <div className="row-between"><span>Zone</span><span>{p.zone}</span></div>}
             <div className="row-between"><span>Issued</span><span>{new Date(p.issuedAt).toLocaleString()}</span></div>
-            {p.clamped && <Alert kind="info">Vehicle clamped. Show the paid WhatsApp to the officer to remove the clamp.</Alert>}
+            {p.clamped && <Alert kind="info">Vehicle clamped. Show the paid receipt to the officer to remove the clamp.</Alert>}
             <div className="pay-amount">{money(p.amount, p.currency)}</div>
           </div>
           {p.status !== 'unpaid' ? <Alert kind="ok">This penalty is {p.status}.</Alert> : pay ? <PayStatus pay={pay} onRetry={() => setPay(null)} /> : (

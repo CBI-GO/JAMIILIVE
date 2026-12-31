@@ -107,7 +107,7 @@ export function Terms() {
         <p>The Jamii name, the app names (Ji Chat, Onea, GetGo, Jamii Market, Jamii Live, Jamii Events), logos, designs and software belong to Jamii or its licensors. You may use the apps for their purpose, but you may not copy, sell or build on them without our written permission. Businesses keep the rights in their own names and logos and allow us to show them in Jamii.</p>
       </S>
       <S id="third" t="16. Other companies’ services">
-        <p>Some parts of Jamii rely on other companies: Google (sign-in), Reawap (WhatsApp messages), Olefi (payments), mobile networks (mobile money), map, streaming and web-search providers, and the businesses you deal with. Their own terms apply to their part. Web pages shown in search belong to their owners.</p>
+        <p>Some parts of Jamii rely on other companies: Google (sign-in), Reawap (WhatsApp codes), Olefi (payments), mobile networks (mobile money), map, streaming and web-search providers, and the businesses you deal with. Their own terms apply to their part. Web pages shown in search belong to their owners.</p>
       </S>
       <S id="avail" t="17. Availability and changes to the service">
         <p>We work to keep Jamii running all the time, but it may sometimes be slow or unavailable because of maintenance, networks or events outside our control. Calls and messages need an internet connection. We may add, change or remove features; if we remove a paid feature you use, we will tell you in advance and refund any unused prepaid amount.</p>
@@ -154,7 +154,7 @@ export function Privacy() {
         <p>To run your account, payments and chats; deliver messages and calls to your devices; match rides and deliveries; keep you safe (SOS, trusted contacts, blocking and reports); stop fraud and abuse; meet our legal duties; and show you things you may like. We do not sell your data and we do not use the content of your private chats for adverts.</p>
       </S>
       <S t="Who we share it with">
-        <p>Olefi and the mobile networks (payments), Google (sign-in), Reawap and WhatsApp (codes and messages), push services of your browser (Google, Apple, Mozilla, Microsoft) to deliver notifications, call relay servers when your network blocks direct calls, the driver, shop, school or business you deal with (only what they need), and authorities when the law requires.</p>
+        <p>Olefi and the mobile networks (payments), Google (sign-in), Reawap and WhatsApp (codes only), push services of your browser (Google, Apple, Mozilla, Microsoft) to deliver notifications, call relay servers when your network blocks direct calls, the driver, shop, school or business you deal with (only what they need), and authorities when the law requires.</p>
       </S>
       <S t="Location">
         <p>Riders share location while booking and on a trip. Drivers share location only while online. In Ji Chat your location is shared only when you send it, and live location stops at the time you choose. You can turn location off in your phone settings.</p>

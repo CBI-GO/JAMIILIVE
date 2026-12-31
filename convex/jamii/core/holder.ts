@@ -5,7 +5,7 @@ import type { ActionCtx } from "../../_generated/server";
 import { internal } from "../../_generated/api";
 import { bad, checkPin, inMs, nowIso } from "../lib";
 import { holderByCode, parseQr } from "./customers";
-import { queueWhatsApp } from "./reawap";
+import { tellPhone } from "./reawap";
 
 export const parsePinCard = (raw: string | undefined) => /^(?:JAMIIPIN:)?(K[A-Z0-9]{11})$/i.exec((raw ?? "").replace(/\s/g, ""))?.[1].toUpperCase() ?? null;
 
@@ -31,7 +31,7 @@ export const tried = internalMutation({
       const u = await ctx.db.get("ttUsers", d.sponsorId);
       const text = `Someone tried ${d.name}'s QR with a wrong PIN 5 times. It is locked for 30 minutes. If the card is lost, open Family and tap "New card".`;
       await ctx.db.insert("ttNotices", { userId: d.sponsorId, title: `${d.name}'s QR is locked`, body: text, link: "/family" });
-      if (u) await queueWhatsApp(ctx, u.phone, `Jamii: ${text}`);
+      if (u) await tellPhone(ctx, u.phone, `Jamii: ${text}`);
     }
     return { left: 5 - fails, locked };
   },
