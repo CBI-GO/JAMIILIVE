@@ -49,6 +49,8 @@ const P = {
   tv: <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="m8 2.5 4 3.5 4-3.5" /></>,
   radio: <><rect x="3" y="8" width="18" height="12" rx="2.5" /><circle cx="15.5" cy="14" r="2.6" /><path d="M6.5 12.5h4M6.5 15.5h4M5 8l12-4.5" /></>,
   headphones: <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="4.5" height="6.5" rx="1.6" /><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6" /></>,
+  news: <><path d="M4 5h13v14H6a2 2 0 0 1-2-2z" /><path d="M17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h3.5" /></>,
+  music: <><circle cx="7" cy="17.5" r="2.7" /><circle cx="17" cy="15.5" r="2.7" /><path d="M9.7 17.5V6.5l10-2v11" /></>,
   broadcast: <><circle cx="12" cy="12" r="2.2" /><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 5.4a9.3 9.3 0 0 0 0 13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2" /></>,
   upload: <><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
   download: <><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,

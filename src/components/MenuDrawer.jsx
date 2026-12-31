@@ -110,6 +110,7 @@ export default function MenuDrawer({ open, onClose, onHelp }) {
           </div>
           <div className="drawer-group">
             <InstallRow />
+            {!app.inApp && <button type="button" className="drawer-row slim" onClick={() => go('/my-home')}><span className="drawer-ico plain"><Icon name="grid" size={18} /></span><span className="grow"><b>Change my Home</b><span className="small muted">What you like and how it looks</span></span><Icon name="chevron" size={16} /></button>}
             {!app.inApp && <button type="button" className="drawer-row slim" onClick={() => onClose(openStartChooser)}><span className="drawer-ico plain"><Icon name="home" size={18} /></span><span className="grow"><b>First page</b><span className="small muted">Opens on {startName(getPrefs().landing)}</span></span><Icon name="chevron" size={16} /></button>}
             {onHelp && <button type="button" className="drawer-row slim" onClick={() => onClose(onHelp)}><span className="drawer-ico plain"><Icon name="help" size={18} /></span><span className="grow"><b>Help and pin this page</b></span><Icon name="chevron" size={16} /></button>}
             {[['/more', 'menu', 'All services'], ['/safety', 'shield', 'Safety & privacy'], ['/settings', 'user', 'Settings'], ['/support', 'help', 'Help']].map(([to, ic, t]) => (

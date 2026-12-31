@@ -20,6 +20,7 @@ import { jamiiNetiplayTables } from "./schema/jamiiNetiplay";
 import { jamiiPlusTables } from "./schema/jamiiPlus";
 import { jamiiMailTables } from "./schema/jamiiMail";
 import { jamiiPhoneTables } from "./schema/jamiiPhone";
+import { jamiiCbiTables } from "./schema/jamiiCbi";
 import { jamiiBookTables } from "./schema/jamiiBook";
 import { jamiiProsTables } from "./schema/jamiiPros";
 import { jamiiAdvertsTables } from "./schema/jamiiAdverts";
@@ -50,6 +51,7 @@ export default defineSchema({
   ...jamiiCareTables,
   ...jamiiMailTables,
   ...jamiiPhoneTables,
+  ...jamiiCbiTables,
   ...jamiiVoiceTables,
   ...jamiiNewsTables,
   ...jamiiAdvertsTables,

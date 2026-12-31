@@ -373,6 +373,8 @@ function DisplaySettings({ dev, setDev }) {
       </div>
       <label className="check"><input type="checkbox" checked={!!dev.contrast} onChange={(e) => setDev(setPrefs({ contrast: e.target.checked }))} /> High contrast (stronger text, outlines and underlined links)</label>
       <label className="check"><input type="checkbox" checked={dev.motion === false} onChange={(e) => setDev(setPrefs({ motion: !e.target.checked }))} /> Fewer animations</label>
+      <div className="list-row"><span className="grow"><b>My Home</b><span className="small muted" style={{ display: 'block' }}>What you like, and how Home looks</span></span><Link to="/my-home" className="btn btn-ghost btn-small">Change</Link></div>
+      <div className="list-row"><span className="grow"><b>What CBI knows about me</b><span className="small muted" style={{ display: 'block' }}>See it, or start again</span></span><Link to="/cbi" className="btn btn-ghost btn-small">Open</Link></div>
       <div className="list-row"><span className="grow"><b>First page when Jamii opens</b><span className="small muted" style={{ display: 'block' }}>Now: {startName(dev.landing)}. An installed app (Onea, GetGo…) always opens on its own first page.</span></span><button type="button" className="btn btn-ghost btn-small" onClick={openStartChooser}>Change</button></div>
       <div className="row between wrap"><span className="small muted">Kept on this device: {used == null ? 'unknown' : `${(used / 1048576).toFixed(1)} MB`}</span><button type="button" className="btn btn-ghost btn-small" onClick={clear}>Clear saved data on this device</button></div>
       {msg && <span className="small ok-text" role="status">{msg}</span>}

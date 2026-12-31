@@ -41,4 +41,5 @@ crons.daily("bookings: new products that arrive", { hourUTC: 6, minuteUTC: 17 },
 crons.interval("demo: new examples", { minutes: 5 }, internal.jamii.more.data.demoCatchUp, {});
 crons.interval("bookings: reminders and paying what is done", { minutes: 5 }, internal.jamii.pros.data.tick, {});
 crons.interval("adverts that ended, endorsements to pay", { hours: 1 }, internal.jamii.adverts.data.tick, {});
+crons.interval("cbi: new clips from the open channels of stations", { minutes: 20 }, internal.jamii.cbi.wire.collect, {});
 export default crons;

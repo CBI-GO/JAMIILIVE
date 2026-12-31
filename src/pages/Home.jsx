@@ -1,5 +1,6 @@
 /**
  * Home: live TV on top (NTV Kenya is already on), the two pay buttons, the big icon cards, live TV and offers, then your feed.
+ * The look follows the style the person chose (home/styles.js); scan and QR always stand first.
  * People who are not signed in see Guest.jsx.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +16,11 @@ import HomeTv from '../components/HomeTv.jsx';
 import { firstPage, markLanded } from '../components/StartPage.jsx';
 import { Alert, Page, VerifiedTick, useAsync } from '../components/ui.jsx';
 import { useApp } from '../appmode.jsx';
+import { Block } from '../home/blocks.jsx';
+import { styleOf } from '../home/styles.js';
+import { getPrefs, setPrefs } from '../prefs.js';
 import Guest from './Guest.jsx';
+import './myhome.css';
 import { Approvals } from './client/Home5.jsx';
 import { WalletPrompt } from './Events.jsx';
 import { Notices } from './Join.jsx';
@@ -67,27 +72,42 @@ function QuickPay({ bal }) {
     </section>
   </>;
 }
+const Slot = ({ k, page }) => <div className="gx"><Block k={k} page={page} /></div>;
+/** Home in the style this person chose: its tools, then its blocks. The feed follows below. */
+function Styled({ s, biz }) {
+  return <div className="hz gx">
+    <div className="hz-bar"><h2>{s.name}</h2><Link to="/my-home?step=look">Change</Link></div>
+    {s.biz && !biz && <Block k="!sell" />}
+    <nav className="hz-tools" aria-label="Tools" style={{ '--b': s.color }}>{s.tools.map(([to, ic, t]) => <Link key={to} to={to}><span><Icon name={ic} size={25} /></span>{t}</Link>)}</nav>
+    {s.blocks.map((k, i) => <Block key={i} k={k} page={s.blocks.slice(0, i).filter((x) => x === k).length} />)}
+  </div>;
+}
 function Member() {
   const { user, has } = useAuth(), nav = useNavigate(), home = useAsync(() => api('/w/home'), []), fy = useAsync(() => api('/foryou').catch(() => null), []), sp = useSpotlight(), [approvals, setApprovals] = useState([]);
   useEffect(() => { if (home.data) setApprovals(home.data.approvals || []); }, [home.data]);
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) api('/w/approvals').then((r) => setApprovals(r.items)).catch(() => { }); }, 4000); return () => clearInterval(t); }, []);
+  const cbi = useAsync(() => api('/cbi/me').catch(() => null), []), [asked, setAsked] = useState(true), style = styleOf(cbi.data?.style || getPrefs().homeStyle), mix = style.id === 'mix';
+  useEffect(() => { if (cbi.data) { setAsked(cbi.data.asked); if (getPrefs().homeStyle !== cbi.data.style) setPrefs({ homeStyle: cbi.data.style }); } }, [cbi.data]);
+  const noAsk = () => { setAsked(true); api('/cbi/me', { method: 'POST', body: {} }).catch(() => { }); };
   const c = home.data?.client, first = user?.name?.split(' ')[0] || '', hour = new Date().getHours(), bills = home.data?.bills || [];
   return (
     <Page title={<span className="home-name" title={user?.name}>{first ? first[0] + first.slice(1).toLowerCase() : 'Welcome'} {user?.verified && <VerifiedTick size={18} />}</span>} subtitle={hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}>
       <Approvals items={approvals} onDone={() => { home.reload(); api('/w/approvals').then((r) => setApprovals(r.items)).catch(() => { }); }} />
-      <HomeTv />
       <QuickPay bal={c?.waas_status === 'active' ? home.data?.balance : null} />
       {user?.unread > 0 && <Notices key={approvals?.length || 0} />}
       {has('admin') && <Link to="/dashboards" className="owner-link"><Icon name="grid" size={20} /><span className="grow"><b>All dashboards</b><span className="small">Admin, businesses, agents and counties</span></span><Icon name="chevron" size={18} /></Link>}
       {home.error && <Alert>{home.error}</Alert>}
       {c && !c.prompts_enabled && <Alert kind="info">Payment prompts are off, so shops cannot send you a payment request. Turn them on in Settings.</Alert>}
-      <Tiles learned={fy.data?.tiles} biz={has('merchant')} facts={factsOf(fy.data, sp.stations)} />
-      <Spotlight items={sp.items} loading={sp.loading} pics={fy.data?.items} seller={has('merchant')} />
+      {!asked && <section className="hz-ask"><b>Make this Home yours</b><p>Choose what you like and how it looks. It takes a minute.</p><span><Link to="/my-home" className="btn">Choose</Link><button type="button" className="btn" onClick={noAsk}>Keep it like this</button></span></section>}
+      {!mix && <Styled key={`style-${style.id}`} s={style} biz={has('merchant')} />}
+      {mix && <HomeTv />}
+      {mix && <Tiles learned={fy.data?.tiles} biz={has('merchant')} facts={factsOf(fy.data, sp.stations)} />}
+      {mix && <Spotlight items={sp.items} loading={sp.loading} pics={fy.data?.items} seller={has('merchant')} />}
       <DemoStats />
       <NewTicketPrompt />
       {bills.length > 0 && <section className="card hm-bills"><div className="section-head"><h3>Your bills</h3><Link to="/bills" className="link small">All bills</Link></div>
         {bills.slice(0, 3).map((b) => <button key={b.id} className="bill-row" onClick={() => nav(`/bills?pay=${b.id}`)}><span className="bill-ico"><Icon name={b.kind === 'utility' ? 'bolt' : b.kind === 'jamii' ? 'store' : 'receipt'} size={20} /></span><span className="grow"><b>{b.nickname}</b><span className="small muted">{b.kind === 'jamii' ? b.business_name : b.account_ref}</span></span><span className="amt">{b.last_amount || b.default_amount ? kes(b.last_amount || b.default_amount) : 'Pay'}</span><Icon name="chevron" size={18} /></button>)}</section>}
-      <HomeFeed slots={{ 5: <AdSlot place="home" />, 9: c && c.waas_status !== 'active' ? <WalletPrompt /> : null }} />
+      <HomeFeed key={`feed-${style.id}`} first={style.tab || 'all'} slots={{ 2: <Slot k="story:foryou" />, 5: <AdSlot place="home" />, 7: <Slot k="wire:foryou" page={1} />, 9: c && c.waas_status !== 'active' ? <WalletPrompt /> : null, 13: <Slot k="wire:shorts" />, 20: <Slot k="story:foryou" page={2} />, 28: <Slot k="four" />, 36: <Slot k="wire:foryou" page={3} /> }} />
     </Page>
   );
 }

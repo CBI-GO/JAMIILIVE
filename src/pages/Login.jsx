@@ -17,7 +17,7 @@ import { forgetGoogle, googlePass } from '../googleAuth.js';
 
 const W = {
   en: {
-    welcome: 'Welcome', back: 'Welcome back', lead: 'Sign in with your Google account. Then your PIN opens Jamii.', note: 'New here? You confirm your phone number once by WhatsApp and choose a PIN.',
+    welcome: 'Welcome', join: 'Join free to open this', back: 'Welcome back', lead: 'Sign in with your Google account. Then your PIN opens Jamii.', note: 'New here? You confirm your phone number once by WhatsApp and choose a PIN.',
     step: (n) => `Step ${n} of 3`, phoneTitle: 'Your phone number', phoneLead: 'We send a code to this number on WhatsApp.', phone: 'Phone number', next: 'Continue',
     codeTitle: 'Enter the code', codeSent: 'We sent a code on WhatsApp to', codeFor: 'Your code for', codeTest: 'Shown here only while testing. Later it comes on WhatsApp.', code: 'Code', resend: 'Send a new code', wait: (s) => `Send a new code in ${s}s`, notYou: 'Use another number',
     another: (n) => `This phone already has a Jamii account with another Google account. You are making a new, separate one. Its Jamii number is ${n}.`,
@@ -29,7 +29,7 @@ const W = {
     as: 'Signed in as', other: 'Use another account', lost: 'Lost your phone or SIM? Use a recovery code', locked: 'Locked out? Get help to get back in',
   },
   sw: {
-    welcome: 'Karibu', back: 'Karibu tena', lead: 'Ingia kwa akaunti yako ya Google. Kisha PIN yako itafungua Jamii.', note: 'Mgeni hapa? Utathibitisha nambari yako mara moja kwa WhatsApp na kuchagua PIN.',
+    welcome: 'Karibu', join: 'Jiunge bure ili kufungua', back: 'Karibu tena', lead: 'Ingia kwa akaunti yako ya Google. Kisha PIN yako itafungua Jamii.', note: 'Mgeni hapa? Utathibitisha nambari yako mara moja kwa WhatsApp na kuchagua PIN.',
     step: (n) => `Hatua ya ${n} kati ya 3`, phoneTitle: 'Nambari yako ya simu', phoneLead: 'Tutatuma nambari ya siri kwa WhatsApp ya simu hii.', phone: 'Nambari ya simu', next: 'Endelea',
     codeTitle: 'Weka nambari ya siri', codeSent: 'Tumetuma nambari ya siri kwa WhatsApp kwa', codeFor: 'Nambari ya siri ya', codeTest: 'Inaonyeshwa hapa wakati wa majaribio tu. Baadaye itakuja kwa WhatsApp.', code: 'Nambari ya siri', resend: 'Tuma nyingine', wait: (s) => `Tuma nyingine baada ya sekunde ${s}`, notYou: 'Tumia nambari nyingine',
     another: (n) => `Simu hii tayari ina akaunti ya Jamii ya akaunti nyingine ya Google. Unafungua akaunti mpya, tofauti. Nambari yake ya Jamii ni ${n}.`,
@@ -101,7 +101,7 @@ export default function Login() {
     remember({ phone: r.user?.phone || phone, name: r.user?.name });
     forgetGoogle();
     await login(r.token);
-    navigate(isNew ? '/start' : next, { replace: true });
+    navigate(isNew ? `/my-home?new=1&next=${encodeURIComponent(next)}` : next, { replace: true });
   };
   const same = () => { if (pin !== pin2) throw new Error(L.mismatch); };
   const submit = (fn) => (e) => { e.preventDefault(); run(fn); };
@@ -114,7 +114,7 @@ export default function Login() {
   const forgot = () => { if (g?.owner) { setPin(''); setPin2(''); setErr(''); setStep('ownerpin'); } else run(() => requestCode('pin_reset', phone)); };
   const otherNumber = () => { setPhone(''); setPin(''); setErr(''); setStep('phone'); };
 
-  const title = { google: last()?.name ? L.back : L.welcome, ownerpin: L.ownTitle, phone: L.phoneTitle, code: L.codeTitle, names: L.namesTitle, newpin: L.newPinTitle, pin: L.pinTitle, totp: L.pinTitle }[step];
+  const title = { google: last()?.name ? L.back : next !== '/' ? L.join : L.welcome, ownerpin: L.ownTitle, phone: L.phoneTitle, code: L.codeTitle, names: L.namesTitle, newpin: L.newPinTitle, pin: L.pinTitle, totp: L.pinTitle }[step];
   const at = purpose === 'signup' ? { phone: 1, code: 2, names: 3 }[step] : 0;
   return (
     <Page title={title} back={step === 'google' ? '/welcome' : undefined} nav={false} action={<LangToggle />}>

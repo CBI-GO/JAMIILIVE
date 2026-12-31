@@ -398,8 +398,8 @@ function Side() {
     {d.pages.length > 0 && <section className="sc fd-pages"><h3>Pages to follow</h3>{d.pages.map((s) => <div key={s.id}><Link to={`/market/shop/${s.id}`}><Face p={{ id: s.id, name: s.name, photo: s.logo_url }} size={40} /><span><b>{nice(s.name)}</b><small>{s.area || 'On Jamii'}</small></span></Link><Follow kind="shop" id={s.id} on={s.following} /></div>)}</section>}</aside>;
 }
 /** slots: { 4: something } stands after the fourth card. */
-export function HomeFeed({ slots = {}, foot }) {
-  const { user } = useAuth(), [tab, setTab] = useState('all'), [s, setS] = useState({ items: [], page: 0, end: false }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), seed = useRef(Math.floor(Math.random() * 9e5)), old = useRef(''), run = useRef(0), end = useRef(null);
+export function HomeFeed({ slots = {}, foot, first = 'all' }) {
+  const { user } = useAuth(), [tab, setTab] = useState(first), [s, setS] = useState({ items: [], page: 0, end: false }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), seed = useRef(Math.floor(Math.random() * 9e5)), old = useRef(''), run = useRef(0), end = useRef(null);
   const more = useCallback(async (from) => {
     const mine = ++run.current; setBusy(true); setErr(''); if (!from.page) old.current = seenList().slice(-200).join('.');
     try { const r = await api(`/feed/home?tab=${tab}&page=${from.page}&s=${seed.current}${old.current ? `&seen=${old.current}` : ''}`); if (mine !== run.current) return; const have = new Set(from.items.map((x) => x.key)); setS({ items: [...from.items, ...r.items.filter((x) => !have.has(x.key))], page: from.page + 1, end: r.end }); } catch (e) { if (mine === run.current) setErr(e.message); } finally { if (mine === run.current) setBusy(false); }

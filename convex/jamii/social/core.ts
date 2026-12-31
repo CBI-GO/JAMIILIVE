@@ -109,15 +109,18 @@ export async function say(ctx: MutationCtx, chatId: Id<"ttSocialChats">, from: U
 }
 
 // ---------------- what each person likes (stays private; fades by half every 30 days) ----------------
-const WEIGHT: Record<string, number> = { follow: 6, unfollow: -6, ticket: 5, buy: 5, endorse: 3, save: 3, like: 2, comment: 2, watch: 1.2, open: 0.6, search: 0.4, stay: 0.5, skip: -0.2, hide: -5 };
+const WEIGHT: Record<string, number> = { pick: 8, drop: -40, follow: 6, unfollow: -6, ticket: 5, buy: 5, endorse: 3, save: 3, like: 2, comment: 2, watch: 1.2, open: 0.6, search: 0.4, stay: 0.5, skip: -0.2, hide: -5 };
 const ALIAS: Record<string, string> = { church: "faith", gospel: "faith", party: "music", community: "lifestyle", food: "lifestyle", fashion: "lifestyle", beauty: "lifestyle", health: "lifestyle", art: "lifestyle", home: "lifestyle", phones: "tech", professionals: "business", jobs: "business", houses: "property", land: "property", auto: "vehicles", electronics: "tech", professional: "business", shop: "business", services: "business", farm: "business", real_estate: "property" };
 export const cat = (c?: string | null) => { const k = (c ?? "").toLowerCase().trim(); return k ? (ALIAS[k] ?? k) : null; };
 type Taste = Record<string, number>;
 const fade = (d: { t: Taste; at: number }) => { const f = 0.5 ** ((Date.now() - d.at) / (30 * 864e5)); return Object.fromEntries(Object.entries(d.t).map(([k, n]) => [k, n * f]).filter(([, n]) => (n as number) > 0.05)) as Taste; };
 const tasteRow = (ctx: QueryCtx, u: Me) => !u ? Promise.resolve(null) : ctx.db.query("ttSocialInterests").withIndex("by_userId", (q) => q.eq("userId", u)).first();
 export async function taste(ctx: QueryCtx, u: Me): Promise<Taste> { const r = await tasteRow(ctx, u); return r ? fade(jsonOr(r.data, { t: {}, at: Date.now() })) : {}; }
+/** Religion and health are never learned from what a person looks at, only from what they chose themselves (or asked not to see). */
+const PRIVATE = /^(cat|wire):(faith|religion|gospel|church|health)/;
 export async function learn(ctx: MutationCtx, u: Me, action: string, topics: Array<string | null | undefined | false>) {
   if (!u) return;
+  if (!["pick", "drop", "hide"].includes(action)) { topics = topics.filter((x) => !x || !PRIVATE.test(x)); if (!topics.some(Boolean)) return; }
   const r = await tasteRow(ctx, u), t = r ? fade(jsonOr(r.data, { t: {}, at: Date.now() })) : {};
   for (const k of new Set(topics.filter((x): x is string => !!x))) t[k] = Math.max(0, (t[k] ?? 0) + (WEIGHT[action] ?? 1));
   const data = JSON.stringify({ at: Date.now(), t: Object.fromEntries(Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 80)) });

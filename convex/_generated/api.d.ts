@@ -49,6 +49,9 @@ import type * as jamii_business_toolRoutes from "../jamii/business/toolRoutes.js
 import type * as jamii_care_errors from "../jamii/care/errors.js";
 import type * as jamii_care_reports from "../jamii/care/reports.js";
 import type * as jamii_care_routes from "../jamii/care/routes.js";
+import type * as jamii_cbi_data from "../jamii/cbi/data.js";
+import type * as jamii_cbi_rules from "../jamii/cbi/rules.js";
+import type * as jamii_cbi_wire from "../jamii/cbi/wire.js";
 import type * as jamii_chat_bizai from "../jamii/chat/bizai.js";
 import type * as jamii_chat_calls from "../jamii/chat/calls.js";
 import type * as jamii_chat_data from "../jamii/chat/data.js";
@@ -180,6 +183,7 @@ import type * as schema_jamiiBills from "../schema/jamiiBills.js";
 import type * as schema_jamiiBook from "../schema/jamiiBook.js";
 import type * as schema_jamiiBusiness from "../schema/jamiiBusiness.js";
 import type * as schema_jamiiCare from "../schema/jamiiCare.js";
+import type * as schema_jamiiCbi from "../schema/jamiiCbi.js";
 import type * as schema_jamiiChat from "../schema/jamiiChat.js";
 import type * as schema_jamiiClient from "../schema/jamiiClient.js";
 import type * as schema_jamiiCore from "../schema/jamiiCore.js";
@@ -248,6 +252,9 @@ declare const fullApi: ApiFromModules<{
   "jamii/care/errors": typeof jamii_care_errors;
   "jamii/care/reports": typeof jamii_care_reports;
   "jamii/care/routes": typeof jamii_care_routes;
+  "jamii/cbi/data": typeof jamii_cbi_data;
+  "jamii/cbi/rules": typeof jamii_cbi_rules;
+  "jamii/cbi/wire": typeof jamii_cbi_wire;
   "jamii/chat/bizai": typeof jamii_chat_bizai;
   "jamii/chat/calls": typeof jamii_chat_calls;
   "jamii/chat/data": typeof jamii_chat_data;
@@ -379,6 +386,7 @@ declare const fullApi: ApiFromModules<{
   "schema/jamiiBook": typeof schema_jamiiBook;
   "schema/jamiiBusiness": typeof schema_jamiiBusiness;
   "schema/jamiiCare": typeof schema_jamiiCare;
+  "schema/jamiiCbi": typeof schema_jamiiCbi;
   "schema/jamiiChat": typeof schema_jamiiChat;
   "schema/jamiiClient": typeof schema_jamiiClient;
   "schema/jamiiCore": typeof schema_jamiiCore;

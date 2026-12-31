@@ -22,6 +22,8 @@ import Studio from './pages/ai/Studio.jsx';
 import Home from './pages/Home.jsx';
 import PosterLink from './pages/PosterLink.jsx';
 import Receipt from './pages/Receipt.jsx';
+import MyHome, { CbiPage, ClipPage } from './pages/MyHome.jsx';
+import { ClipHost } from './home/blocks.jsx';
 import StartPageHost from './components/StartPage.jsx';
 import ReportHost from './components/Report.jsx';
 import Moderation from './pages/Moderation.jsx';
@@ -175,6 +177,15 @@ function TrainingRoute() { const { id } = useParams(); return <Training id={id} 
 function Shortcuts() { return <><TermsGate /><UploadBar /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
 
 /** Only for people who are signed in. Locked: the PIN first. Not signed in: the sign-in page, and then back here. */
+// The page this visit began on. A shared link stays open for everybody; the next page asks to join.
+const cameTo = { path: null };
+const JOIN_FIRST = /^\/(market|bookings|live|events|getgo|onea|netiplay|pros|search|news|podcasts|sounds|leaders|jobs|apps|jamiistore|compare|watch|discover|ads)(\/|$)/;
+/** Visitors have the guest page, payment links and any link that somebody sent them. Everything else: join first, then straight to the page they tapped. */
+function GuestGate({ children }) {
+  const { user, loading, locked } = useAuth(), loc = useLocation(); cameTo.path ??= loc.pathname;
+  return !user && !loading && !locked && loc.pathname !== cameTo.path && JOIN_FIRST.test(loc.pathname) ? <Navigate to={loginTo(loc.pathname + loc.search)} replace /> : children;
+}
+
 function Private({ children, role }) {
   const { user, loading, has, locked, activeMerchant } = useAuth(), loc = useLocation();
   if (loading) return <div className="splash"><div className="splash-logo">jamii</div></div>;
@@ -211,11 +222,12 @@ export default function App() {
       <SignInSheet />
       <Shortcuts />
       <StartPageHost />
+      <ClipHost />
       <ReportHost />
 
       <ErrorBoundary>
         <OwnerGate>
-          <Routes>
+          <GuestGate><Routes>
             <Route path="/owner" element={<Private role="admin"><OwnerHome /></Private>} />
             <Route path="/owner/account" element={<Private role="admin"><OwnerAccount /></Private>} />
             <Route path="/welcome" element={<Navigate to="/" replace />} />
@@ -541,7 +553,10 @@ export default function App() {
             <Route path="/admin/adverts" element={<Private role="admin"><AdsAdmin /></Private>} />
             <Route path="/news" element={<News />} />
             <Route path="/news/desk" element={<Private><NewsDesk /></Private>} />
+            <Route path="/news/v/:id" element={<ClipPage />} />
             <Route path="/news/:id" element={<StoryPage />} />
+            <Route path="/my-home" element={<Private><MyHome /></Private>} />
+            <Route path="/cbi" element={<Private><CbiPage /></Private>} />
             <Route path="/podcasts" element={<Podcasts />} />
             <Route path="/admin/press" element={<Private role="admin"><PressAdmin /></Private>} />
             <Route path="/chat/number" element={<Private><GetNumber /></Private>} />
@@ -615,7 +630,7 @@ export default function App() {
             <Route path="/admin/batches/:id/print" element={<Private role="admin"><AdminPrintCards /></Private>} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          </Routes></GuestGate>
         </OwnerGate>
       </ErrorBoundary>
     </>

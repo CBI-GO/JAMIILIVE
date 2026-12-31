@@ -86,19 +86,7 @@ function Chooser({ onClose, prompted }) {
 
 /** Stands once in the app: opens the chooser when asked, and by itself for somebody who comes back. */
 export default function StartPageHost() {
-  const { user, locked } = useAuth(), app = useApp(), { pathname } = useLocation(), [open, setOpen] = useState(null);
+  const { user } = useAuth(), [open, setOpen] = useState(null);
   useEffect(() => { const on = () => setOpen('asked'); addEventListener('tt:start-page', on); return () => removeEventListener('tt:start-page', on); }, []);
-  useEffect(() => {
-    if (!user || user.owner || locked || app.inApp || IN_PREVIEW || pathname !== '/' || !cameBack) return undefined;
-    const a = asked(); if (a.done || a.never || getPrefs().landing !== '/' || Date.now() - (a.at || 0) < DAY) return undefined;
-    let t, off = false;
-    // chosen on another device already? then use that, and do not ask
-    api(KEY).then((r) => r?.draft?.data).catch(() => null).then((p) => {
-      if (off) return;
-      if (START_PAGES.some(([x]) => x === p)) { setPrefs({ landing: p }); remember({ done: true }); return; }
-      t = setTimeout(() => { if (!document.querySelector('[role="dialog"], [aria-modal="true"]')) setOpen('prompt'); }, 1200);
-    });
-    return () => { off = true; clearTimeout(t); };
-  }, [user?.id, locked, app.inApp, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   return open && user ? <Chooser prompted={open === 'prompt'} onClose={() => setOpen(null)} /> : null;
 }
