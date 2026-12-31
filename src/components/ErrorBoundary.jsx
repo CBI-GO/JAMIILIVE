@@ -1,11 +1,12 @@
 import { Component } from 'react';
 import { useLocation } from 'react-router-dom';
+import { reportError } from '../errorReport.js';
 
 // One broken screen must never blank the whole app: show a friendly card and let the person go on.
 class Boundary extends Component {
   constructor(p) { super(p); this.state = { err: null }; }
   static getDerivedStateFromError(err) { return { err }; }
-  componentDidCatch(err, info) { try { console.error('Screen error', err, info?.componentStack); } catch { /* ignore */ } }
+  componentDidCatch(err, info) { reportError('screen', err); try { console.error('Screen error', err, info?.componentStack); } catch { /* ignore */ } }
   componentDidUpdate(prev) { if (prev.resetKey !== this.props.resetKey && this.state.err) this.setState({ err: null }); }
   render() {
     if (!this.state.err) return this.props.children;

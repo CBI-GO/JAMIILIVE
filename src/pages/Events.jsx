@@ -16,6 +16,7 @@ import { Alert, Btn, DraftBar, Field, Page, VerifiedTick, useAsync, useDraft } f
 import { refreshBadges } from '../components/HeaderIcons.jsx';
 import { shrinkDoc } from './Join.jsx';
 import { coverBg, localPicture } from './Market.jsx';
+import { ReportButton } from '../components/Report.jsx';
 
 const CAT = { music: 'Music', sports: 'Sports', church: 'Church', business: 'Business', education: 'Education', community: 'Community', party: 'Party', food: 'Food', tech: 'Tech', other: 'Other' };
 const fmtWhen = (d) => new Date(d).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nairobi' });
@@ -236,6 +237,7 @@ export function EventPage() {
             {owner && <Link to={`/events/${id}/invites`}><Icon name="send" size={22} />Invitations</Link>}
             {paid && !owner && going && !over && <button type="button" onClick={need(() => setBuy(true))}><Icon name="ticket" size={22} />Buy more</button>}
             <button type="button" onClick={() => setShare(true)}><Icon name="share" size={22} />Share</button>
+            {!owner && <ReportButton type="event" id={id} name={e.title} className="" size={22} />}
             {(going || owner) && live && !e.my_here_at && !cancelled && <button type="button" disabled={busy === 'here'} onClick={() => act('here', async () => { await api(`/social/events/${id}/here`, { method: 'POST' }); return 'Welcome! People can see that you are here.'; })}><Icon name="mapPin" size={22} />I am here</button>}</div>
           <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
           <div className="so-t" role="tablist">{[['about', 'About'], ['posts', `Posts${e.posts ? ` (${e.posts})` : ''}`], ['people', 'People'], ['sponsors', 'Sponsors']].map(([k, v]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}</div>

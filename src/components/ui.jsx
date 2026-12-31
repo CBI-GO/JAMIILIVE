@@ -53,6 +53,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
   if (app.inApp && pathname === app.start) back = undefined;   // the first page of an app has nowhere to go back to
   const showIcons = icons ?? (nav && !!user);   // v11: messages + bell on every signed-in page
   useEffect(() => { hookScroll(); document.documentElement.classList.remove('bars-hidden'); }, []);
+  useEffect(() => { if (user) syncPins(); }, [user]);
   const [help, setHelp] = useState(false), label = plainTitle(title);
   useEffect(() => { if (user && label) rememberPage(pathname + location.search, label); }, [pathname, label, user]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

@@ -14,6 +14,7 @@ import { SaveJobButton } from './plus/Social.jsx';
 import { HubSwitch, Img } from './Market.jsx';
 import Engage from '../components/Engage.jsx';
 import { shrinkDoc } from './Join.jsx';
+import { ReportButton } from '../components/Report.jsx';
 
 const JOB_TYPE = { full_time: 'Full time', part_time: 'Part time', contract: 'Contract', internship: 'Internship', gig: 'Gig' };
 const initials = (n = '') => n.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
@@ -267,7 +268,7 @@ export function JobPage() {
         <h2>{j.title}</h2>
         <div className="item-tags"><span className="tag">{JOB_TYPE[j.job_type]}</span>{j.location && <span className="tag"><Icon name="pin" size={12} /> {j.location}</span>}{j.pay && <span className="tag ok">{j.pay}</span>}{j.closes_on && <span className="tag">Closes {new Date(j.closes_on).toLocaleDateString('en-KE')}</span>}</div>
         {j.description && <p className="pre">{j.description}</p>}
-        {!d.data.mine && <div className="row wrap"><SaveJobButton jobId={id} /><Link to="/jobs/my" className="btn btn-ghost btn-small">My jobs</Link></div>}
+        {!d.data.mine && <div className="row wrap"><SaveJobButton jobId={id} /><Link to="/jobs/my" className="btn btn-ghost btn-small">My jobs</Link><ReportButton type="job" id={id} name={`${j.title}, ${j.company}`} className="btn btn-ghost btn-small" /></div>}
       </section>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}{msg.code === 'NEED_PROFILE' && <> <Link className="link" to="/profiles/me/edit">Fill in my profile</Link></>}</Alert>
       {!d.data.mine && (d.data.applied ? <span className="status-pill ok center">You applied ✓</span> : <section className="card stack">

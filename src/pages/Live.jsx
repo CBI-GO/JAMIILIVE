@@ -20,6 +20,7 @@ import { askSignIn } from '../components/SignIn.jsx';
 import { Alert, Btn, Field, Page, VerifiedTick, feedback, goBack, useAsync } from '../components/ui.jsx';
 import { saveData } from '../prefs.js';
 import { Img } from './Market.jsx';
+import { ReportButton } from '../components/Report.jsx';
 
 export const LIVE_CATS = { news: 'News', music: 'Music', sports: 'Sports', faith: 'Faith', comedy: 'Comedy', business: 'Business', kids: 'Kids', education: 'Learn', lifestyle: 'Lifestyle', events: 'Events', other: 'Other' };
 const dur = (s) => { s = Number(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -142,7 +143,7 @@ export function LiveWatch() {
         <div className="ls-main">
           <LiveStage item={status === 'live' ? streamItem(s) : null} name={s.title} mark={<Avatar name={s.channel_name || s.host_name} src={s.channel_logo} size={42} />} sub={status === 'live' ? `${num(viewers)} watching` : status === 'ended' ? 'This live has ended' : 'Starting soon'} onMove={(h?.live.length || 0) > 1 ? (n) => { const k = h.live.findIndex((x) => x.id === id), l = h.live.length; nav(`/live/s/${h.live[(Math.max(k, 0) + n + l) % l].id}`, { replace: true }); } : undefined}
             off={<div className="stg-off"><b>{status === 'ended' ? 'This live has ended' : 'This live has not started yet'}</b>{s.replay_video_id && <Link to={`/live/v/${s.replay_video_id}`} className="btn btn-primary btn-small">Watch the replay</Link>}</div>} />
-          <Actions like={{ on: d.data.liked, n: likes, path: `/live/streams/${id}/like` }} follow={{ kind: s.channel_id ? 'ch' : 'u', id: s.channel_id || s.user_id, on: d.data.followingHost, mine: d.data.mine }} share={{ title: s.title, text: `Live now on Jamii Live: ${s.title}`, path: `/live/s/${id}` }} more={d.data.mine ? <Link to="/live/studio"><Icon name="broadcast" size={19} />Studio</Link> : <Link to={`/live/swipe?at=${id}`}><Icon name="layers" size={19} />Swipe mode</Link>} />
+          <Actions like={{ on: d.data.liked, n: likes, path: `/live/streams/${id}/like` }} follow={{ kind: s.channel_id ? 'ch' : 'u', id: s.channel_id || s.user_id, on: d.data.followingHost, mine: d.data.mine }} share={{ title: s.title, text: `Live now on Jamii Live: ${s.title}`, path: `/live/s/${id}` }} report={{ type: 'live', id, name: s.title }} more={d.data.mine ? <Link to="/live/studio"><Icon name="broadcast" size={19} />Studio</Link> : <Link to={`/live/swipe?at=${id}`}><Icon name="layers" size={19} />Swipe mode</Link>} />
           {s.event_id && <Link className="ls-desk live" to={`/events/${s.event_id}`}><Icon name="calendar" size={20} /><span><b>{s.event_title}</b><small>See the event and the tickets</small></span><Icon name="chevron" size={18} /></Link>}
           <Ads list={d.data.ads || []} />
         </div>
@@ -194,7 +195,7 @@ export function LiveVideo() {
           <div className="grow"><b>{v.channel_name || v.host_name}{v.host_verified && <VerifiedTick size={14} />}</b><span className="small muted">{v.channel_name ? 'Channel' : 'Creator'} · see all videos</span></div>
           <Icon name="chevron" size={18} />
         </Link>
-        {!d.data.mine && <Engage kind={v.channel_id ? 'ch' : 'u'} id={v.channel_id || v.user_id} name={v.title} shareText={`Watch “${v.title}” on Jamii Live`} comments={false} compact />}
+        {!d.data.mine && <Engage kind={v.channel_id ? 'ch' : 'u'} id={v.channel_id || v.user_id} name={v.title} shareText={`Watch “${v.title}” on Jamii Live`} comments={false} compact report={{ type: 'video', id }} />}
         {v.description && <p className="lv-desc">{v.description}</p>}
         <Chat items={comments} onSend={send} />
         {shareOpen && <ShareSheet title={v.title} text={`Watch “${v.title}” on Jamii Live`} url={location.href} onClose={() => setShareOpen(false)} />}
@@ -639,7 +640,7 @@ export function LiveSwitch({ cur, onPick, onClose }) {
 
 // ---------------- like, follow, chat, share ----------------
 /** like: { on, n, path }; follow: { kind, id, on, n }; more: extra buttons */
-export function Actions({ like, follow, share, onChat, more }) {
+export function Actions({ like, follow, share, onChat, more, report }) {
   const { user } = useAuth(), [on, setOn] = useState(like.on), [n, setN] = useState(like.n || 0), [fol, toggle] = useFollow(follow.kind, follow.id, follow.on), [open, setOpen] = useState(false), [pop, setPop] = useState(0);
   useEffect(() => { setOn(like.on); setN(like.n || 0); }, [like.path, like.on, like.n]);
   const tap = async () => { if (!user) { askSignIn(); return; } setOn(!on); setN(n + (on ? -1 : 1)); if (!on) setPop(pop + 1); try { const r = await api(like.path, { method: 'POST' }); setOn(r.liked); setN(r.likes); } catch { setOn(on); setN(n); } };
@@ -651,6 +652,7 @@ export function Actions({ like, follow, share, onChat, more }) {
       {onChat && <button type="button" onClick={onChat}><Icon name="comment" size={19} />Chat</button>}
       <button type="button" onClick={() => setOpen(true)}><Icon name="share" size={19} />Share</button>
       {more}
+      {report && !follow.mine && <ReportButton {...report} className="" size={19} />}
       {open && <ShareSheet title={share.title} text={share.text} url={`${location.origin}${share.path}`} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -909,7 +911,7 @@ export function LiveStation() {
       <div className="sl ls">
         <div className="ls-main">
           <LiveStage c={c} item={hasTv(c) ? tvItem(c) : null} off={off} name={plain(c)} mark={<Mark c={c} size={42} round={radio} />} onMove={go} sub={x?.programs.find((y) => y.on_now)?.title || c.now?.title || (radio ? 'Live radio' : 'Live TV')} />
-          {x && <Actions like={{ on: x.liked, n: x.likes, path: `/live/stations/${id}/like` }} follow={{ kind: 'ch', id, on: x.following, n: x.followers, mine: user && c.owner_user_id === user.id }} share={{ title: c.name, text: `${radio ? 'Listen to' : 'Watch'} ${c.name} live on Jamii Live`, path: `/live/c/${id}` }} onChat={() => chat.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          {x && <Actions like={{ on: x.liked, n: x.likes, path: `/live/stations/${id}/like` }} follow={{ kind: 'ch', id, on: x.following, n: x.followers, mine: user && c.owner_user_id === user.id }} share={{ title: c.name, text: `${radio ? 'Listen to' : 'Watch'} ${c.name} live on Jamii Live`, path: `/live/c/${id}` }} report={{ type: 'station', id, name: c.name }} onChat={() => chat.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
             more={<>{radio && c.stream_url && <button type="button" onClick={() => setSheet('sleep')}><Icon name="clock" size={19} />{sleeping ? `Stops ${clockOf(p.sleepAt)}` : 'Sleep timer'}</button>}<Link to={`/live/swipe?at=${id}`}><Icon name="layers" size={19} />Swipe mode</Link>{c.youtube_channel_id && !c.members_only && tv && <button type="button" onClick={() => openOut(c)}><Icon name="external" size={19} />No picture? YouTube</button>}</>} />}
           {radio && x && <RadioListeningPanel channel={x.channel} nowPlaying={x.nowPlaying} />}
           {x && <OnNow programs={x.programs} today={x.today} />}
@@ -988,6 +990,7 @@ function Card({ x, on, sound, setSound }) {
         <Heart kind={x.type} path={c ? `/live/stations/${id}/like` : s ? `/live/streams/${id}/like` : v.like} on={more?.liked ?? v?.liked} n={c ? more?.likes : s ? s.likes : v.likes} />
         <button type="button" onClick={open} aria-label="Chat"><Icon name="comment" size={27} /></button>
         <button type="button" onClick={() => setShare(true)} aria-label="Share"><Icon name="share" size={27} /></button>
+        {(c || s || v?.id) && <ReportButton type={c ? 'station' : s ? 'live' : v.kind === 'post' ? 'post' : 'video'} id={id || v.id} name={title || name} className="" size={25} label="" />}
       </div>
       {share && <ShareSheet title={name} text={`${title || name} on Jamii Live`} url={`${location.origin}${to}`} onClose={() => setShare(false)} />}
     </article>

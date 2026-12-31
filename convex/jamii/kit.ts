@@ -135,6 +135,14 @@ export async function requireAdmin(ctx: ActionCtx, req: Req): Promise<Id<"ttUser
   return userId;
 }
 
+/** Moderators and Jamii admins: the list of reports, nothing else. */
+export async function requireModerator(ctx: ActionCtx, req: Req): Promise<Id<"ttUsers">> {
+  const userId = await requireUser(ctx, req);
+  const me = await ctx.runQuery(internal.jamii.accounts.me, { userId });
+  if (!me.user.roles.some((x) => x === "admin" || x === "moderator")) throw new HttpError(403, "Jamii moderators only", "FORBIDDEN");
+  return userId;
+}
+
 // ---------------- money and dates ----------------
 /** KES (may have 2 decimals) to whole cents. */
 export const toCents = (kes: number) => Math.round(kes * 100);

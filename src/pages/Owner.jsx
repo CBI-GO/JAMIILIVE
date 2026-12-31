@@ -15,7 +15,7 @@ export default function OwnerHome() {
   const { user } = useAuth();
   const d = useAsync(() => api('/market/admin/glance'), []);
   const c = d.data?.counts;
-  const todo = c ? [['shops_pending', 'shops to verify', '/admin/glance#pending'], ['auctioneers_pending', 'auctioneers to verify', '/admin/glance#pending'], ['business_pending', 'business applications to check', '/admin/applications'], ['reports', 'posts reported this week', '/onea']].filter(([k]) => c[k] > 0) : [];
+  const todo = c ? [['shops_pending', 'shops to verify', '/admin/glance#pending'], ['auctioneers_pending', 'auctioneers to verify', '/admin/glance#pending'], ['business_pending', 'business applications to check', '/admin/applications'], ['reports', 'reports from people to read', '/moderation'], ['errors', 'things that broke', '/admin/errors']].filter(([k]) => c[k] > 0) : [];
   return (
     <Page title={`Hello, ${nice(user.name).split(' ')[0]}`} subtitle="Jamii owner">
       {d.error && <Alert>{d.error}</Alert>}

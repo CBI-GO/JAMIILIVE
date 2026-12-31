@@ -10,12 +10,12 @@ import type { FunctionReference } from "convex/server";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { Routes } from "../kit";
-import { asHttpError, fail, optionalUser, parse, requireAdmin, requireMerchant, requireUser } from "../kit";
+import { asHttpError, fail, optionalUser, parse, requireAdmin, requireModerator, requireMerchant, requireUser } from "../kit";
 import { HttpError } from "../lib";
 import { env } from "../../_generated/server";
 
-/** public: nobody signed in; guest: anyone may look, r.me is the person when signed in; user: signed in; staff: any member; manage: owner or manager; owner; admin: Jamii admin. */
-export type Who = "public" | "guest" | "user" | "staff" | "manage" | "owner" | "admin";
+/** public: nobody signed in; guest: anyone may look, r.me is the person when signed in; user: signed in; staff: any member; manage: owner or manager; owner; admin: Jamii admin; moderator: looks at reports only (admins too). */
+export type Who = "public" | "guest" | "user" | "staff" | "manage" | "owner" | "admin" | "moderator";
 export const askArgs = {
   key: v.string(), params: v.record(v.string(), v.string()), query: v.record(v.string(), v.string()), bodyJson: v.string(), appUrl: v.string(),
   userId: v.optional(v.id("ttUsers")), merchantId: v.optional(v.id("ttMerchants")), role: v.optional(v.string()), staffRole: v.optional(v.string()), viewOnly: v.optional(v.boolean()),
@@ -86,6 +86,7 @@ export function routesFrom(handlers: Handlers, readRef: Fn<"query">, writeRef: F
       if (h.who === "public" || h.who === "guest") a.userId = (await optionalUser(ctx, req)) ?? undefined;
       else if (h.who === "user") a.userId = await requireUser(ctx, req);
       else if (h.who === "admin") a.userId = await requireAdmin(ctx, req);
+      else if (h.who === "moderator") a.userId = await requireModerator(ctx, req);
       else {
         const m = await requireMerchant(ctx, req, h.who === "owner" ? ["owner"] : h.who === "manage" ? ["owner", "manager"] : undefined);
         Object.assign(a, { userId: m.userId, merchantId: m.merchantId, role: m.role, staffRole: m.staffRole ?? undefined, viewOnly: m.viewOnly });

@@ -18,6 +18,7 @@ import { jamiiChatTables } from "./schema/jamiiChat";
 import { jamiiAiTables } from "./schema/jamiiAi";
 import { jamiiNetiplayTables } from "./schema/jamiiNetiplay";
 import { jamiiPlusTables } from "./schema/jamiiPlus";
+import { jamiiCareTables } from "./schema/jamiiCare";
 
 export default defineSchema({
   ...jamiiAuthTables,
@@ -39,4 +40,5 @@ export default defineSchema({
   ...jamiiAiTables,
   ...jamiiNetiplayTables,
   ...jamiiPlusTables,
+  ...jamiiCareTables,
 });

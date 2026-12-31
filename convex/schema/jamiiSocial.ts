@@ -107,9 +107,11 @@ export const jamiiSocialTables = {
   ttSocialStudio: defineTable({ userId: U, body: S, language: S, status: S, kind: O(S), at: O(S), postId: O(v.id("ttSocialPosts")) }) // draft | scheduled | published
     .index("by_userId", ["userId"])
     .index("by_status_and_at", ["status", "at"]),
-  ttSocialFlags: defineTable({ kind: S, userId: U, targetType: O(S), targetId: O(S), reason: S, data: O(S), status: S }) // report | appeal | org | restrict | mediaAd
+  ttSocialFlags: defineTable({ kind: S, userId: U, targetType: O(S), targetId: O(S), reason: S, data: O(S), status: S, // report | appeal | org | restrict | mediaAd. Reports: open | owner (waits for the owner) | resolved | dismissed
+    byId: O(U), decidedAt: O(N), decision: O(S), answer: O(S), note: O(S) }) // who decided, what (keep | hide | pause | done | restored) and why (answer). note: the words of the person who reported
     .index("by_kind_and_status", ["kind", "status"])
-    .index("by_userId_and_kind", ["userId", "kind"]),
+    .index("by_userId_and_kind", ["userId", "kind"])
+    .index("by_targetType_and_targetId", ["targetType", "targetId"]),
   ttSocialNowPlaying: defineTable({ channelId: v.id("ttSocialChannels"), title: O(S), artist: O(S), programmeTitle: O(S), presenter: O(S), at: S }).index("by_channelId", ["channelId"]),
   ttSocialPrograms: defineTable({ channelId: v.id("ttSocialChannels"), title: S, host: O(S), about: O(S), days: v.array(N), from: S, to: S }) // days: 0 = Sunday; from and to like 19:00, Kenyan time
     .index("by_channelId", ["channelId"]),

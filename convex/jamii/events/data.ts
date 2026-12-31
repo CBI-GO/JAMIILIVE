@@ -83,6 +83,7 @@ export const handlers: Handlers = {
     return { items, business, categories: CATS };
   }),
   "POST /social/events": write("user", async (ctx, r) => {
+    await S.mayPublish(ctx, r.userId);
     const b = r.body(body), start = Date.parse(b.startsAt), startsAt = new Date(start).toISOString(), endsAt = b.endsAt ? new Date(b.endsAt).toISOString() : undefined; if (start < Date.now() - 36e5) throw fail(400, "The start time is in the past", "BAD_DATE"); if (endsAt && endsAt <= startsAt) throw fail(400, "The end must be after the start", "BAD_DATE");
     if ((await ctx.db.query("ttEventsEvents").withIndex("by_creatorId", (q) => q.eq("creatorId", r.userId).gt("_creationTime", Date.now() - 864e5)).take(11)).length >= 10) throw fail(400, "You can create up to 10 events a day", "TOO_MANY");
     if (new Set(b.tiers.map((x) => x.name.toLowerCase())).size !== b.tiers.length) throw fail(400, "Give each ticket type its own name", "VALIDATION");

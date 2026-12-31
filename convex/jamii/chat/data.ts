@@ -23,6 +23,7 @@ import { normalizePhone, randomCode } from "../lib";
 import { askArgs, created, read, runRead, runWrite, write } from "../core/area";
 import type { Handlers } from "../core/area";
 import { nameOf, profileOf } from "../social/core";
+import { fileReport } from "../care/reports";
 
 type Chat = Doc<"ttChats">;
 type Member = Doc<"ttChatMembers">;
@@ -769,13 +770,13 @@ export const handlers: Handlers = {
     const old = await ctx.db.query("ttSocialBlocks").withIndex("by_userId_and_otherId", (q) => q.eq("userId", r.userId).eq("otherId", id)).first();
     if (on && !old) await ctx.db.insert("ttSocialBlocks", { userId: r.userId, otherId: id });
     if (!on && old) await ctx.db.delete("ttSocialBlocks", old._id);
-    if (report) await ctx.db.insert("ttSocialFlags", { kind: "report", userId: r.userId, targetType: "user", targetId: id, reason: report.slice(0, 300), data: JSON.stringify({ from: "jamiichat" }), status: "open" });
+    if (report) await fileReport(ctx, r.userId, { type: "user", id, note: report.slice(0, 300), data: JSON.stringify({ from: "jamiichat" }) });
     return OK;
   }),
   "POST /chat/:id/report": write("user", async (ctx, r) => {
     const { reason, leave } = r.body(z.object({ reason: z.string().trim().min(2).max(300), leave: z.boolean().default(false) })), c = await chatOf(ctx, r.params.id), m = await mustMember(ctx, c, r.userId);
     const last = (await ctx.db.query("ttChatMessages").withIndex("by_chatId_and_at", (q) => q.eq("chatId", c._id)).order("desc").take(5)).map((x) => ({ from: x.userId, body: x.body?.slice(0, 300), kind: x.kind }));
-    await ctx.db.insert("ttSocialFlags", { kind: "report", userId: r.userId, targetType: "chat", targetId: c._id, reason, data: JSON.stringify({ from: "jamiichat", last }), status: "open" });
+    await fileReport(ctx, r.userId, { type: "chat", id: c._id, note: reason, data: JSON.stringify({ from: "jamiichat", last }) });
     if (leave) await ctx.db.patch("ttChatMembers", m._id, c.kind === "group" || c.kind === "channel" ? { left: true } : { archived: true });
     return OK;
   }),

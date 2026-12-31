@@ -24,7 +24,6 @@ const day = (at: number) => new Date(at + EAT).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => day(Date.parse(`${d}T12:00:00+03:00`) + n * 24 * HOUR);
 const weekday = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 const hhmm = (at: number) => new Date(at + EAT).toISOString().slice(11, 16);
-const restricted = async (ctx: QueryCtx, u: Id<"ttUsers">) => (await ctx.db.query("ttSocialFlags").withIndex("by_userId_and_kind", (q) => q.eq("userId", u).eq("kind", "restrict")).take(20)).some((f) => f.status === "on" && (f.data ?? "") > new Date().toISOString());
 
 // ---------- my saved things (one small table for many kinds) ----------
 const mine = (ctx: QueryCtx, u: Id<"ttUsers">, kind: string, target: string) => ctx.db.query("ttSocialMine").withIndex("by_userId_and_kind_and_target", (q) => q.eq("userId", u).eq("kind", kind).eq("target", target)).first();
@@ -61,7 +60,7 @@ const nowOut = (n: Doc<"ttSocialNowPlaying">, name?: string) => ({ channel_id: n
 const LANGS = ["en", "sw", "ki", "luo", "kln", "kam", "luy", "so"] as const;
 const spammy = (t: string) => (t.match(/https?:\/\//g) ?? []).length > 3 || /(.)\1{9,}/.test(t) || /(whatsapp|call|sms)\s*0?7\d{8}.*(win|prize|loan)/i.test(t);
 async function publish(ctx: MutationCtx, d: Doc<"ttSocialStudio">) {
-  if (await restricted(ctx, d.userId)) throw fail(403, "Your account can't post right now", "RESTRICTED");
+  await S.mayPublish(ctx, d.userId);
   const tags = S.tagsIn(d.body), id = await ctx.db.insert("ttSocialPosts", { userId: d.userId, body: d.body, media: [], likes: 0, comments: 0, hidden: false, personal: true, tags: tags.length ? tags : undefined });
   await ctx.db.patch("ttSocialStudio", d._id, { status: "published", postId: id, at: new Date().toISOString() });
   return id;
@@ -217,27 +216,17 @@ export const handlers: Handlers = {
   }),
 
   // ---------- reports, appeals, organisation checks ----------
-  "POST /social/reports": write("user", async (ctx, r) => { const b = r.body(z.object({ targetType: z.enum(["copyright", "impersonation", "post", "account"]), targetId: TEXT.min(3).max(64), reason: TEXT.min(3).max(500), details: TEXT.max(1000).optional() })); if ((await ctx.db.query("ttSocialFlags").withIndex("by_userId_and_kind", (q) => q.eq("userId", r.userId).eq("kind", "report").gt("_creationTime", Date.now() - 24 * HOUR)).take(25)).length >= 20) throw fail(400, "Too many reports today", "TOO_MANY"); return created({ id: await ctx.db.insert("ttSocialFlags", { kind: "report", userId: r.userId, targetType: b.targetType, targetId: b.targetId, reason: b.reason, data: b.details, status: "open" }) }); }),
   "POST /social/appeals": write("user", async (ctx, r) => { const b = r.body(z.object({ postId: TEXT.max(64).optional(), reason: TEXT.min(10, "Explain a little more").max(1000) })); return created({ id: await ctx.db.insert("ttSocialFlags", { kind: "appeal", userId: r.userId, targetId: b.postId || undefined, reason: b.reason, status: "open" }) }); }),
   "POST /social/org-verification": write("user", async (ctx, r) => { const b = r.body(z.object({ organisationName: TEXT.min(2).max(120), website: TEXT.max(200).optional(), registrationReference: TEXT.max(80).optional() })); if ((await ctx.db.query("ttSocialFlags").withIndex("by_userId_and_kind", (q) => q.eq("userId", r.userId).eq("kind", "org")).take(10)).some((f) => f.status === "open")) throw fail(400, "You already have a request waiting", "WAITING"); return created({ id: await ctx.db.insert("ttSocialFlags", { kind: "org", userId: r.userId, reason: b.organisationName, data: JSON.stringify({ website: b.website ?? "", ref: b.registrationReference ?? "" }), status: "open" }) }); }),
   "GET /social/moderation": read("admin", async (ctx, r) => {
     mustAdmin(r);
-    const who = S.people(ctx), name = async (u: Id<"ttUsers">) => (await who(u)).name, reports = [], appeals = [], organisations = [];
-    for (const f of await openFlags(ctx, "report")) reports.push({ id: f._id, target_type: f.targetType, target_id: f.targetId, reason: f.reason, details: f.data ?? null, reporter: await name(f.userId), created_at: new Date(f._creationTime).toISOString() });
+    const who = S.people(ctx), name = async (u: Id<"ttUsers">) => (await who(u)).name, appeals = [], organisations = [];
     for (const f of await openFlags(ctx, "appeal")) appeals.push({ id: f._id, post_id: f.targetId ?? null, reason: f.reason, user_name: await name(f.userId) });
     for (const f of await openFlags(ctx, "org")) organisations.push({ id: f._id, organisation_name: f.reason, ...json(f.data, { website: "", ref: "" }), user_name: await name(f.userId) });
-    return { reports, appeals, organisations };
+    return { appeals, organisations };
   }),
-  "POST /social/moderation/reports/:id/resolve": write("admin", async (ctx, r) => { mustAdmin(r); const f = await flagOf(ctx, r.params.id, "report"), b = r.body(z.object({ status: z.enum(["resolved", "dismissed"]) })); await ctx.db.patch("ttSocialFlags", f._id, { status: b.status }); return OK; }),
   "POST /social/moderation/appeals/:id/resolve": write("admin", async (ctx, r) => { mustAdmin(r); const f = await flagOf(ctx, r.params.id, "appeal"), b = r.body(z.object({ status: z.enum(["resolved", "dismissed"]) })); await ctx.db.patch("ttSocialFlags", f._id, { status: b.status }); await S.notify(ctx, [f.userId], b.status === "resolved" ? "Your appeal was accepted" : "Your appeal was reviewed", f.reason.slice(0, 80), "/social"); return OK; }),
   "POST /social/moderation/organisations/:id/review": write("admin", async (ctx, r) => { mustAdmin(r); const f = await flagOf(ctx, r.params.id, "org"), b = r.body(z.object({ status: z.enum(["approved", "rejected"]) })); await ctx.db.patch("ttSocialFlags", f._id, { status: b.status }); await S.notify(ctx, [f.userId], b.status === "approved" ? `${f.reason} was approved` : `${f.reason} was not approved`, "Organisation check", "/social/studio"); return OK; }),
-  "POST /social/moderation/accounts/:id/restrict": write("admin", async (ctx, r) => {
-    mustAdmin(r);
-    const x = ctx.db.normalizeId("ttUsers", r.params.id), u = x ? await ctx.db.get("ttUsers", x) : null; if (!u) throw fail(404, "Account not found", "NOT_FOUND"); if (u.roles.includes("admin")) throw fail(400, "Owner accounts can't be restricted", "FORBIDDEN");
-    const b = r.body(z.object({ hours: z.number().int().min(1).max(24 * 30).default(24), reason: TEXT.min(3).max(300) }));
-    await ctx.db.insert("ttSocialFlags", { kind: "restrict", userId: u._id, targetId: r.userId, reason: b.reason, data: new Date(Date.now() + b.hours * HOUR).toISOString(), status: "on" });
-    await S.notify(ctx, [u._id], `Posting paused for ${b.hours} hours`, b.reason, "/onea"); return OK;
-  }),
 };
 
 export const get = internalQuery({ args: askArgs, returns: v.string(), handler: (ctx, a) => runRead(handlers, ctx, a) });

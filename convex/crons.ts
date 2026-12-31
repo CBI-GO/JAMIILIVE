@@ -3,6 +3,7 @@ import { cronJobs } from "convex/server";
 import { internal } from "./_generated/api";
 
 const crons = cronJobs();
+crons.daily("old error reports", { hourUTC: 0, minuteUTC: 19 }, internal.jamii.care.errors.sweep, {});
 crons.interval("expire payment links", { hours: 1 }, internal.jamii.business.data.expireLinks, {});
 crons.interval("close temporary collections", { hours: 1 }, internal.jamii.business.collections.closeExpired, {});
 crons.daily("repeat payments due today", { hourUTC: 5, minuteUTC: 12 }, internal.jamii.business.public.runMandates, {});

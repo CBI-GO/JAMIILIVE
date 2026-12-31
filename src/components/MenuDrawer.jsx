@@ -45,6 +45,7 @@ export default function MenuDrawer({ open, onClose, onHelp }) {
   if (has('merchant')) work.push(['/erp/pos', 'scan', 'Till (POS)']);
   if (activeMerchant?.org_type === 'county') work.push(['/county', 'county', 'County']);
   if (has('agent')) work.push(['/agent', 'agent', 'Agent']);
+  if (has('moderator') || has('admin')) work.push(['/moderation', 'flag', 'Reports']);
   if (has('admin')) work.push(['/dashboards', 'grid', 'All dashboards'], ['/admin', 'shield', 'Admin']);
   return createPortal(
     <div className="drawer-bg" onClick={onClose} role="presentation">

@@ -28,6 +28,12 @@ const ownerPhone = () => { try { return env.OWNER_PHONE && env.OWNER_EMAIL ? nor
 const ownerEmail = () => env.OWNER_EMAIL?.trim().toLowerCase() || null;
 const isOwnerPhone = (phone: string) => phone === ownerPhone();
 export const isOwner = (u: Doc<"ttUsers"> | null) => !!u && isOwnerPhone(u.phone) && u.roles.length === 1 && u.roles[0] === "admin";
+/** Who hears about problems: the owner, or every admin while there is no owner account. */
+export async function ownerIds(ctx: QueryCtx): Promise<Array<Id<"ttUsers">>> {
+  const phone = ownerPhone(), u = phone ? await ctx.db.query("ttUsers").withIndex("by_phone", (q) => q.eq("phone", phone)).first() : null;
+  if (isOwner(u)) return [u!._id];
+  return (await ctx.db.query("ttUsers").withIndex("by_phone").take(5000)).filter((x) => x.roles.includes("admin")).map((x) => x._id).slice(0, 10);
+}
 const isOwnerPass = (hx: Pass | null) => !!hx && !!ownerPhone() && hx.emailVerified && hx.email?.toLowerCase() === ownerEmail();
 
 type Pass = { sub: string; email?: string; emailVerified: boolean; name?: string };

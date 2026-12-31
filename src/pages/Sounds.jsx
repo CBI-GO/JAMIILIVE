@@ -17,6 +17,7 @@ import { ClipsPlayer, clipOfPost, clipOfVideo } from '../components/Feed.jsx';
 import { askSignIn } from '../components/SignIn.jsx';
 import { Alert, Page, VerifiedTick, useAsync } from '../components/ui.jsx';
 import { inApp } from '../appmode.jsx';
+import { openReport } from '../components/Report.jsx';
 
 export const MAX_SECONDS = 30;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -76,7 +77,7 @@ export function SoundPage() {
   const [clip, setClip] = useState(-1), [share, setShare] = useState(false), [msg, setMsg] = useState(''), [edit, setEdit] = useState(false);
   const x = d.data, s = x?.sound, clips = x ? [...x.posts.map(clipOfPost), ...x.videos.map(clipOfVideo)].filter(Boolean) : [];
   if (!x) return <Page title="Sound" back="/sounds">{d.error ? <Alert>{d.error}</Alert> : <div className="tc-skel-list"><div /><div /></div>}</Page>;
-  const report = async () => { if (!user) { askSignIn(); return; } const reason = prompt('What is wrong with this sound? (for example: "This is my song")'); if (!reason) return; try { await api(`/sounds/${s.id}/report`, { method: 'POST', body: { reason } }); setMsg('Thank you. Jamii will look at it.'); } catch (e) { setMsg(e.message); } };
+  const report = () => openReport({ type: 'sound', id: s.id, name: s.title });
   return (
     <Page title="Sound" back="/sounds">
       <section className="snd-hero">

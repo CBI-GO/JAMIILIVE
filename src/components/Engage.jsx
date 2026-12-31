@@ -11,6 +11,9 @@ import Icon from './Icon.jsx';
 import SendToChat from '../pages/jamiichat/Share.jsx';
 import { Alert, VerifiedTick, feedback } from './ui.jsx';
 import { askSignIn } from './SignIn.jsx';
+import { ReportButton, openReport } from './Report.jsx';
+
+const REPORT_AS = { item: 'item', shop: 'shop', u: 'user', ch: 'station' };
 
 /** Signed in: the share sheet also offers Ji Chat. */
 const chatOn = () => !!tokenStore.get();
@@ -122,7 +125,7 @@ export function useEngage(kind, id) {
  * The bar. Props: kind ('ch'|'u'|'shop'|'item'), id, name, labels (optional: { endorse, comments }),
  * comments: show the comment section under the bar (default true), title for comments.
  */
-export default function Engage({ kind, id, name, shareText, comments = true, commentsTitle, endorseLabel = 'Endorse', compact, endorse: canEndorse = true }) {
+export default function Engage({ kind, id, name, shareText, comments = true, commentsTitle, endorseLabel = 'Endorse', compact, endorse: canEndorse = true, report }) {
   const { user } = useAuth();
   const [s, setS, load] = useEngage(kind, id);
   const [sheet, setSheet] = useState(null), [shops, setShops] = useState([]);
@@ -153,6 +156,7 @@ export default function Engage({ kind, id, name, shareText, comments = true, com
         {!s.mine && canEndorse && s.can_be_endorsed !== false && <button type="button" className={`eg-btn ${s.endorsed ? 'on' : ''}`} onClick={() => (user ? setSheet('endorse') : askSignIn())}><Icon name="verified" size={17} /><span>{s.endorsed ? 'Endorsed' : endorseLabel}</span>{s.endorsements > 0 && <b>{num(s.endorsements)}</b>}</button>}
         {comments && <button type="button" className="eg-btn" onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Icon name="chat" size={17} /><b>{num(s.comments)}</b></button>}
         <button type="button" className="eg-btn" onClick={() => setSheet('share')}><Icon name="share" size={17} /><span>Share</span>{s.shares > 0 && <b>{num(s.shares)}</b>}</button>
+        {!s.mine && <ReportButton type={report?.type || REPORT_AS[kind]} id={report?.id || id} name={name} className="eg-btn" size={17} />}
       </div>
       {(s.followers > 0 || s.endorsements > 0) && (
         <button type="button" className="eg-social" onClick={() => setSheet(s.followers > 0 && s.canFollow !== false ? 'followers' : 'endorsers')}>
@@ -210,7 +214,7 @@ export function Comments({ kind, id, summary = null, onCount, title = 'Comments'
       <Link to={`/live/u/${c.user_id}`}><Face p={{ id: c.user_id, name: c.name, photo: c.photo }} size={child ? 28 : 34} /></Link>
       <div className="grow">
         <div className="eg-c-bubble"><b>{c.user_id === user?.id ? 'You' : c.name}{c.verified && <VerifiedTick size={11} />}</b><span>{c.body}</span></div>
-        <div className="eg-c-meta"><span>{ago(c.created_at)}</span>{!child && <button type="button" onClick={() => { setReply(c); inp.current?.focus(); }}>Reply</button>}{(c.user_id === user?.id || mod) && <button type="button" onClick={() => remove(c)}>Remove</button>}</div>
+        <div className="eg-c-meta"><span>{ago(c.created_at)}</span>{!child && <button type="button" onClick={() => { setReply(c); inp.current?.focus(); }}>Reply</button>}{(c.user_id === user?.id || mod) && <button type="button" onClick={() => remove(c)}>Remove</button>}{c.user_id !== user?.id && <button type="button" onClick={() => openReport({ type: 'comment', id: c.id, name: c.body })}>Report</button>}</div>
         {!child && kids(c).map((k) => row(k, true))}
       </div>
     </div>

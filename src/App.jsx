@@ -21,6 +21,9 @@ import Home from './pages/Home.jsx';
 import PosterLink from './pages/PosterLink.jsx';
 import Receipt from './pages/Receipt.jsx';
 import StartPageHost from './components/StartPage.jsx';
+import ReportHost from './components/Report.jsx';
+import Moderation from './pages/Moderation.jsx';
+import ErrorsPage from './pages/admin/Errors.jsx';
 import FloatTv from './components/FloatTv.jsx';
 import SignInSheet, { loginTo } from './components/SignIn.jsx';
 import { Btn, OfflineBar, Page } from './components/ui.jsx';
@@ -131,7 +134,7 @@ import { Modules, ModulePage } from './pages/plus/Modules.jsx';
 import { Activity, AdminTools } from './pages/plus/Admin.jsx';
 import { Terms, Privacy } from './pages/Legal.jsx';
 import { Cover, Farmer, CoopDesk, Credit, CreditReport, PilotAdmin, PilotPublic, TeamRides, AdminPartners } from './pages/V18.jsx';
-import SocialHome, { SocialPerson, SocialPost, SocialReels, SocialPeople, SocialGroups, SocialGroup, SocialPages, SocialSaved, SocialTag, SocialAds, SocialStudio, SocialModeration } from './pages/SocialHome.jsx';
+import SocialHome, { SocialPerson, SocialPost, SocialReels, SocialPeople, SocialGroups, SocialGroup, SocialPages, SocialSaved, SocialTag, SocialAds, SocialStudio } from './pages/SocialHome.jsx';
 import { LiveHome, LiveStation, LiveAll, LiveSwipe, StationDesk, LiveWatch, LiveVideo, LiveStudio, LivePost, LiveCreator, Following, VideosBrowse } from './pages/Live.jsx';
 import Leaders from './pages/Leaders.jsx';
 import Sounds, { SoundPage } from './pages/Sounds.jsx';
@@ -193,6 +196,7 @@ export default function App() {
       <SignInSheet />
       <Shortcuts />
       <StartPageHost />
+      <ReportHost />
 
       <ErrorBoundary>
         <OwnerGate>
@@ -376,7 +380,9 @@ export default function App() {
             <Route path="/parcel" element={<Moved from="/parcel" to="/getgo/parcel" />} />
             <Route path="/onea" element={<SocialHome />} />
             <Route path="/onea/studio" element={<Private><SocialStudio /></Private>} />
-            <Route path="/onea/moderation" element={<Private><SocialModeration /></Private>} />
+            <Route path="/onea/moderation" element={<Navigate to="/moderation" replace />} />
+            <Route path="/moderation" element={<Private><Moderation /></Private>} />
+            <Route path="/admin/errors" element={<Private role="admin"><ErrorsPage /></Private>} />
             <Route path="/onea/u/:id" element={<SocialPerson />} />
             <Route path="/onea/p/:id" element={<SocialPost />} />
             <Route path="/onea/reels" element={<SocialReels />} />

@@ -33,6 +33,7 @@ import { plusRoutes } from "./plus/routes";
 import type { Handler, Req, Res, Routes } from "./kit";
 import { asHttpError, currentSession, orFail, parse, requireUser } from "./kit";
 import { DRAFT_KEY } from "./safety";
+import { careRoutes } from "./care/routes";
 import { isSandbox, isSimulated, noRealMoney } from "./core/olefi";
 import { routes as pushRoutes } from "./core/push";
 import { routes as mediaRoutes } from "./core/media";
@@ -391,7 +392,7 @@ async function safetyCode(ctx: ActionCtx, req: Req, purpose: SafetyPurpose): Pro
  * Every endpoint. Area routes are added after the base ones, so an area can replace a placeholder
  * (e.g. wallet replaces "GET /w/home").
  */
-const AREAS: Routes[] = [hubRoutes, walletRoutes, billsRoutes, marketRoutes, eventsRoutes, socialRoutes, travelRoutes, businessRoutes, countyRoutes, schoolsRoutes, coverRoutes, moreRoutes, adminRoutes, erpRoutes, chatRoutes, netiplayRoutes, plusRoutes];
+const AREAS: Routes[] = [hubRoutes, walletRoutes, billsRoutes, marketRoutes, eventsRoutes, socialRoutes, travelRoutes, businessRoutes, countyRoutes, schoolsRoutes, coverRoutes, moreRoutes, adminRoutes, erpRoutes, chatRoutes, netiplayRoutes, plusRoutes, careRoutes];
 const routes: Record<string, Handler> = Object.assign({}, baseRoutes, ...AREAS);
 
 async function merchantFlag(ctx: ActionCtx, req: Req, flag: "block" | "subscribe", on: boolean): Promise<Res> {
@@ -486,6 +487,7 @@ export const jamiiApi = httpAction(async (ctx, request) => {
     return send(r.status ?? 200, r.json);
   } catch (e) {
     const err = asHttpError(e);
+    if (err.code === "SERVER_ERROR") await ctx.runMutation(internal.jamii.care.errors.server, { message: e instanceof Error ? e.message : String(e), place: `${request.method} ${path}`, stack: e instanceof Error ? e.stack?.slice(0, 6000) : undefined }).catch(() => null); // the owner is told
     return send(err.status, { error: err.message, code: err.code });
   }
 });

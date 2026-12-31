@@ -11,6 +11,7 @@ import { Alert, Btn, Field, Page, QrImage, feedback, useAsync } from '../compone
 import { VehicleArt, SeatMap } from '../components/Vehicles.jsx';
 import QrScanner from '../components/QrScanner.jsx';
 import { placePhoto } from '../categories.js';
+import { ReportButton } from '../components/Report.jsx';
 
 /** A real photo of a town as a background, darkened so white words stay readable. */
 const townBg = (town, w, h) => { const u = placePhoto(town, w, h); return u ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.6)), url("${u}")`, backgroundSize: 'cover', backgroundPosition: 'center', color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,.5)' } : undefined; };
@@ -130,6 +131,7 @@ export function TripPage() {
       <div className="pay-bar sticky"><div><span className="small muted">{seats.length ? `${seats.length} seat${seats.length > 1 ? 's' : ''}: ${ferry ? 'open seating' : seats.join(', ')}` : 'Tap the yellow seats'}</span><b>{kes(total)}</b></div>
         <Btn className="btn-lg" loading={busy} disabled={!seats.length} onClick={book}>Pay & book</Btn></div>
       <p className="small muted center">You pay {t.operator.name} directly by M-Pesa or Jamii Pay. Seats are held for {d.data.holdMinutes} minutes while you pay.</p>
+      <ReportButton type="trip" id={id} name={`${t.operator.name}, ${t.from} to ${t.to}`} label="Report this trip" />
     </Page>
   );
 }
@@ -152,6 +154,7 @@ export function OperatorPage() {
       <section className="inst-sec"><h3><Icon name="route" size={18} /> Routes</h3>
         {d.data.routes.map((r) => <Link key={r.from + r.to} to={`/getgo?from=${encodeURIComponent(r.from)}&to=${encodeURIComponent(r.to)}`} className="list-row"><span><b>{r.from} → {r.to}</b> <span className="small muted">· {r.trips} trips</span></span><b>from {kes(r.price)}</b></Link>)}</section>
       <section className="inst-sec"><h3><Icon name="clock" size={18} /> Next departures</h3><div className="trv-list">{d.data.next.slice(0, 6).map((t) => <TripCard key={t.id} t={t} />)}</div></section>
+      <ReportButton type="operator" id={id} name={o.name} label="Report this company" />
     </Page>
   );
 }

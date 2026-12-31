@@ -67,8 +67,8 @@
 }
 
 /* ---------- header: straight edges, one calm colour ---------- */
-html body .page > .topbar,
-html body .topbar { border-radius: 0; }
+html body .page.page > .topbar.topbar,
+html body .topbar.topbar { border-radius: 0; }
 html[data-app="jamii"] body .topbar,
 html:not([data-app]) body .topbar { background: linear-gradient(90deg, #F26A12, #D9500B); box-shadow: 0 1px 0 rgba(124, 45, 18, .28); }
 html[data-app]:not([data-app="jamii"]) body .topbar { background: linear-gradient(90deg, var(--app-color), color-mix(in srgb, var(--app-color) 84%, #000)); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
@@ -95,3 +95,34 @@ html.dark .stp-card em { color: #FDBA74; }
 .stp-glass { position: relative; aspect-ratio: 390 / 740; border-radius: 21px; overflow: hidden; background: var(--bg, #fff); }
 .stp-glass iframe { position: absolute; top: 0; left: 0; width: 390px; height: 740px; border: 0; transform-origin: 0 0; pointer-events: none; }
 .stp-wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: var(--muted); }
+
+/* ---------- reports, moderators and error alerts ---------- */
+.rpt-btn { display: inline-flex; align-items: center; align-self: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 0; background: none; color: var(--muted); font: 600 13px var(--body); cursor: pointer; }
+.rpt-btn:hover { color: var(--ink); }
+.rpt-what { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); font-weight: 700; overflow-wrap: anywhere; }
+.rpt-done { display: flex; gap: 9px; margin: 0; font-weight: 600; }
+.rpt-why { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rpt-why button { min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 11px; background: var(--card); color: var(--ink); font: 600 13.5px/1.25 var(--body); text-align: left; cursor: pointer; }
+.rpt-why button.on { border-color: #EA580C; background: color-mix(in srgb, #F26A12 11%, var(--card)); }
+.rpt-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.rpt-tabs .chip { flex: none; }
+.rpt-list { display: flex; flex-direction: column; gap: 12px; }
+.rpt-case { display: flex; flex-direction: column; gap: 11px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.rpt-case.urgent { border-color: #DC2626; }
+.rpt-case header { display: flex; align-items: flex-start; gap: 11px; }
+.rpt-case header img, .rpt-ico { flex: none; width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+.rpt-ico { display: grid; place-items: center; background: color-mix(in srgb, #F26A12 13%, transparent); color: #C2410C; }
+html.dark .rpt-ico { color: #FDBA74; }
+.rpt-case header .grow { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rpt-case header small { font-size: 12px; color: var(--muted); }
+.rpt-case header b { overflow-wrap: anywhere; line-height: 1.3; }
+.rpt-text { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.rpt-case ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rpt-case li { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 13.5px; overflow-wrap: anywhere; }
+.rpt-case footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.rpt-msgs { display: flex; flex-direction: column; gap: 5px; margin-top: 5px; }
+.rpt-msgs p { align-self: flex-start; max-width: 88%; margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--card); }
+.rpt-msgs p.mine { align-self: flex-end; }
+.rpt-msgs small { display: block; font-size: 11px; color: var(--muted); }
+.rpt-stack { max-height: 220px; margin: 8px 0 0; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); font-size: 11.5px; overflow: auto; }
+@media (min-width: 900px) { .rpt-list { max-width: 760px; } }

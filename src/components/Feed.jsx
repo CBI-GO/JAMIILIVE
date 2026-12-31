@@ -15,6 +15,7 @@ import { Mark } from './Player.jsx';
 import { askSignIn } from './SignIn.jsx';
 import { VerifiedTick } from './ui.jsx';
 import { Img, ItemCard } from '../pages/Market.jsx';
+import { ReportButton, openReport } from './Report.jsx';
 
 export function useEndless(endpoint) {
   const [items, setItems] = useState([]); const [page, setPage] = useState(0); const [busy, setBusy] = useState(false); const [end, setEnd] = useState(false); const [err, setErr] = useState('');
@@ -224,7 +225,7 @@ function Talk({ post, onCount }) {
   const one = (c, kid) => (
     <div key={c.id} className={`tk ${kid ? 'kid' : ''}`}><Face p={{ id: c.user_id, name: c.name, photo: c.photo }} size={kid ? 28 : 34} />
       <div><span className="tk-b"><b><Link to={`/onea/u/${c.user_id}`}>{nice(c.name)}</Link>{c.author && <i>Writer</i>}{c.pinned && <i>Pinned</i>}</b><span>{c.body}{c.edited && <small className="muted"> (edited)</small>}</span></span>
-        <span className="tk-a"><small>{ago(c.created_at)}</small><button type="button" className={c.liked ? 'on' : ''} onClick={() => act(() => call(`/social/comments/${c.id}/like`))}>Like</button><button type="button" onClick={() => setTo(c)}>Answer</button>{c.likes > 0 && <em>{num(c.likes)} ♥</em>}{c.user_id === user?.id && <button type="button" onClick={() => { const body = window.prompt('Change your comment', c.body); if (body !== null && body.trim() && body.trim() !== c.body) act(() => api(`/social/comments/${c.id}`, { method: 'PATCH', body: { body: body.trim() } })); }}>Edit</button>}{(c.user_id === user?.id || d.mine) && <button type="button" onClick={() => act(async () => { await call(`/social/comments/${c.id}`, undefined, 'DELETE'); onCount(-1); })}>Remove</button>}</span>
+        <span className="tk-a"><small>{ago(c.created_at)}</small><button type="button" className={c.liked ? 'on' : ''} onClick={() => act(() => call(`/social/comments/${c.id}/like`))}>Like</button><button type="button" onClick={() => setTo(c)}>Answer</button>{c.user_id !== user?.id && <button type="button" onClick={() => openReport({ type: 'comment', id: c.id, name: c.body })}>Report</button>}{c.likes > 0 && <em>{num(c.likes)} ♥</em>}{c.user_id === user?.id && <button type="button" onClick={() => { const body = window.prompt('Change your comment', c.body); if (body !== null && body.trim() && body.trim() !== c.body) act(() => api(`/social/comments/${c.id}`, { method: 'PATCH', body: { body: body.trim() } })); }}>Edit</button>}{(c.user_id === user?.id || d.mine) && <button type="button" onClick={() => act(async () => { await call(`/social/comments/${c.id}`, undefined, 'DELETE'); onCount(-1); })}>Remove</button>}</span>
         {!kid && list.filter((x) => x.parent_id === c.id).map((x) => one(x, true))}</div></div>
   );
   return (
@@ -251,7 +252,7 @@ export function PostCard({ p, why, following, onChanged, showEvent, open }) {
     {p.open && !mine && <button type="button" onClick={need(async () => { await call('/social/posts', { repostOf: p.id }); setNote('It is on your page now.'); })}><Icon name="swap" size={18} />Post it on my page</button>}
     {mine && !p.page && !p.group && <button type="button" onClick={need(async () => { const r = await call(`/social/posts/${p.id}/pin`); setNote(r.pinned ? 'This post stays on top of your page.' : 'It is not on top any more.'); })}><Icon name="pin" size={18} />{p.pinned ? 'Take from the top' : 'Keep on top of my page'}</button>}
     {(mine || has('admin')) && <button type="button" onClick={need(async () => { if (!window.confirm('Remove this post?')) return; await call(`/social/posts/${p.id}`, undefined, 'DELETE'); setGone('The post is removed.'); onChanged?.(); })}><Icon name="close" size={18} />Remove</button>}
-    {!mine && <button type="button" onClick={need(async () => { await call(`/social/posts/${p.id}/report`); setGone('Thank you. We will look at it.'); })}><Icon name="flag" size={18} />Report</button>}
+    {!mine && <ReportButton type="post" id={p.id} name={p.body?.slice(0, 90)} className="" size={18} />}
   </More>;
   const sub = [p.pinned && 'Pinned', ago(at), p.place, p.feeling && `feeling ${p.feeling}`, p.group?.name, p.audience === 'followers' && 'Followers only'].filter(Boolean).join(' · ');
   const head = <Head to={to} who={{ id: f[1], name: p.user_name, photo: p.user_photo }} name={p.user_name} ok={p.user_verified} sub={sub} why={why} example={p.example} menu={menu} follow={!mine && following !== undefined && !following ? <Follow kind={f[0]} id={f[1]} on={following} /> : null} />;
@@ -525,7 +526,7 @@ function ReelMore({ x, prefs, setPrefs, onClose, onGone }) {
         {direct && x.noDownload && !x.mine && <p className="small muted" style={{ margin: 0 }}>The creator does not allow saving this video.</p>}
         <button type="button" onClick={need(async () => { await call('/social/reels/nope', { key: x.key?.split('~')[0], on: true }); setMsg('We will show fewer reels like this.'); onGone?.(x.key); })}><Icon name="eye" />Not interested</button>
         {person && <button type="button" onClick={need(async () => { await call('/social/reels/nope', { creator: x.who.id, on: true }); setMsg(`Reels from ${nice(x.name)} are hidden.`); onGone?.(x.key, x.who.id); })}><Icon name="close" />Hide reels from {nice(x.name).split(' ')[0]}</button>}
-        {x.kind === 'post' && <button type="button" className="bad" onClick={need(async () => { const reason = prompt('What is wrong with this reel?'); if (!reason) return; await call(`/social/posts/${x.id}/report`, { reason }); setMsg('Thank you. Our team will look at it.'); })}><Icon name="flag" />Report</button>}
+        {(x.kind === 'post' || x.kind === 'v') && !x.mine && <ReportButton type={x.kind === 'v' ? 'video' : 'post'} id={x.id} name={x.title} className="bad" size={24} onOpen={onClose} />}
       </div>
       {msg && <p className="small ok-text">{msg}</p>}
     </div>

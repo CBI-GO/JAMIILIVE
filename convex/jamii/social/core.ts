@@ -25,6 +25,10 @@ export function people(ctx: QueryCtx) {
 }
 export const personOf = async (ctx: QueryCtx, id: string) => { const uid = ctx.db.normalizeId("ttUsers", id), u = uid ? await ctx.db.get("ttUsers", uid) : null; if (!u || u.status !== "active") throw fail(404, "Person not found", "NOT_FOUND"); return u; };
 
+/** A paused account can pay, chat and read, but cannot publish anything (reports: convex/jamii/care). */
+export const paused = async (ctx: QueryCtx, u: Uid) => (await ctx.db.query("ttSocialFlags").withIndex("by_userId_and_kind", (q) => q.eq("userId", u).eq("kind", "restrict")).order("desc").take(20)).some((f) => f.status === "on" && (f.data ?? "") > nowIso());
+export async function mayPublish(ctx: QueryCtx, u: Uid) { if (await paused(ctx, u)) throw fail(403, "You cannot post for now. Open your notifications to see why and until when.", "RESTRICTED"); }
+
 // ---------------- blocks ----------------
 export const blocks = (ctx: QueryCtx, me: Uid, other: Uid) => ctx.db.query("ttSocialBlocks").withIndex("by_userId_and_otherId", (q) => q.eq("userId", me).eq("otherId", other)).first();
 export const blockedSet = async (ctx: QueryCtx, me: Me) => new Set(!me ? [] : (await ctx.db.query("ttSocialBlocks").withIndex("by_userId_and_otherId", (q) => q.eq("userId", me)).take(500)).map((b) => b.otherId as string));
@@ -63,6 +67,7 @@ export async function comments(ctx: QueryCtx, target: string, n: number, before?
   return out; // newest first
 }
 export async function comment(ctx: MutationCtx, u: Doc<"ttUsers">, target: string, body: string, parentId?: string) {
+  await mayPublish(ctx, u._id);
   if ((await ctx.db.query("ttSocialComments").withIndex("by_userId", (q) => q.eq("userId", u._id).gt("_creationTime", Date.now() - 20_000)).take(6)).length >= 5) throw fail(400, "Slow down a little", "TOO_FAST");
   const c = (await ctx.db.get("ttSocialComments", await ctx.db.insert("ttSocialComments", { target, userId: u._id, body, parentId, hidden: false })))!;
   return { id: c._id, body, created_at: iso(c), parent_id: parentId ?? null, user_id: u._id, name: nameOf(u), verified: !!u.verifiedAt };

@@ -8,6 +8,7 @@ import { api, kes } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import { Alert, Btn, Page, feedback, useAsync } from '../components/ui.jsx';
 import { PlacePicker, MiniMap } from '../components/PlacePicker.jsx';
+import { ReportButton } from '../components/Report.jsx';
 /** "3 min ago": shown instead of an ETA when the driver's location is old (Batch 9: never an invented ETA). */
 const seenAgo = (at) => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 
@@ -139,6 +140,7 @@ export function RideTrack() {
         <input placeholder="Comment (optional)" value={why} onChange={(e) => setWhy(e.target.value)} />
         <Btn disabled={!stars} loading={busy === 'r'} onClick={() => act('r', 'rate', { stars, comment: why || undefined })}>Send rating</Btn></section>}
       {['completed', 'cancelled', 'no_driver'].includes(r.status) && <Link className="btn btn-primary" to="/getgo/rides">Book another ride</Link>}
+      {r.driver && r.as === 'rider' && <ReportButton type="ride" id={id} name={`${r.driver.name}, ${r.driver.plate}`} label="Report the driver" />}
     </Page>
   );
 }

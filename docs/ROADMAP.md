@@ -13,7 +13,7 @@ How this was checked: every fixed page was opened on a phone screen as a member 
 4. **Licence** answer from Olefi or the Central Bank, and an advocate's check of Terms and Privacy.
 5. **Own web address** (domain), then save it in Google sign-in, Reawap and Olefi.
 6. **Database backups.** No backup is set up in the code; switch on Convex backups.
-7. **Error alerts.** A screen that breaks only writes to that phone's own log. Nobody at Jamii is told.
+7. ~~Error alerts~~ **Done.** When a screen breaks or the server fails, the owner gets a notice and it is listed in Owner, Error alerts. Jobs that run on a timer are not covered yet.
 8. **Kiswahili.** Only the first customer screens have it, and a native speaker has not checked it.
 
 ## 2. People (roles)
@@ -37,19 +37,19 @@ How this was checked: every fixed page was opened on a phone screen as a member 
 | Chama, SACCO and church member | The leader's tools | The member's own page: what I paid, what I owe, loans, minutes |
 | Farmer | Co-op deliveries and payments | Prices by town, farm inputs, vet visits |
 | County officer | Permits, parking, enforcement | Citizen reports with a photo and an answer |
-| Moderator | The owner does it | A role that sees only reports. Today: support, finance, compliance, auditor |
+| Moderator | **Done.** Sees only reports. The owner adds them in Owner, Reports, Moderators | A daily summary, and answers ready to use |
 | Insurer and lender | Partner list | Their own login: claims, policies, repayments |
 
 ## 3. Pages missing, area by area
 
 1. **Ji Chat**: automatic backup of all chats (one chat can be exported today), and a PIN lock for one chat.
 2. **Wallet**: bank withdrawal, airtime and data.
-3. **Jamii Market**: report a product or shop, group buying (many people, lower price).
-4. **Jamii Live**: tips for people who are live, report a live, subtitles.
-5. **Jamii Events**: report an event.
-6. **GetGo**: report a driver or a stay, loads for trucks.
+3. **Jamii Market**: group buying (many people, lower price).
+4. **Jamii Live**: tips for people who are live, subtitles.
+5. **Jamii Events**: a waiting list when tickets are sold out.
+6. **GetGo**: report a stay, loads for trucks.
 7. **Onea**: earnings for creators.
-8. **Jobs**: report a job (false jobs are common), a CV made from the profile, interview times.
+8. **Jobs**: a CV made from the profile, interview times.
 9. **Netiplay**: kids profile, paying for a film.
 10. **Health, Rent, Fundi, Loads**: four new areas (see roles above).
 11. **Help**: written answers that can be searched, and a page showing whether Jamii, M-Pesa and WhatsApp work right now.
@@ -58,12 +58,15 @@ How this was checked: every fixed page was opened on a phone screen as a member 
 
 | | Chat | Onea | Market | Live | Events | GetGo | Jobs | Netiplay |
 |---|---|---|---|---|---|---|---|---|
-| Report button | yes | yes | **no** | **no** | **no** | **no** | **no** | yes |
+| Report button | yes | yes | yes | yes | yes | yes | yes | yes |
 | Pay with JiPay | yes | n/a | yes | n/a | yes | yes | n/a | **no** |
 
 Rules for all of them, old and new:
 
-1. **Report and block**, in the same place everywhere, with one list for the moderator. Today a person must type an ID in a form for some things.
+1. **Report**: done, one button and one list. **Block** in the same place everywhere is next; today it is in Ji Chat.
+
+   ![Reports](screenshots/reports.png)
+
 2. **Chat button** (Ji Chat) to the seller, driver, organiser or employer.
 3. **Share** with a picture and title that WhatsApp can show.
 4. **Global Search** finds it.
@@ -78,7 +81,7 @@ Rules for all of them, old and new:
 
 ## 5. Order of work
 
-1. **Safe to open**: section 1, the report button everywhere, the moderator role, error alerts.
+1. **Safe to open**: section 1. The report button everywhere, the moderator role and error alerts are done.
 2. **Easy to find and share**: pictures on shared links, pages for Google, Kiswahili.
 3. **Daily money**: airtime, bank withdrawal, chama and SACCO member page, rent.
 4. **New earners**: creator tips, fundi booking, loads for trucks.

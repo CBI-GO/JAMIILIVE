@@ -19,6 +19,7 @@ import * as S from "./core";
 import { tally } from "./stats";
 import { postOut } from "./data";
 import { videoOut } from "./live";
+import { fileReport } from "../care/reports";
 
 type Sound = Doc<"ttSocialSounds">;
 export const MAX_SECONDS = 30;
@@ -83,6 +84,7 @@ export const handlers: Handlers = {
   }),
   /** Share a sound (uploaded in the app first). At most 30 seconds; the person confirms it is theirs to share. */
   "POST /sounds": write("user", async (ctx, r) => {
+    await S.mayPublish(ctx, r.userId);
     const b = r.body(z.object({
       title: NAME, artist: S.txt(80), url: S.MEDIA, coverUrl: S.MEDIA.optional(), shopId: S.ID.optional(),
       durationS: z.number().min(1, "The sound is too short").max(MAX_SECONDS + 0.6, `A sound can be at most ${MAX_SECONDS} seconds. Pick the best ${MAX_SECONDS} seconds.`),
@@ -114,29 +116,23 @@ export const handlers: Handlers = {
   /** "This is my song" / "This is not allowed": three reports hide it until an admin decides. */
   "POST /sounds/:id/report": write("user", async (ctx, r) => {
     const s = await soundOf(ctx, r.params.id), { reason } = r.body(z.object({ reason: z.string().trim().min(3, "Say what is wrong").max(500) }));
-    const mine = (await ctx.db.query("ttSocialFlags").withIndex("by_userId_and_kind", (q) => q.eq("userId", r.userId).eq("kind", "report")).order("desc").take(200)).find((f) => f.targetType === "sound" && f.targetId === s._id);
-    if (mine) return { ok: true, already: true };
-    await ctx.db.insert("ttSocialFlags", { kind: "report", userId: r.userId, targetType: "sound", targetId: s._id, reason, status: "open" });
-    const all = (await ctx.db.query("ttSocialFlags").withIndex("by_kind_and_status", (q) => q.eq("kind", "report").eq("status", "open")).take(2000)).filter((f) => f.targetType === "sound" && f.targetId === s._id);
-    if (all.length >= 3 && s.status === "active") {
-      await ctx.db.patch("ttSocialSounds", s._id, { status: "review" });
-      const admins = (await ctx.db.query("ttUsers").take(2000)).filter((u) => u.roles.includes("admin")).map((u) => u._id);
-      await S.notify(ctx, admins, `Sound hidden for review: ${s.title}`, reason, `/admin/sounds`);
-    }
+    const { already, open } = await fileReport(ctx, r.userId, { type: "sound", id: s._id, why: "copied", note: reason });
+    if (already) return { ok: true, already };
+    if (open >= 3 && s.status === "active") await ctx.db.patch("ttSocialSounds", s._id, { status: "review" });
     return S.OK;
   }),
   /** Admin: reported sounds. */
   "GET /sounds/admin/review": read("admin", async (ctx, r) => {
     const who = S.people(ctx), flags = (await ctx.db.query("ttSocialFlags").withIndex("by_kind_and_status", (q) => q.eq("kind", "report").eq("status", "open")).take(2000)).filter((f) => f.targetType === "sound");
     const ids = [...new Set(flags.map((f) => f.targetId!))], items = [];
-    for (const id of ids.slice(0, 100)) { const s = await soundOf(ctx, id).catch(() => null); if (s) items.push({ ...(await soundOut(ctx, s, r.me, who)), reports: flags.filter((f) => f.targetId === id).map((f) => f.reason) }); }
+    for (const id of ids.slice(0, 100)) { const s = await soundOf(ctx, id).catch(() => null); if (s) items.push({ ...(await soundOut(ctx, s, r.me, who)), reports: flags.filter((f) => f.targetId === id).map((f) => f.note ?? f.reason) }); }
     return { items };
   }),
   /** Admin: keep it (reports closed) or take it down. */
   "POST /sounds/:id/decide": write("admin", async (ctx, r) => {
     const s = await soundOf(ctx, r.params.id), { keep } = r.body(z.object({ keep: z.boolean() }));
     await ctx.db.patch("ttSocialSounds", s._id, { status: keep ? "active" : "removed" });
-    for (const f of (await ctx.db.query("ttSocialFlags").withIndex("by_kind_and_status", (q) => q.eq("kind", "report").eq("status", "open")).take(2000)).filter((x) => x.targetType === "sound" && x.targetId === s._id)) await ctx.db.patch("ttSocialFlags", f._id, { status: "done", data: JSON.stringify({ keep, at: nowIso() }) });
+    for (const f of (await ctx.db.query("ttSocialFlags").withIndex("by_kind_and_status", (q) => q.eq("kind", "report").eq("status", "open")).take(2000)).filter((x) => x.targetType === "sound" && x.targetId === s._id)) await ctx.db.patch("ttSocialFlags", f._id, { status: keep ? "dismissed" : "resolved", decision: keep ? "keep" : "hide", byId: r.userId, decidedAt: Date.now() });
     if (!keep) await S.notify(ctx, [s.userId], `Your sound “${s.title}” was taken down`, "Somebody showed that it was not yours to share.", "/sounds?sort=mine");
     return S.OK;
   }),
