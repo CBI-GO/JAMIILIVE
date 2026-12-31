@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Children, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -46,6 +46,9 @@ export function goBack(navigate, back, start = '/') {
   else navigate(typeof back === 'string' ? back : start || '/', { replace: true });
 }
 
+/** Shown by phone.css only when a page has nothing but a message ("Only the people of this station can do this"): nobody is left without a next step. */
+export const Onward = () => <nav className="onward" aria-label="Where to go"><Link className="btn btn-ghost" to="/">Home</Link><Link className="btn btn-ghost" to="/search">Search Jamii</Link><Link className="btn btn-ghost" to="/support">Ask for help</Link></nav>;
+
 export function Page({ title, subtitle, back, action, children, nav = true, icons, bar }) {
   const navigate = useNavigate();
   const { user, activeMerchant } = useAuth();
@@ -73,7 +76,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
           <div className="topbar-action">{action}{showIcons && <HeaderIcons onHelp={label ? () => setHelp(true) : null} />}</div>
         </header>
       )}
-      <main className="content">{nav && <GetAppOffer />}{bar}{children}</main>
+      <main className="content">{nav && <GetAppOffer />}{bar}{children}<Onward /></main>
       {nav && <MiniPlayer />}
       {nav && <BottomNav />}
       {nav && <FloatSearch />}
@@ -306,7 +309,7 @@ export function Field({ label, hint, children }) {
   );
 }
 
-export const Alert = ({ kind = 'error', children }) => (children ? <div className={`alert alert-${kind}`}>{children}</div> : null);
+export const Alert = ({ kind = 'error', children }) => (Children.toArray(children).some((c) => c !== '') ? <div className={`alert alert-${kind}`}>{children}</div> : null);
 
 const STATUS_LABEL = { SUCCESS: 'Paid', FAILED: 'Failed', TIMEOUT: 'No response', PENDING: 'Waiting…' };
 export function StatusPill({ status }) {

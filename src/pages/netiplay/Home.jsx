@@ -116,7 +116,7 @@ export function NetiplayList() {
   return (
     <Page title="My List" subtitle="Netiplay" back="/netiplay">
       <div className="np">
-        {!user ? <p className="np-empty">Log in to keep a list.</p> : !d ? <div className="np-skel"><i /></div> : d.items.length ? <div className="np-grid">{d.items.map((t) => <Poster key={t.id} t={t} />)}</div> : <p className="np-empty">Tap <b>My List</b> on any film or show to keep it here.</p>}
+        {!user ? <p className="np-empty">Log in to keep a list.</p> : !d ? <div className="np-skel"><i /></div> : d.items.length ? <div className="np-grid">{d.items.map((t) => <Poster key={t.id} t={t} />)}</div> : <p className="np-empty"><span>Tap <b>My List</b> on any film or show to keep it here.</span><Link className="np-btn" to="/netiplay">Find a film</Link></p>}
       </div>
     </Page>
   );

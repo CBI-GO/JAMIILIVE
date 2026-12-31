@@ -60,7 +60,7 @@ export default function NetiplayTitle() {
     if (!user) { askSignIn(); return; }
     const r = await api(`/netiplay/list/${t.id}`, { method: 'POST' }).catch(() => null); if (r) setT({ ...t, listed: r.listed });
   };
-  if (err) return <Page title="Netiplay" back="/netiplay"><div className="np"><p className="np-empty">{err}</p></div></Page>;
+  if (err) return <Page title="Netiplay" back="/netiplay"><div className="np"><p className="np-empty"><span>{err}</span><Link className="np-btn" to="/netiplay">See all films</Link></p></div></Page>;
   if (!t) return <Page title="" back="/netiplay"><div className="np"><div className="np-skel"><i /><i /></div></div></Page>;
   const yt = ytId(t.trailer);
   const playTo = t.kind === 'show' ? (next ? `/netiplay/watch/${t.id}?ep=${next.id}` : null) : `/netiplay/watch/${t.id}`;

@@ -142,7 +142,7 @@ export function More() {
         <Link to="/map" className="big-tile tone-teal"><span className="big-ico"><Icon name="store" /></span><b>Shops near me</b><span>Who takes Jamii</span></Link>
         <Link to="/compare" className="big-tile tone-violet"><span className="big-ico"><Icon name="activity" /></span><b>Compare prices</b><span>Across supermarkets</span></Link>
       </div>
-      {(offers.data?.items || []).length > 0 && <Section title="Offers for you" open>{offers.data.items.map((o) => <div key={o.id} className="list-row"><div><b>{o.title}</b><div className="small muted">{o.business_name}{o.ends_on ? ` · until ${String(o.ends_on).slice(0, 10)}` : ''}</div>{o.body && <div className="small">{o.body}</div>}</div><Link className="link small" to={`/p/m/${o.till_code}`}>Pay</Link></div>)}</Section>}
+      {(offers.data?.items || []).length > 0 && <Section title="Offers for you" open>{offers.data.items.map((o) => <div key={o.id} className="list-row"><div><b>{o.title}</b><div className="small muted">{o.business_name}{o.ends_on ? ` · until ${String(o.ends_on).slice(0, 10)}` : ''}</div>{o.body && <div className="small">{o.body}</div>}</div>{o.till_code && <Link className="link small" to={`/p/m/${o.till_code}`}>Pay</Link>}</div>)}</Section>}
       <Section title="Where my money went">
         <input aria-label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         <Bars rows={sp.data?.items || []} label={(r) => r.category} value={(r) => r.total} />
@@ -187,7 +187,7 @@ export function MapPage() {
     <Shell title="Shops that take Jamii">
       <input aria-label="Search" placeholder="Search shop or type" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="list">{(d.data?.items || []).map((m) => <div key={`${m.till_code}-${m.id ?? m.name ?? ""}`} className="list-row"><div>{m.business_name} {m.verified && <span className="pill pill-ok">✓</span>}<div className="small muted">{m.category} · {m.location}</div></div>
-        <span className="row gap small"><a className="link" href={`https://www.openstreetmap.org/?mlat=${m.lat}&mlon=${m.lng}#map=17/${m.lat}/${m.lng}`} target="_blank" rel="noreferrer">Map</a><Link className="link" to={`/p/m/${m.till_code}`}>Pay</Link></span></div>)}</div>
+        <span className="row gap small"><a className="link" href={`https://www.openstreetmap.org/?mlat=${m.lat}&mlon=${m.lng}#map=17/${m.lat}/${m.lng}`} target="_blank" rel="noreferrer">Map</a>{m.till_code ? <Link className="link" to={`/p/m/${m.till_code}`}>Pay</Link> : m.slug ? <Link className="link" to={`/b/${m.slug}`}>Open</Link> : null}</span></div>)}</div>
       <Link className="btn btn-ghost" to="/sticker">Get a "Jamii accepted here" sticker</Link>
     </Shell>
   );
@@ -541,9 +541,9 @@ export function ParentView() {
 export function BusTrack() {
   const { id } = useParams();
   const k = new URLSearchParams(location.search).get('k');
-  const [v, setV] = useState(null);
-  useEffect(() => { const load = () => api(`/v6/public/bus/${id}?k=${encodeURIComponent(k || '')}`).then(setV).catch(() => { }); load(); const iv = setInterval(load, 15000); return () => clearInterval(iv); }, [id, k]);
-  return <Shell title="School bus">{v && <><p>{v.plate} · last seen {fmtDate(v.last_seen_at)}{v.last_speed != null ? ` · ${v.last_speed} km/h` : ''}</p>{v.last_lat && <a className="btn" href={`https://www.openstreetmap.org/?mlat=${v.last_lat}&mlon=${v.last_lng}#map=16/${v.last_lat}/${v.last_lng}`} target="_blank" rel="noreferrer">See on map</a>}</>}</Shell>;
+  const [v, setV] = useState(null), [bad, setBad] = useState('');
+  useEffect(() => { const load = () => api(`/v6/public/bus/${id}?k=${encodeURIComponent(k || '')}`).then(setV).catch((e) => setBad(e.message)); load(); const iv = setInterval(load, 15000); return () => clearInterval(iv); }, [id, k]);
+  return <Shell title="School bus">{!v && <Alert>{bad}</Alert>}{v && <><p>{v.plate} · last seen {fmtDate(v.last_seen_at)}{v.last_speed != null ? ` · ${v.last_speed} km/h` : ''}</p>{v.last_lat && <a className="btn" href={`https://www.openstreetmap.org/?mlat=${v.last_lat}&mlon=${v.last_lng}#map=16/${v.last_lat}/${v.last_lng}`} target="_blank" rel="noreferrer">See on map</a>}</>}</Shell>;
 }
 export function RegisterEvent() {
   const { till, event } = useParams();

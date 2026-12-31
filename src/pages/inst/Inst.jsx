@@ -101,7 +101,7 @@ export function People() {
   const { sorted, sort, setSort } = useSorted(d.data?.items, PEOPLE_SORTS, 'inst-people');
   return (
     <Page title={cap(word)} back="/inst" action={can(o, 'people_edit') && <button type="button" className="icon-btn" aria-label="Add" onClick={() => setSheet('add')}><Icon name="plus" size={20} /></button>}>
-      <div className="search-row"><Icon name="search" size={18} /><input placeholder={`Search ${word} by name or number`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="search-row with-ico"><Icon name="search" size={18} /><input placeholder={`Search ${word} by name or number`} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="chips scroll">
         <button type="button" className={`chip ${!cls ? 'on' : ''}`} onClick={() => setCls('')}>All</button>
         {(classes.data?.items || []).map((c) => <button key={c.id} type="button" className={`chip ${cls === c.id ? 'on' : ''}`} onClick={() => setCls(c.id)}>{c.name} <small>{c.size}</small></button>)}
@@ -136,7 +136,7 @@ function PersonSheet({ word, classes, onClose, onDone }) {
         <div className="grid-2"><Field label={word === 'students' ? 'Admission no.' : 'Number'}><input value={f.refNo} onChange={set('refNo')} /></Field>
           <Field label="Gender"><select value={f.gender} onChange={set('gender')}><option value="">—</option><option value="F">Female</option><option value="M">Male</option></select></Field></div>
         {classes.length > 0 && <Field label="Class"><select value={f.classId} onChange={set('classId')}><option value="">No class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
-        <Field label="Date of birth"><input type="date" value={f.dob} onChange={set('dob')} /></Field>
+        <Field label="Date of birth"><input type="date" aria-label="Date" value={f.dob} onChange={set('dob')} /></Field>
         <b className="small">Parent / guardian {word === 'students' ? '(gets gate notices and the portal)' : '(next of kin)'}</b>
         <div className="grid-2"><input placeholder="Name" value={f.gName} onChange={set('gName')} /><input placeholder="Phone 07…" inputMode="tel" value={f.gPhone} onChange={set('gPhone')} /></div>
         <select value={f.gRel} onChange={set('gRel')}>{['Parent', 'Mother', 'Father', 'Guardian', 'Sponsor', 'Next of kin'].map((x) => <option key={x}>{x}</option>)}</select>
@@ -253,7 +253,7 @@ export function Classes() {
       <Msg msg={msg} />
       <section className="inst-sec"><h3><Icon name="layers" size={18} /> Classes</h3>
         <div className="class-grid">{(cl.data?.items || []).map((c) => <div key={c.id} className="class-card"><b>{c.name}</b><span className="small muted">{c.size} {o?.word || 'students'}</span><span className="small">{c.class_teacher || 'No class teacher'}</span></div>)}</div>
-        {(edit || can(o, 'people_edit')) && <div className="row gap"><input className="grow" placeholder="New class e.g. Grade 4 East" value={nc.name} onChange={(e) => setNc({ ...nc, name: e.target.value })} />
+        {(edit || can(o, 'people_edit')) && <div className="row gap fit"><input className="grow" placeholder="New class e.g. Grade 4 East" value={nc.name} onChange={(e) => setNc({ ...nc, name: e.target.value })} />
           <select value={nc.classTeacherId} onChange={(e) => setNc({ ...nc, classTeacherId: e.target.value })} aria-label="Class teacher"><option value="">Class teacher</option>{(te.data?.items || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <Btn loading={busy} disabled={!nc.name} onClick={() => run(async () => { await api('/ims/classes', { method: 'POST', body: { name: nc.name, classTeacherId: nc.classTeacherId || null } }); setNc({ name: '', classTeacherId: '' }); cl.reload(); })}>Add</Btn></div>}
       </section>
@@ -368,7 +368,7 @@ export function Lessons() {
       {can(o, 'lessons') && <section className="inst-sec stack"><h3><Icon name="book" size={18} /> Log a lesson</h3>
         <div className="grid-2"><select value={f.classId} onChange={(e) => setF({ ...f, classId: e.target.value })}><option value="">Class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
           <select value={f.subjectId} onChange={(e) => setF({ ...f, subjectId: e.target.value })}><option value="">Subject</option>{(su.data?.items || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-        <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+        <input type="date" aria-label="Date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
         <input placeholder="Topic taught" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} />
         <input placeholder="Homework (parents see it in the portal)" value={f.homework} onChange={(e) => setF({ ...f, homework: e.target.value })} />
         <div className="seg">{[['taught', 'Taught'], ['planned', 'Planned'], ['missed', 'Missed']].map(([k, t]) => <button key={k} type="button" className={f.status === k ? 'on' : ''} onClick={() => setF({ ...f, status: k })}>{t}</button>)}</div>
@@ -478,7 +478,7 @@ export function Gate() {
     catch (e) { setErr(e.message); feedback(false); }
   };
   return (
-    <Page title="Gate in / out" back="/inst" nav={false} action={<Link to="/inst/gatedesk" className="btn btn-small">Pick-up · leave-out · visitors</Link>}>
+    <Page title="Gate in / out" back="/inst" nav={false} action={<Link to="/inst/gatedesk" className="btn btn-small">Gate desk</Link>}>
       <div className="seg">{[['auto', 'Auto'], ['in', 'In only'], ['out', 'Out only']].map(([k, t]) => <button key={k} type="button" className={dir === k ? 'on' : ''} onClick={() => setDir(k)}>{t}</button>)}</div>
       <div className="gate-scan"><QrScanner onScan={scan} cooldownMs={2500} /></div>
       <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (code.trim()) { scan(code.trim()); setCode(''); } }}><input className="grow" placeholder="Or type admission number" value={code} onChange={(e) => setCode(e.target.value)} /><Btn type="submit" variant="ghost">Go</Btn></form>

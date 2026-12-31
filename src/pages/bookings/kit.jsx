@@ -15,7 +15,7 @@ export const onDay = (t) => fmt(t, { weekday: 'short', day: 'numeric', month: 's
 export const isoDay = (add = 0) => new Date(Date.now() + 3 * 3600_000 + add * 864e5).toISOString().slice(0, 10);
 export const post = (path, body = {}, method = 'POST') => api(path, { method, body });
 
-const TABS = [['/', 'home', 'Jamii'], ['/bookings', 'sparkle', 'Explore'], ['/bookings/search', 'search', 'Search'], ['/bookings/saved', 'heart', 'Saved'], ['/bookings/mine', 'calendar', 'My bookings']];
+const TABS = [['/', 'home', 'Jamii'], ['/bookings', 'sparkle', 'Explore'], ['/bookings/search', 'search', 'Search'], ['/bookings/saved', 'heart', 'Saved'], ['/bookings/mine', 'calendar', 'Booked']];
 const Bar = () => <nav className="bk-bar" aria-label="Bookings">{TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end className={({ isActive }) => (isActive ? 'on' : '')}><Icon name={icon} size={22} /><span>{label}</span></NavLink>)}</nav>;
 export function BookPage({ children, back = '/bookings', ...rest }) { return <Page back={back} subtitle="Bookings" bar={<Bar />} {...rest}><div className="bk">{children}</div></Page>; }
 

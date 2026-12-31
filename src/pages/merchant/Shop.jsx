@@ -198,7 +198,7 @@ export function Kitchen() {
             <ul>{(o.lines || []).map((l, j) => <li key={j}>{l.qty} × {l.label}</li>)}</ul>
             <span className="small">Tap → {next[k]}</span>
           </button>
-        ))}</section>
+        ))}{d.data && !(d.data.orders || []).some((o) => o.order_status === k) && <p className="kitchen-none">{k === 'new' ? 'No new orders. They come here by themselves.' : 'None'}</p>}</section>
       ))}</div>
     </div>
   );

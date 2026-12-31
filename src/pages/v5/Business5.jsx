@@ -44,7 +44,7 @@ export function BrandHome() {
           <Link className="btn btn-ghost" to={`/chat/to-business?slug=${slug}`}>Chat with {b.name} on Ji Chat</Link>
           {!mine && <ReportButton type="business" id={slug} name={b.name} label="Report this business" />}
           <AddBrandApp kind="b" slug={slug} name={b.name} />
-          <span className="muted small">Powered by Jamii · payments by Jamii Pay</span>
+          <Link to="/" className="muted small brand-by">Powered by Jamii · go to Jamii home</Link>
         </div>
       )}
     </div>

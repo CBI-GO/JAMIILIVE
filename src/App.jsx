@@ -1,4 +1,5 @@
-import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { useAuth } from './auth.jsx';
 import { AppHead, AppHome } from './appmode.jsx';
@@ -172,6 +173,13 @@ function Moved({ from, to }) {
   return <Navigate to={to + loc.pathname.slice(from.length) + loc.search + loc.hash} replace />;
 }
 
+/** Nobody is left on an empty page, or thrown to Home without a word: what happened, a search, and the places people usually want. */
+function Lost({ title = 'Page not found', text = 'The link is old, or a letter is missing.', more }) {
+  const nav = useNavigate(), [q, setQ] = useState('');
+  return <Page title={title} back="/"><section className="card stack lost"><b>{text}</b><form className="row gap fit" onSubmit={(e) => { e.preventDefault(); nav(`/search?q=${encodeURIComponent(q)}`); }}><input className="grow" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Jamii" aria-label="Search Jamii" /><Btn type="submit">Search</Btn></form>
+    <div className="lost-go">{[...(more ? [more] : []), ['/', 'Home'], ['/chat', 'Ji Chat'], ['/live', 'Jamii Live'], ['/market', 'Jamii Market'], ['/support', 'Ask for help']].map(([to, l]) => <Link key={to} className="btn btn-ghost" to={to}>{l}</Link>)}</div></section></Page>;
+}
+
 function TrainingRoute() { const { id } = useParams(); return <Training id={id} />; }
 
 /** The small Quick button, for customers and staff. The owner has the owner menu instead. */
@@ -195,7 +203,8 @@ function Private({ children, role }) {
   if (loading) return <div className="splash"><div className="splash-logo">jamii</div></div>;
   if (locked) return <Page title="Jamii"><section className="card stack center"><b>Jamii is locked</b><span className="muted">Enter your PIN to see this page.</span><Btn onClick={() => window.dispatchEvent(new Event('tt:locked'))}>Enter my PIN</Btn></section></Page>;
   if (!user) return <Navigate to={loginTo(loc.pathname + loc.search)} replace />;
-  if (role && !has(role)) return <Navigate to="/" replace />;
+  if (role && role !== 'merchant' && !has(role)) return <Lost title="Not for this account" text={role === 'agent' ? 'This page is for Jamii agents.' : 'This page is for the people who run Jamii.'} more={role === 'agent' ? ['/agent/apply', 'Become an agent'] : null} />;
+  if (role && !has(role) && activeMerchant) return <Navigate to="/" replace />;
   // a business page, but this account has no business yet (or was removed from it): say so, instead of an empty page
   if (role === 'merchant' && !activeMerchant) return <Page title="Business" back="/"><section className="card stack center"><b>You do not have a business on Jamii yet</b><span className="muted">Open one for your shop, school, church, media house or any other business. Staff: ask the owner to add you.</span><Link className="btn btn-primary" to="/business/apply">Start a business</Link><Link className="btn btn-ghost" to="/">Back to Jamii</Link></section></Page>;
   return children;
@@ -641,7 +650,7 @@ export default function App() {
             <Route path="/live/c/:id/room" element={<Private><ControlRoom /></Private>} />
             <Route path="/admin/batches/:id/print" element={<Private role="admin"><AdminPrintCards /></Private>} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Lost />} />
           </Routes></GuestGate>
         </OwnerGate>
       </ErrorBoundary>

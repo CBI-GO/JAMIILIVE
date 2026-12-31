@@ -73,7 +73,7 @@ html.qa-open { overflow: hidden; }
 .qa-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid color-mix(in srgb, var(--ai1) 30%, var(--line)); }
 .qa-card.go { flex-direction: row; align-items: center; border-style: dashed; color: var(--ai1); font: 600 14px var(--body); cursor: pointer; }
 .qa-card b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
-.qa-card textarea, .qa-card input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 14px var(--body); resize: vertical; }
+.qa-card textarea, .qa-card input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 16px var(--body); resize: vertical; }
 .qa-card img { max-width: 160px; border-radius: 10px; }
 .qa-people { display: flex; flex-wrap: wrap; gap: 6px; }
 .qa-people button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
@@ -84,7 +84,7 @@ html.qa-open { overflow: hidden; }
 .qa-hist-row small { color: var(--muted); }
 .qa-compose { padding: 8px 10px calc(8px + var(--safe-b, 0px)); background: var(--card); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .qa-bar { display: flex; align-items: flex-end; gap: 4px; }
-.qa-bar textarea { flex: 1; min-width: 0; resize: none; border: 1px solid var(--line); border-radius: 18px; padding: 10px 14px; background: var(--paper); color: var(--ink); font: 15px/1.35 var(--body); max-height: 140px; field-sizing: content; }
+.qa-bar textarea { flex: 1; min-width: 0; resize: none; border: 1px solid var(--line); border-radius: 18px; padding: 10px 14px; background: var(--paper); color: var(--ink); font: 16px/1.35 var(--body); max-height: 140px; field-sizing: content; }
 .qa-send { width: 44px; height: 44px; border-radius: 50%; border: 0; color: #fff; display: grid; place-items: center; cursor: pointer; background: linear-gradient(135deg, var(--ai1), var(--ai2)); flex: none; }
 .qa-send:disabled { opacity: .45; }
 .qa-note { color: var(--muted); font-size: 11px; text-align: center; }
@@ -223,8 +223,8 @@ html.qa-open { overflow: hidden; }
 .ie-stage canvas { touch-action: none; }
 .ie-layerbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding-top: 10px; border-top: 1px solid var(--line); }
 .ie-layerbar .ie-range { flex: 1 1 160px; }
-.ie-layerbar select, .ie-col select, .ie-row select { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 13px var(--body); }
-.ie-col textarea, .ie-col input:not([type]), .ie-col input[type=text] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 15px var(--body); }
+.ie-layerbar select, .ie-col select, .ie-row select { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 16px var(--body); }
+.ie-col textarea, .ie-col input:not([type]), .ie-col input[type=text] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 16px var(--body); }
 .ie-layer { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 .ie-layer.on { border-color: var(--ai1); background: color-mix(in srgb, var(--ai1) 7%, var(--card)); }
 .ie-layer .grow { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink); text-align: left; font: 14px var(--body); cursor: pointer; padding: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

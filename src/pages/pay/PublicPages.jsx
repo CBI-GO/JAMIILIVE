@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
 import { api } from '../../api.js';
 import { LangToggle } from '../../i18n.jsx';
 import PayStatus from '../../components/PayStatus.jsx';
-import { Alert, Btn, Field, QrImage } from '../../components/ui.jsx';
+import { Alert, Btn, Field, Onward, QrImage } from '../../components/ui.jsx';
 
 export const money = (n, c = 'KES') => `${c} ${Number(n || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
 export const savedPhone = () => { try { return localStorage.getItem('tt_pay_phone') || ''; } catch { return ''; } };
 export const savePhone = (p) => { try { localStorage.setItem('tt_pay_phone', p); } catch { /* ignore */ } };
 
+/** The top of every page that opens from a link or a QR: back (when there is somewhere to go back to), and the logo leads home. */
+export function PubHead() {
+  const nav = useNavigate(), back = Number(window.history.state?.idx ?? 0) > 0;
+  return <header className="pay-head">{back && <button type="button" className="pub-back" onClick={() => nav(-1)} aria-label="Back"><Icon name="back" size={22} /></button>}<Link to="/" className="logo-word" aria-label="Jamii home">jamii</Link><LangToggle /></header>;
+}
 export function Shell({ title, children }) {
   return (
     <div className="pay-page">
-      <header className="pay-head"><div className="logo-word">jamii</div><LangToggle /></header>
-      <main className="pay-card">{title && <h2>{title}</h2>}{children}</main>
+      <PubHead />
+      <main className="pay-card">{title && <h2>{title}</h2>}{children}<Onward /></main>
     </div>
   );
 }

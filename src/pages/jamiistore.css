@@ -24,7 +24,7 @@
   background: none;
   outline: none;
   color: var(--ink);
-  font: 15px var(--body);
+  font: 16px var(--body);
 }
 
 .tsx-feat {

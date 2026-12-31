@@ -2,6 +2,7 @@
  *  pay by Jamii QR / M-Pesa prompt / cash / card / credit / points, split tender, park & recall, void, returns, receipt, Z report. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Icon from '../../components/Icon.jsx';
 import { api, kes, fmtTime } from '../../api.js';
 import { printReceipt, printerConnected , kickDrawer } from '../../printer.js';
 import { OfflineTill, cacheProducts, syncOffline, queued, showOnDisplay } from './PosOffline.jsx';
@@ -104,9 +105,10 @@ export default function Pos() {
   if (!till) return <div className="pos">{msg && <Alert>{msg}</Alert>}</div>;
   if (!till.session) return (
     <div className="pos pos-open stack">
+      <Link to="/erp" className="link"><Icon name="back" size={18} /> Back</Link>
       <h2>Open a till</h2>
       {tills.map((t) => <TillOpen key={t.id} t={t} onOpen={load} />)}
-      {!tills.length && <p className="muted">No tills yet. An admin adds them in ERP → Settings.</p>}
+      {!tills.length && <><p className="muted">No tills yet. The owner or an admin adds the first one.</p><Link className="btn btn-primary" to="/erp/settings">Add a till</Link></>}
       <Alert>{msg}</Alert>
     </div>
   );

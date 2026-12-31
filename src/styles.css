@@ -1937,7 +1937,7 @@ textarea {
 
 .item-extra input {
   min-height: 42px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .seat-picker {
@@ -8532,7 +8532,7 @@ html.dark .countdown-boxes span {
 
 /* file pickers look like buttons */
 input[type=file] {
-  font-size: 13px;
+  font-size: 16px;
   max-width: 100%;
   color: var(--muted);
 }
@@ -10382,7 +10382,7 @@ html.scrolled .topbar {
   border: 0;
   background: transparent;
   outline: 0;
-  font-size: 15.5px;
+  font-size: 16px;
   color: var(--ink);
   height: 100%;
   padding: 0;
@@ -14857,7 +14857,7 @@ html.locked-page .bottom-nav {
   padding: 6px 10px;
   border: 1px solid var(--line);
   background: var(--card);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .trv-count {

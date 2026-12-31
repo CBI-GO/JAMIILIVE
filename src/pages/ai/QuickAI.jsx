@@ -19,7 +19,7 @@ import { Markdown, blobOf, download, keep, loadThreads, postMedia, saveThreads, 
 
 const QA_TEXT = 'tt_qa_text';
 
-const POS = 'tt_ai_pos2';   // v2: new default place, right above the Ji Chat button
+const POS = 'tt_ai_pos3';   // v3: new default place, just above the footer
 const IDEAS = {
   all: ['What is my wallet balance and what did I spend this week?', 'Make a poster for my shop’s weekend offer', 'Plan a trip from Nairobi to Mombasa this Friday', 'Write a birthday message in Kiswahili'],
   market: ['Write a great description for a product I sell', 'Find phones under KES 15,000 on Jamii Market', 'Make a product photo of a red handbag on a white table'],
@@ -37,14 +37,14 @@ export default function QuickAI() {
   useEffect(() => { const f = (e) => { if (!user) { askSignIn(); return; } setSeed(e.detail || null); setOpen(true); }; addEventListener('tt:ai', f); return () => removeEventListener('tt:ai', f); }, [user]);
   const close = useBackClose(open, () => setOpen(false));   // phone Back closes Quick AI
   if (/^\/(chat\/(call|mail)|netiplay\/watch)(\/|$)/.test(pathname)) return null;   // not over calls, films, or email (it has its own Quick AI)
-  const hidden = getPrefs().quick === false || /^\/(chat(\/(status|calls|channels|communities))?$|accounts\/setup|sim)/.test(pathname);   // Ji Chat has it in its header
-  const down = (e) => { moved.current = false; drag.current = { x: e.clientX, y: e.clientY, sx: pos?.x ?? innerWidth - 76, sy: pos?.y ?? innerHeight - 170 }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const hidden = getPrefs().quick === false || /^\/(chat(\/(status|calls|channels|communities))?$|accounts\/setup|sim)/.test(pathname) || /^\/(qr|scan|start|recover|roadshow|login|n|t|v|o|p|b|qd|table|bill|trip|plan|rsvp|supplier|portal|pilot|price|revenue|s|serve\/station|merchant\/sessions\/[^/]+\/(collect|verify|print)|watch|discover|erp\/(pos|display)|merchant\/(paycode|till|kitchen)|live\/swipe|onea\/reels|chat\/.+|merchant\/chat\/.+)(\/|$)/.test(pathname);   // Ji Chat has it in its header
+  const down = (e) => { moved.current = false; drag.current = { x: e.clientX, y: e.clientY, sx: pos?.x ?? e.currentTarget.getBoundingClientRect().left, sy: pos?.y ?? e.currentTarget.getBoundingClientRect().top }; e.currentTarget.setPointerCapture(e.pointerId); };
   const move = (e) => { const d = drag.current; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved.current = true; if (moved.current) setPos({ x: Math.max(6, Math.min(innerWidth - 66, d.sx + dx)), y: Math.max(60, Math.min(innerHeight - 80, d.sy + dy)) }); };
   const up = () => { drag.current = null; if (moved.current && pos) { try { localStorage.setItem(POS, JSON.stringify(pos)); } catch { /* private mode */ } } };
   return <>
     {!open && !hidden && <button type="button" className="qa-fab" style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up}
       onClick={() => { if (moved.current) return; if (!user) { askSignIn(); return; } setSeed(null); setOpen(true); }} aria-label="Quick AI: ask anything">
-      <span className="qa-fab-glow" /><Icon name="sparkle" size={24} /><b>AI</b>
+      <span className="qa-fab-glow" /><Icon name="sparkle" size={20} /><b>AI</b>
     </button>}
     {open && <Panel seed={seed} onClose={close} />}
   </>;

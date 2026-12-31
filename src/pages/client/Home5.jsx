@@ -61,7 +61,12 @@ export function QrFull() {
 /** Scan a shop's Pay-me QR / table QR / payment link with the camera */
 export function ScanToPay() {
   const nav = useNavigate();
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(''), [code, setCode] = useState('');
+  const typed = (e) => {
+    e.preventDefault(); const c = code.trim();
+    try { const u = new URL(c); if (u.origin === location.origin || /jamii/i.test(u.host)) { nav(u.pathname.replace(/^\/x\/[^/]+/, '') + u.search); return; } } catch { /* a code, not a link */ }
+    const k = c.replace(/[^a-z0-9]/gi, '').toUpperCase(); if (k.length < 5) { setErr('Type the whole code. It is written under the QR.'); return; } nav(`/p/m/${k}`);
+  };
   return (
     <Page title="Scan to pay" back="/">
       <TapReader hint="Hold your phone to the shop's Jamii sticker, or scan its QR" onTap={(p) => {
@@ -73,6 +78,8 @@ export function ScanToPay() {
         setErr('That is not a Jamii pay QR. Ask the shop for their Jamii QR.');
       }} />
       <Alert>{err}</Alert>
+      <form className="card stack" onSubmit={typed}><Field label="Or type the code under the shop’s QR"><input value={code} onChange={(e) => { setCode(e.target.value); setErr(''); }} placeholder="e.g. M3YB E2D5 J2" autoCapitalize="characters" autoComplete="off" maxLength={300} /></Field><Btn type="submit" disabled={!code.trim()}>Go to payment</Btn></form>
+      <Link className="link center" to="/qr">Show my QR instead</Link>
     </Page>
   );
 }

@@ -26,7 +26,7 @@
 .jm-bar.soft { padding-left: 14px; }
 .jm-bar > button { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
 .jm-bar > button.jm-all { width: auto; padding: 0 12px; color: var(--brand-600); font: 700 14px var(--body); white-space: nowrap; }
-.jm-bar select { max-width: 92px; height: 36px; border: 0; background: none; color: var(--ink); font: 14px var(--body); }
+.jm-bar select { max-width: 92px; height: 36px; border: 0; background: none; color: var(--ink); font: 16px var(--body); }
 .jm-list { list-style: none; margin: 0 0 90px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .jm-list li { display: flex; align-items: flex-start; border-bottom: 1px solid var(--line); }
 .jm-list li:last-child { border: 0; }
@@ -84,7 +84,7 @@ html.dark .jm-tags em, html.dark .jm-title em { filter: brightness(1.6); }
 .jm-menu .ico { margin-left: auto; }
 .jm-menu-h { padding: 8px 12px 2px; color: var(--muted); font: 700 12px var(--body); }
 .jm-team { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.jm-team select { flex: 1; height: 40px; border: 0; background: none; color: var(--ink); font: 600 14px var(--body); }
+.jm-team select { flex: 1; height: 40px; border: 0; background: none; color: var(--ink); font: 600 16px var(--body); }
 .jm-mail { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .jm-from { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .jm-from .grow { min-width: 0; }
@@ -113,7 +113,7 @@ html.dark .jm-tags em, html.dark .jm-title em { filter: brightness(1.6); }
 .jm-notes > small { display: block; margin: 2px 0 8px; }
 .jm-notes p { margin: 0 0 8px; font-size: 14.5px; } .jm-notes time { margin-left: 8px; color: var(--muted); font-size: 12px; }
 .jm-notes form, .jm-askrow { display: flex; gap: 8px; }
-.jm-notes input, .jm-askrow input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 15px var(--body); }
+.jm-notes input, .jm-askrow input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 16px var(--body); }
 
 /* write */
 .jm-comp { max-width: 860px; margin: 0 auto 100px; padding: 4px 14px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }

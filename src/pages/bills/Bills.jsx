@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, kes, fmtDate, openStream, alertStaff } from '../../api.js';
 import { useT, LangToggle } from '../../i18n.jsx';
-import { Alert, Btn, Field, Page, QrImage, useAsync, feedback } from '../../components/ui.jsx';
+import { Alert, Btn, Field, Page, QrImage, useAsync, feedback, Onward } from '../../components/ui.jsx';
 import QrScanner from '../../components/QrScanner.jsx';
 import Icon, { Logo } from '../../components/Icon.jsx';
 import { Section, useForm, Msg } from '../../components/kit.jsx';
@@ -563,7 +563,7 @@ export function TableGuest() {
       setMe(r.me); setCart({}); setMsg(r.sentToKitchen ? g.sentKitchen : g.waiterConfirm); load();
     } catch (e) { setErr(e.message); }
   };
-  if (!d) return <div className="guest"><main className="content">{err ? <Alert>{err}</Alert> : <span className="spinner dark" />}</main></div>;
+  if (!d) return <div className="guest"><main className="content">{err ? <><Alert>{err}</Alert><Onward /></> : <span className="spinner dark" />}</main></div>;
   const L = d.settings.labels;
   return (
     <GuestShell shop={d.shop} title={`${L.point || 'Table'} ${d.point.name}`}>
@@ -603,7 +603,7 @@ export function BillGuest() {
   const load = useCallback(() => api(`/bills/public/b/${code}?k=${encodeURIComponent(k)}${scope}`).then(setD).catch((e) => setErr(e.message)), [code, k, scope]);
   useEffect(() => { load(); }, [load]);
   usePoll(load, 6000);
-  if (!d) return <div className="guest"><main className="content">{err ? <Alert>{err}</Alert> : <span className="spinner dark" />}</main></div>;
+  if (!d) return <div className="guest"><main className="content">{err ? <><Alert>{err}</Alert><Onward /></> : <span className="spinner dark" />}</main></div>;
   const L = d.settings.labels;
   if (d.slip) return <SlipGuest d={d} pay={pay} setPay={setPay} endpoint={`/bills/public/b/${code}/pay?k=${encodeURIComponent(k)}${scope}`} onPaid={load} err={err} tipsOn={d.settings.tipsOn} />;
   const waiting = d.bill.items.filter((i) => i.status === 'awaiting_payment');

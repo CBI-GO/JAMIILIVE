@@ -53,7 +53,7 @@ function Accounts({ kind }) {
   return (
     <Section title={K.label} badge={items.length} open>
       <div className="stats"><Stat label="Balance owed" value={kes(totalBal)} /><Stat label="Overdue" value={kes(arrears)} tone={arrears ? 'bad' : undefined} /></div>
-      <div className="row gap"><select aria-label={K.group} value={group} onChange={(e) => setGroup(e.target.value)}><option value="">All {K.group.toLowerCase()}s</option>{(d.data?.groups || []).map((g) => <option key={g}>{g}</option>)}</select>
+      <div className="row gap fit"><select aria-label={K.group} value={group} onChange={(e) => setGroup(e.target.value)}><option value="">All {/s$/i.test(K.group) ? `${K.group.toLowerCase()}es` : `${K.group.toLowerCase()}s`}</option>{(d.data?.groups || []).map((g) => <option key={g}>{g}</option>)}</select>
         <input aria-label="Search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="list">{items.slice(0, 100).map((a) => (
         <button key={a.id} className="list-row" onClick={() => setOpen(a.id)}><div style={{ textAlign: 'left' }}>{a.name}<div className="small muted">{a.reference}{a.group_name ? ` · ${a.group_name}` : ''}</div></div>

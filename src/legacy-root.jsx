@@ -10,8 +10,12 @@ import './styles.css';
 import './polish.css';
 import './apps.css';
 import './v20.css';
+import './phone.css';
 
 applyPrefs();
+// Zooming in with two fingers is allowed everywhere. While somebody is zoomed in, the bars and floating buttons step aside,
+// so they do not grow over the page. Zooming out past the normal size is not possible (minimum-scale in __root.tsx).
+window.visualViewport?.addEventListener('resize', () => document.documentElement.classList.toggle('zoomed', window.visualViewport.scale > 1.05));
 moveOldInstall();
 // "/x/jamii" is outside the installed app and "/x/jamii/" is inside it: without the last slash the phone shows the browser's bar.
 if (BASE && location.pathname === BASE) history.replaceState(history.state, '', `${BASE}/${location.search}${location.hash}`);

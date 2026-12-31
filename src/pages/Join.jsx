@@ -155,15 +155,17 @@ export function AdminApplication() {
 export function Notices() {
   const { refresh } = useAuth();
   const d = useAsync(() => api('/auth/notices'), []);
-  const items = (d.data?.items || []).filter((n) => !n.read_at).slice(0, 3);
-  if (!items.length) return null;
-  const close = async () => { await api('/auth/notices/read', { method: 'POST' }).catch(() => {}); refresh(); };
+  const [gone, setGone] = useState(false), all = (d.data?.items || []).filter((n) => !n.read_at);
+  // the same notice many times is one box with a count, so it does not push the page down
+  const items = all.filter((n, i) => all.findIndex((x) => x.title === n.title) === i).slice(0, 2), times = (n) => all.filter((x) => x.title === n.title).length;
+  if (gone || !items.length) return null;
+  const close = async () => { setGone(true); await api('/auth/notices/read', { method: 'POST' }).catch(() => {}); refresh(); };
   return (
     <div className="notices">
       {items.map((n) => (
         <div key={n.id} className="notice-card" role="status">
           <span className="notice-ico"><Icon name="bell" size={18} /></span>
-          <div><b>{n.title}</b>{n.body && <div className="small">{n.body}</div>}</div>
+          <div><b>{n.title}{times(n) > 1 && <span className="muted"> · {times(n)}</span>}</b>{n.body && <div className="small">{n.body}</div>}</div>
           {n.link && <Link className="link small" to={n.link} onClick={close}>Open</Link>}
         </div>
       ))}

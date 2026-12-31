@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useT, LangToggle, getLang } from '../../i18n.jsx';
 import { useAuth } from '../../auth.jsx';
@@ -111,11 +111,11 @@ export default function PayPage({ kind }) {
   return (
     <div className="pay-page">
       <header className="pay-head">
-        <div className="logo-word">jamii</div>
+        <Link to="/" className="logo-word" aria-label="Jamii home">jamii</Link>
         <LangToggle />
       </header>
       {!info && !err && <p className="muted center">…</p>}
-      {err && !info && <Alert>{err}</Alert>}
+      {err && !info && <main className="pay-card"><h2>This code cannot be paid</h2><Alert>{err}</Alert><p className="small muted">Nothing was charged. Ask the shop to show its Jamii code again.</p><Link className="btn btn-primary" to="/scan">Scan again</Link><Link className="btn btn-ghost" to="/">Jamii home</Link></main>}
       {info && (
         <main className="pay-card">
           <div className="pay-merchant">

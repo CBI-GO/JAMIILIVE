@@ -2,6 +2,7 @@
  * Jamii Home quick buttons, payment choices and Safety (freeze, trusted contact, export, delete).
  * Same rules as server/src/routes/me.js, foryou.js and v5.js (v18). Wallet parts answer zero until Wallet and payments moves.
  */
+import { actionText } from "./core/actions";
 import { scrub } from "./core/papers";
 import { dropSim } from "./phone/sim";
 import { creditBack } from "./phone/shop";
@@ -284,14 +285,6 @@ export const forgetApp = internalMutation({
 });
 
 // ---------------- account activity: one history of sign-ins, security changes and notices ----------------
-const ACTION_TEXT: Record<string, string> = {
-  "auth.new_device": "New device signed in", "auth.logout": "Signed out", "auth.device_signed_out": "A device was signed out",
-  "auth.signed_out_others": "All other devices signed out", "auth.2fa_on": "Two-step login turned on", "auth.2fa_off": "Two-step login turned off",
-  "auth.pin_change": "PIN changed", "client.freeze": "Account frozen", "client.unfreeze": "Account unfrozen", "admin.granted": "Admin access given",
-  "google.link": "Google sign-in linked", "google.unlink": "Google sign-in removed",
-  "auth.pin_failed": "Wrong PIN typed at sign-in", "auth.pin_locked": "Sign-in locked after 5 wrong PINs", "auth.recovery_codes_new": "New recovery codes made",
-  "auth.recovery_used": "Signed in with a recovery code", "auth.recovery_failed": "Wrong recovery code typed", "auth.appeal": "Appeal sent to support",
-};
 export const timeline = internalQuery({
   args: { userId: v.id("ttUsers"), before: v.optional(v.number()), kind: v.optional(v.string()) },
   handler: async (ctx, a) => {
@@ -299,7 +292,7 @@ export const timeline = internalQuery({
     if (a.kind !== "notices") for (const x of await ctx.db.query("ttAudit").withIndex("by_userId", (q) => q.eq("userId", a.userId)).order("desc").take(300)) {
       if (x._creationTime >= before) continue;
       const meta = jsonOr<Record<string, unknown>>(x.meta, {}), device = typeof meta.device === "string" ? meta.device : null;
-      items.push({ id: x._id, kind: "security", title: ACTION_TEXT[x.action] ?? x.action.replace(/[._]/g, " "), body: device, link: x.action.startsWith("auth.") ? "/settings#devices" : null, at: new Date(x._creationTime).toISOString(), ms: x._creationTime });
+      items.push({ id: x._id, kind: "security", title: actionText(x.action), body: device, link: x.action.startsWith("auth.") ? "/settings#devices" : null, at: new Date(x._creationTime).toISOString(), ms: x._creationTime });
       if (items.length >= 40) break;
     }
     if (a.kind !== "security") for (const n of await ctx.db.query("ttNotices").withIndex("by_userId", (q) => q.eq("userId", a.userId)).order("desc").take(300)) {

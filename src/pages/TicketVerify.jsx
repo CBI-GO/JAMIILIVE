@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useT, LangToggle } from '../i18n.jsx';
 import { useAsync } from '../components/ui.jsx';
@@ -21,9 +21,10 @@ export default function TicketVerify() {
   const stars = rating || x?.review?.rating || 0;
   return (
     <div className="page"><main className="content">
-      <div className="row-between"><div className="logo-word" style={{ color: 'var(--forest)' }}>jamii</div><LangToggle /></div>
+      <div className="row-between"><Link to="/" className="logo-word" style={{ color: 'var(--forest)' }} aria-label="Jamii home">jamii</Link><LangToggle /></div>
       {d.loading && <p className="muted center">…</p>}
       {d.error && <div className="verdict verdict-bad"><div className="verdict-icon">✕</div><div className="verdict-text"><b>{t('ticketNotFound')}</b><span>{ticketNo}</span></div></div>}
+      {d.error && <Link className="btn btn-ghost" to="/my-events">My tickets</Link>}
       {x && (
         <>
           <div className={`verdict ${x.valid && !x.used ? 'verdict-ok' : 'verdict-bad'}`}>

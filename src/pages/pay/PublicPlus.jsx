@@ -171,14 +171,15 @@ export function QueuePage() {
   const q = useQ();
   const [tid, setTid] = useState(q.get('t') || localStorage.getItem(`tt_q_${code}`) || '');
   const [d, setD] = useState(null);
-  const [joined, setJoined] = useState(null);
+  const [joined, setJoined] = useState(null), [bad, setBad] = useState('');
   useEffect(() => {
-    const load = () => api(`/p2/q/${code}${tid ? `?t=${tid}` : ''}`).then(setD).catch(() => {});
+    const load = () => api(`/p2/q/${code}${tid ? `?t=${tid}` : ''}`).then((x) => { setD(x); setBad(''); }).catch((e) => setBad(e.message));
     load(); const iv = setInterval(load, 10000); return () => clearInterval(iv);
   }, [code, tid]);
   const onJoin = (r) => { setJoined(r); if (r.ticketId) { setTid(r.ticketId); try { localStorage.setItem(`tt_q_${code}`, r.ticketId); } catch { /* ignore */ } } };
   return (
     <Shell>
+      {!d && <Alert>{bad}</Alert>}
       {d && (
         <div className="stack">
           <div className="pay-merchant"><span className="muted small">{d.merchant} <Verified on={d.verified} /></span><h2>{d.name}</h2>

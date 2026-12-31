@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, apiUrl, deviceId, merchantStore, tokenStore } from '../../api.js';
 import Icon from '../../components/Icon.jsx';
-import { Alert } from '../../components/ui.jsx';
+import { Alert, Onward } from '../../components/ui.jsx';
 
 /** Tabs that remember nothing and work by keyboard (arrow keys move between them). */
 export function Tabs({ tabs, value, onChange, label = 'Sections' }) {
@@ -19,7 +19,7 @@ export function Tabs({ tabs, value, onChange, label = 'Sections' }) {
 
 /** Loading, error and empty states for a list, in one place. */
 export function State({ loading, error, empty, emptyText, onRetry, children }) {
-  if (error) return <div className="stack"><Alert>{error}</Alert>{onRetry && <button type="button" className="btn btn-ghost btn-small" onClick={onRetry}>Try again</button>}</div>;
+  if (error) return <div className="stack"><Alert>{error}</Alert>{onRetry && <button type="button" className="btn btn-ghost btn-small" onClick={onRetry}>Try again</button>}<Onward /></div>;
   if (loading) return <div className="lv-skel" aria-busy="true" aria-label="Loading"><div /><div /></div>;
   if (empty) return <section className="card stack center"><Icon name="info" size={24} /><span className="small muted">{emptyText}</span></section>;
   return children;

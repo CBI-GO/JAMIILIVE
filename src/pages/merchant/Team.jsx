@@ -302,14 +302,14 @@ function RoleSheet({ r, modules, isOwner, roles, onClose, onDone }) {
 }
 
 const ACT = { 'staff.invite': 'invited', 'staff.invite_resend': 'resent a code to', 'staff.consent': 'agreed to join', 'staff.confirm': 'confirmed the code for', 'staff.joined': 'signed in and joined', 'staff.pause': 'paused', 'staff.resume': 'turned back on',
-  'staff.change': 'changed access for', 'staff.remove': 'removed', 'staff.leave': 'left the business', 'staff.invite_cancel': 'cancelled the invite for', 'role.create': 'created role', 'role.change': 'changed role', 'business.setup': 'set the business type' };
+  'staff.change': 'changed access for', 'staff.remove': 'removed', 'staff.leave': 'left the business', 'staff.invite_cancel': 'cancelled the invite for', 'role.create': 'created role', 'role.change': 'changed role', 'business.setup': 'set the business type', 'integration.webhook': 'changed where payment news is sent', 'integration.api_key': 'made a new API key' };
 export function TeamActivity() {
   const d = useAsync(() => api('/team/activity'), []);
   return (
     <Page title="Activity log" back="/merchant/team">
       {d.error && <Alert>{d.error}</Alert>}
       <div className="act-list">{(d.data?.items || []).map((a) => (
-        <div key={a.id} className="act-row"><span className="act-dot" /><div className="grow"><span><b>{a.name || a.detail?.email || 'Someone'}</b> {ACT[a.action] || a.action} {a.detail?.email && a.name ? <b>{a.detail.email}</b> : ''}{a.detail?.label ? <b> {a.detail.label}</b> : ''}{a.detail?.role ? <span className="muted"> · {a.detail.role.replace(/_/g, ' ')}</span> : ''}</span><span className="small muted">{ago(a.created_at)}</span></div></div>))}
+        <div key={a.id} className="act-row"><span className="act-dot" /><div className="grow"><span><b>{a.name || a.detail?.email || 'Someone'}</b> {ACT[a.action] || a.action.replace(/[._]/g, ' ')} {a.detail?.email && a.name ? <b>{a.detail.email}</b> : ''}{a.detail?.label ? <b> {a.detail.label}</b> : ''}{a.detail?.role ? <span className="muted"> · {a.detail.role.replace(/_/g, ' ')}</span> : ''}</span><span className="small muted">{ago(a.created_at)}</span></div></div>))}
       </div>
     </Page>
   );

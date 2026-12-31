@@ -366,7 +366,7 @@ html.np-dark .topbar small {
   background: none;
   color: #fff;
   padding: 12px 0;
-  font: 15px var(--body);
+  font: 16px var(--body);
   outline: none;
 }
 
@@ -703,7 +703,7 @@ html.np-dark .topbar small {
   padding: 10px;
   border-radius: 10px;
   border: 1px solid var(--line, #ddd);
-  font: 14px var(--body);
+  font: 16px var(--body);
 }
 
 /* player */
@@ -915,7 +915,7 @@ html.np-dark .topbar small {
   border: 1px solid var(--line);
   background: #0F0F15;
   color: #fff;
-  font: 15px var(--body);
+  font: 16px var(--body);
 }
 
 .np-two {

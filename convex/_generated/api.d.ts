@@ -60,6 +60,7 @@ import type * as jamii_chat_contacts from "../jamii/chat/contacts.js";
 import type * as jamii_chat_data from "../jamii/chat/data.js";
 import type * as jamii_chat_routes from "../jamii/chat/routes.js";
 import type * as jamii_client from "../jamii/client.js";
+import type * as jamii_core_actions from "../jamii/core/actions.js";
 import type * as jamii_core_area from "../jamii/core/area.js";
 import type * as jamii_core_charge from "../jamii/core/charge.js";
 import type * as jamii_core_codes from "../jamii/core/codes.js";
@@ -268,6 +269,7 @@ declare const fullApi: ApiFromModules<{
   "jamii/chat/data": typeof jamii_chat_data;
   "jamii/chat/routes": typeof jamii_chat_routes;
   "jamii/client": typeof jamii_client;
+  "jamii/core/actions": typeof jamii_core_actions;
   "jamii/core/area": typeof jamii_core_area;
   "jamii/core/charge": typeof jamii_core_charge;
   "jamii/core/codes": typeof jamii_core_codes;

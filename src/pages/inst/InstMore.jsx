@@ -25,7 +25,7 @@ export function RollCall() {
   const save = async () => { setBusy(true); try { const r = await api('/ims/attendance', { method: 'PUT', body: { classId: c, date, rows: rows.map((x) => ({ personId: x.id, status: st[x.id] || 'present' })) } }); setMsg(`Saved. ${r.absent} parent${r.absent === 1 ? '' : 's'} told in Jamii.`); feedback(true); } catch (e) { setMsg(e.message); } finally { setBusy(false); } };
   return (
     <Page title="Roll call" subtitle="Absent → the parent gets a notice in Jamii" back="/inst">
-      <div className="row gap"><select className="grow" value={c} onChange={(e) => setC(e.target.value)}>{(cls.data?.items || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></div>
+      <div className="row gap"><select aria-label="Class" className="grow" value={c} onChange={(e) => setC(e.target.value)}>{(cls.data?.items || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></div>
       <div className="rc-sum"><span className="ok">{n('present')} present</span><span className="bad">{n('absent')} absent</span><span className="warn">{n('late')} late</span><span>{n('excused')} excused</span></div>
       <p className="small muted">Pre-filled from the gate: in school = present. Tap to change.</p>
       <div className="rc-list">{rows.map((r) => (
@@ -113,7 +113,7 @@ export function Admissions() {
           <span className="small">{a.data.level}{a.data.dob ? ` · born ${a.data.dob}` : ''}{a.data.previousSchool ? ` · from ${a.data.previousSchool}` : ''}</span>
           <span className="small muted">{a.data.parentName} · {a.data.parentPhone}{a.data.birthCert ? ` · birth cert ${a.data.birthCert}` : ''}{a.data.upi ? ` · UPI ${a.data.upi}` : ''}</span>
           {a.data.note && <span className="small">“{a.data.note}”</span>}
-          {a.status === 'new' && <div className="row gap"><select className="grow" value={pick[a.id] || ''} onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })}><option value="">Class…</option>{(cls.data?.items || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          {a.status === 'new' && <div className="row gap"><select aria-label="Class" className="grow" value={pick[a.id] || ''} onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })}><option value="">Class…</option>{(cls.data?.items || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             <button type="button" className="btn btn-small" onClick={() => decide(a, true)}>Admit</button><button type="button" className="btn btn-small btn-ghost" onClick={() => decide(a, false)}>Decline</button></div>}
         </section>))}
       {d.data && !d.data.items.length && <div className="empty-card"><Icon name="idcard" size={28} /><b>No applications yet</b><span className="small">Share your link on WhatsApp or your website.</span></div>}

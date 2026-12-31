@@ -9,6 +9,7 @@
  *   GET /admin/notices-stats          notices sent in the last day and week
  *   GET /admin/appeals · POST /admin/appeals/:id  locked or suspended people asking for help
  */
+import { actionText } from "../core/actions";
 import { v } from "convex/values";
 import { z } from "zod";
 import { internalMutation, internalQuery } from "../../_generated/server";
@@ -41,7 +42,7 @@ export const handlers: Handlers = {
       if ((!f.area || f.area === x.area) && keep(row)) items.push(row);
     }
     if (!f.area || f.area === "security") for (const x of await ctx.db.query("ttAudit").withIndex("by_userId", (q) => q.eq("userId", r.userId).lt("_creationTime", before)).order("desc").take(400)) {
-      const meta = jsonOr<Record<string, unknown>>(x.meta, {}), row = { id: x._id, area: "security", title: x.action.replace(/[._]/g, " "), body: typeof meta.device === "string" ? meta.device : null, link: x.action.startsWith("auth.") ? "/settings#devices" : null, at: new Date(x._creationTime).toISOString(), ms: x._creationTime };
+      const meta = jsonOr<Record<string, unknown>>(x.meta, {}), row = { id: x._id, area: "security", title: actionText(x.action), body: typeof meta.device === "string" ? meta.device : null, link: x.action.startsWith("auth.") ? "/settings#devices" : null, at: new Date(x._creationTime).toISOString(), ms: x._creationTime };
       if (keep(row)) items.push(row);
     }
     if (!f.area || f.area === "notice") for (const n of await ctx.db.query("ttNotices").withIndex("by_userId", (q) => q.eq("userId", r.userId).lt("_creationTime", before)).order("desc").take(400)) {

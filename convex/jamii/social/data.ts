@@ -29,7 +29,7 @@ async function postOf(ctx: QueryCtx, id: string, me: S.Me) {
 /** The business that paid for this post: everybody must see it. */
 async function paidBy(ctx: QueryCtx, id: Id<"ttSocialPosts">) {
   const d = await ctx.db.query("ttAdDeals").withIndex("by_postId", (q) => q.eq("postId", id)).first(), m = d && (await ctx.db.get("ttMerchants", d.merchantId)); if (!m) return null;
-  const s = await ctx.db.query("ttMarketShops").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).first(); return { name: m.name, to: s ? `/market/shop/${s._id}` : m.slug ? `/b/${m.slug}` : `/p/m/${m.tillCode}` };
+  const s = await ctx.db.query("ttMarketShops").withIndex("by_merchantId", (q) => q.eq("merchantId", m._id)).first(); return { name: m.name, to: s ? `/market/shop/${s._id}` : m.slug ? `/b/${m.slug}` : m.tillCode ? `/p/m/${m.tillCode}` : `/search?q=${encodeURIComponent(m.name)}` };
 }
 /** A shop, school or company speaks as its page; everybody else as themselves. */
 export async function postOut(ctx: QueryCtx, p: Post, me: S.Me, who: ReturnType<typeof S.people>, inside = false): Promise<PostOut> {

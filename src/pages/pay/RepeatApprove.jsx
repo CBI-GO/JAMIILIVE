@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useT, LangToggle } from '../../i18n.jsx';
 import { Alert, Btn } from '../../components/ui.jsx';
@@ -30,10 +30,10 @@ export default function RepeatApprove() {
 
   return (
     <div className="pay-page">
-      <header className="pay-head"><div className="logo-word">jamii</div><LangToggle /></header>
+      <header className="pay-head"><Link to="/" className="logo-word" aria-label="Jamii home">jamii</Link><LangToggle /></header>
       <main className="pay-card stack">
         <h2>{t('repeatTitle')}</h2>
-        {err && <Alert>{err}</Alert>}
+        {err && <Alert>{err}</Alert>}{err && !md && <Link className="btn btn-ghost" to="/">Jamii home</Link>}
         {md && (
           <>
             <div className="card stack">

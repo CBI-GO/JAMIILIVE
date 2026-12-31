@@ -569,7 +569,7 @@ html.dark .mk-dep a span {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: 16px;
   max-width: 170px;
 }
 
@@ -10762,7 +10762,7 @@ html.dark .pr-w {
   min-height: 34px;
   padding: 0 28px 0 10px;
   border-radius: 10px;
-  font: 600 14.5px var(--body);
+  font: 600 16px var(--body);
 }
 
 .cr textarea {
