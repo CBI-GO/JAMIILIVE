@@ -1,7 +1,6 @@
 {
   "target": "react",
   "routeFileIgnorePrefix": "-",
-  "routeFileIgnorePattern": "^auth$",
   "routesDirectory": "./src/routes",
   "generatedRouteTree": "./src/routeTree.gen.ts",
   "routeTreeFileFooter": [

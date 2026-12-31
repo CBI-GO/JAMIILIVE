@@ -15,15 +15,6 @@ export default defineConfig([
     ".github",
     "**/_generated/*",
     "src/routeTree.gen.ts",
-    // Left from the old Hercules sign-in. Nothing uses them and they can be deleted.
-    "src/components/providers/auth.tsx",
-    "src/components/providers/convex.tsx",
-    "src/hooks/use-auth.ts",
-    "src/hooks/use-auth-error-toast.ts",
-    "src/lib/convex-server.ts",
-    "src/lib/convex-query.ts",
-    "src/routes/auth",
-    "src/components/ui/signin.tsx",
   ]),
   {
     files: ["**/*.{ts,tsx}"],

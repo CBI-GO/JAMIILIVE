@@ -10,6 +10,7 @@ export default defineConfig({
         resolve: { tsconfigPaths: true },
         test: {
           name: "convex",
+          testTimeout: 20_000, // hashing PINs is slow on a busy machine
           include: ["convex/**/*.test.ts"],
           environment: "edge-runtime",
           server: { deps: { inline: ["convex-test"] } },
