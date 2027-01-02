@@ -21,9 +21,6 @@ import { baseOf, manifestHref } from "@/lib/app-family.ts";
 import appCss from "@/index.css?url";
 import LegacyApp from "@/legacy-app.tsx";
 
-const FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Noto+Serif:ital,wght@0,100..900;1,100..900&display=swap";
-
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
@@ -58,8 +55,6 @@ export const Route = createRootRouteWithContext<{
       { rel: "icon", href: "/favicon.ico" },
       { rel: "manifest", href: manifestHref(app?.id ?? "jamii") },
       { rel: "apple-touch-icon", href: b ? `/pwa/icon/${b[1]}/${b[2]}?png=180` : app && app.id !== "jamii" ? `/pwa/img/${app.id}/apple-180.png` : "/icons/apple-touch-icon.png" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: FONTS_HREF },
       { rel: "stylesheet", href: appCss },
     ],
     // The browser offers to install only once, often before the app has loaded. Keep the offer for the Install button.

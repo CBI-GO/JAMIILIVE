@@ -115,7 +115,7 @@ export function useT() {
 export function LangToggle({ className = '' }) {
   const { lang } = useT();
   return (
-    <button type="button" className={`lang-toggle ${className}`} onClick={() => setLang(lang === 'en' ? 'sw' : 'en')} aria-label="Change language">
+    <button type="button" className={`lang-toggle ${className}`} onClick={() => setLang(lang === 'en' ? 'sw' : 'en')} aria-label={lang === 'en' ? 'Kiswahili: change language' : 'English: change language'}>
       {lang === 'en' ? 'Kiswahili' : 'English'}
     </button>
   );

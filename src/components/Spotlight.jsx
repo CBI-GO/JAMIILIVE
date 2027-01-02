@@ -25,7 +25,7 @@ export const useSpotlight = () => {
 
 // ---------------- what Jamii can do: always in the strip, so it is never only TV ----------------
 const FEATURES = [
-  { key: 'f:market', scene: 'market', color: '#E2560B', tag: 'Jamii Market', title: 'Shop from verified sellers', sub: 'Your money is held until you receive the item.', to: '/market', cta: 'Start shopping' },
+  { key: 'f:market', scene: 'market', color: '#E2560B', tag: 'Jamii Market', title: 'Shop with your money held', sub: 'The seller is paid after you receive the item.', to: '/market', cta: 'Start shopping' },
   { key: 'f:travel', scene: 'travel', color: '#0E7C86', tag: 'GetGo Travel', title: 'Bus, SGR, flights and cabs', sub: 'Choose your seat and pay from your phone.', to: '/getgo', cta: 'Book a trip' },
   { key: 'f:pay', scene: 'pay', color: '#15213B', tag: 'Pay', title: 'Pay with your QR', sub: 'The cashier scans, you approve.', to: '/qr', cta: 'Show my QR' },
   { key: 'f:events', scene: 'events', color: '#6D28D9', tag: 'Events', title: 'Find your next plan', sub: 'Concerts, matches and meetups. Your ticket stays on your phone.', to: '/events', cta: 'See events' },

@@ -53,6 +53,7 @@ const DOORS: Record<string, [string, string]> = {
   "/getgo": ["GetGo: buses, rides and parcels", "Book a bus seat, call a ride or send a parcel, and pay with JiPay."],
   "/onea": ["Onea: people, pages and groups", "Photos, videos, groups and pages from Kenya."],
   "/netiplay": ["Netiplay: Kenyan films and shows", "Watch films, shows and shorts from Kenyan makers."],
+  "/cookies": ["Cookies and videos at Jamii", "What is kept on your phone, and your choice."], "/refunds": ["Refunds at Jamii", "When your money comes back, and how to ask."], "/copyright": ["Copyright at Jamii", "How to tell us that your work is used without permission."], "/accessibility": ["Accessibility at Jamii", "Bigger text, stronger colours, and what does not work yet."], "/company": ["Who runs Jamii", "Name, address and contacts."],
   "/terms": ["Terms of Jamii", "The rules for using Jamii."], "/privacy": ["Privacy at Jamii", "What Jamii keeps about you, and what you can do about it."],
 };
 

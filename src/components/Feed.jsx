@@ -11,6 +11,7 @@ import { useAuth } from '../auth.jsx';
 import { Face, num, ShareSheet, Sheet } from './Engage.jsx';
 import { hasTv, Picture, tvItem } from './FloatTv.jsx';
 import AdSlot from './AdSlot.jsx';
+import { Gate } from './Consent.jsx';
 import { askWhy } from './Why.jsx';
 import Icon from './Icon.jsx';
 import { Mark } from './Player.jsx';
@@ -127,7 +128,7 @@ function Shots({ list, seed, onDouble, children }) {
   const go = (n) => track.current?.scrollTo({ left: (at + n) * track.current.clientWidth, behavior: 'smooth' });
   return (
     <div className={`sc-shots ${lots ? 'many' : ''}`} onDoubleClick={onDouble}>
-      <div className="sc-track" ref={track} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>{list.map((u, i) => <Img key={i} src={u} alt="" seed={`${seed}${i}`} />)}</div>
+      <div className="sc-track" tabIndex={0} role="group" aria-label="Pictures" ref={track} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>{list.map((u, i) => <Img key={i} src={u} alt="" seed={`${seed}${i}`} />)}</div>
       {lots && <><span className="sc-count">{at + 1}/{list.length}</span><span className="sc-dots" aria-hidden="true">{list.map((u, i) => <i key={i} className={i === at ? 'on' : ''} />)}</span>
         {at > 0 && <button type="button" className="sc-arrow l" onClick={() => go(-1)} aria-label="Photo before"><Icon name="back" size={18} /></button>}{at < list.length - 1 && <button type="button" className="sc-arrow r" onClick={() => go(1)} aria-label="Next photo"><Icon name="chevron" size={18} /></button>}</>}
       {children}
@@ -138,7 +139,7 @@ let sound = false; const soundSubs = new Set();
 const useSound = () => { const [s, setS] = useState(sound); useEffect(() => { soundSubs.add(setS); return () => { soundSubs.delete(setS); }; }, []); return [s, () => { sound = !sound; soundSubs.forEach((f) => f(sound)); }]; };
 const saving = () => typeof navigator !== 'undefined' && !!navigator.connection?.saveData;
 const ytId = (src) => { try { const u = new URL(src); if (u.hostname.includes("youtube.com")) return u.searchParams.get("v") || (u.pathname.startsWith("/embed/") ? u.pathname.split("/")[2] : null); if (u.hostname === "youtu.be") return u.pathname.slice(1); } catch { /* not a URL */ } return null; };
-const ytEmbed = (src, autoplay = false) => { const id = ytId(src); return id ? `https://www.youtube.com/embed/${id}?rel=0&playsinline=1${autoplay ? "&autoplay=1&mute=1" : ""}` : null; };
+const ytEmbed = (src, autoplay = false) => { const id = ytId(src); return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1${autoplay ? "&autoplay=1&mute=1" : ""}` : null; };
 /**
  * Full screen from any feed: every video on the page registers itself (in the order it is shown), so tapping one
  * opens the swipe player at that video, and swiping up goes on through the others — like Reels.
@@ -162,7 +163,7 @@ function Clip({ src, poster, onDouble, postId, clip }) {
   }, [bad]);
   useEffect(() => { if (v.current) v.current.muted = !loud; }, [loud]);
   const embed = ytEmbed(src, true);
-  if (embed) return <div className="sc-clip yt-clip" onDoubleClick={onDouble}><iframe referrerPolicy="strict-origin-when-cross-origin" title="YouTube video" src={embed} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>;
+  if (embed) return <div className="sc-clip yt-clip" onDoubleClick={onDouble}><Gate from="YouTube"><iframe referrerPolicy="strict-origin-when-cross-origin" title="YouTube video" src={embed} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /></Gate></div>;
   if (bad) return <div className="sc-clip"><div className="sc-bad" style={poster ? { backgroundImage: `url("${poster}")` } : undefined}><span>This video is not available</span></div></div>;
   const open = () => { if (!clip) { v.current?.paused ? v.current.play().catch(() => { }) : v.current?.pause(); return; } v.current?.pause(); setFull(pageClips(clip.key)); };
   // one tap: full screen; two quick taps: like (onDouble)

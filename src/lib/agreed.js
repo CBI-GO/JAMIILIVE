@@ -4,7 +4,7 @@
  * gate in api.js: the first time on this phone, or after the terms changed, <TermsGate /> asks before anything is sent.
  */
 /** Change it when the terms change: people who agreed before are asked again. */
-export const TERMS_DAY = '2026-12-31';
+export const TERMS_DAY = '2027-01-01';
 const KEY = (name) => `tt_agree:${name}`, NAMES = ['pay', 'getgo', 'market', 'adverts'];
 let here = false; // private windows cannot keep it: then it holds until the page closes
 export const agreedTo = (name) => { try { return localStorage.getItem(KEY(name)) === TERMS_DAY; } catch { return false; } };

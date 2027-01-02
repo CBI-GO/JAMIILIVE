@@ -21,7 +21,7 @@ const W = {
     step: (n) => `Step ${n} of 3`, phoneTitle: 'Your phone number', phoneLead: 'We send a code to this number on WhatsApp.', phone: 'Phone number', next: 'Continue',
     codeTitle: 'Enter the code', codeSent: 'We sent a code on WhatsApp to', codeFor: 'Your code for', codeTest: 'Shown here only while testing. Later it comes on WhatsApp.', code: 'Code', resend: 'Send a new code', wait: (s) => `Send a new code in ${s}s`, notYou: 'Use another number',
     another: (n) => `This phone already has a Jamii account with another Google account. You are making a new, separate one. Its Jamii number is ${n}.`,
-    agree: 'I have read and agree to the', privacy: 'privacy notice', and: 'and the',
+    agree: 'I am 18 or older. I have read the', privacy: 'privacy notice', and: 'and I agree to the',
     namesTitle: 'Your name and PIN', namesLead: 'Your first and last name as on your ID.', first: 'First name', last: 'Last name', shownAs: 'Shown as',
     pin: 'Create a PIN (4–6 digits)', pin2: 'Repeat the PIN', pinHint: 'This PIN opens Jamii and approves payments. Never share it.', mismatch: 'The two PINs are different', create: 'Create my account',
     pinTitle: 'Enter your PIN', pinLead: 'Your Jamii PIN', signIn: 'Sign in', forgot: 'Forgot PIN?', newPinTitle: 'Choose a new PIN', newPin: 'New PIN (4–6 digits)', savePin: 'Save new PIN',
@@ -33,7 +33,7 @@ const W = {
     step: (n) => `Hatua ya ${n} kati ya 3`, phoneTitle: 'Nambari yako ya simu', phoneLead: 'Tutatuma nambari ya siri kwa WhatsApp ya simu hii.', phone: 'Nambari ya simu', next: 'Endelea',
     codeTitle: 'Weka nambari ya siri', codeSent: 'Tumetuma nambari ya siri kwa WhatsApp kwa', codeFor: 'Nambari ya siri ya', codeTest: 'Inaonyeshwa hapa wakati wa majaribio tu. Baadaye itakuja kwa WhatsApp.', code: 'Nambari ya siri', resend: 'Tuma nyingine', wait: (s) => `Tuma nyingine baada ya sekunde ${s}`, notYou: 'Tumia nambari nyingine',
     another: (n) => `Simu hii tayari ina akaunti ya Jamii ya akaunti nyingine ya Google. Unafungua akaunti mpya, tofauti. Nambari yake ya Jamii ni ${n}.`,
-    agree: 'Nimesoma na ninakubali', privacy: 'ilani ya faragha', and: 'na',
+    agree: 'Nina miaka 18 au zaidi. Nimesoma', privacy: 'ilani ya faragha', and: 'na ninakubali',
     namesTitle: 'Jina lako na PIN', namesLead: 'Jina la kwanza na la mwisho kama kwenye kitambulisho.', first: 'Jina la kwanza', last: 'Jina la mwisho', shownAs: 'Litaonyeshwa kama',
     pin: 'Unda PIN (tarakimu 4–6)', pin2: 'Rudia PIN', pinHint: 'PIN hii inafungua Jamii na kuidhinisha malipo. Usimwambie mtu.', mismatch: 'PIN mbili hazifanani', create: 'Fungua akaunti',
     pinTitle: 'Weka PIN yako', pinLead: 'PIN yako ya Jamii', signIn: 'Ingia', forgot: 'Umesahau PIN?', newPinTitle: 'Chagua PIN mpya', newPin: 'PIN mpya (tarakimu 4–6)', savePin: 'Hifadhi PIN mpya',
@@ -132,7 +132,7 @@ export default function Login() {
           <GoogleSignIn onPass={onPass} />
           <Link to="/" className="btn btn-ghost btn-lg">{L.guest}</Link>
           {!last() && <p className="small muted center">{L.note}</p>}
-          <p className="small muted center">By continuing you agree to the <Link className="link" to="/terms">Terms and Conditions</Link> and <Link className="link" to="/privacy">privacy notice</Link>.</p>
+          <p className="small muted center">Read the <Link className="link" to="/terms">Terms and Conditions</Link> and the <Link className="link" to="/privacy">privacy notice</Link>. We ask you to agree before an account is made.</p>
         </div>
       )}
 

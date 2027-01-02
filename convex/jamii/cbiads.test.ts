@@ -48,11 +48,12 @@ describe("CBI and adverts", () => {
   });
   test("the right advert comes first, says why, and goes away when hidden", async () => {
     const { t, owner, amina, run } = await world(), plain = await run("For all"), fit = await run("Football boots", "sports"); await t.run((ctx) => core.learn(ctx as never, amina, "pick", ["cat:sports", "wire:sports"]));
+    expect((await ask(t, "GET /feed/why", amina, { t: "run", id: fit })).reasons[0]).toMatch(/did not switch on/); await ask(t, "POST /cbi/me", amina, { fitAds: true });
     const show = async (n = "1") => (await ask(t, "GET /adverts/show", amina, { place: "feed", n })).items.map((x: { run: string }) => x.run); expect(await show()).toEqual([fit]);
     const why = await ask(t, "GET /feed/why", amina, { t: "run", id: fit }); expect(why.reasons[0]).toMatch(/like Sports, and you seem to/); expect(why.reasons.at(-1)).toMatch(/does not know who you are/);
     for (let i = 0; i < 3; i++) await ask(t, "POST /adverts/hit/:id", amina, { what: "seen" }, { id: fit }); expect(await show("6")).toEqual([plain]); expect((await ask(t, "GET /adverts/show", undefined, { place: "feed", n: "6" })).items.length).toBe(2);
     await ask(t, "POST /cbi/ad", amina, { t: "run", id: plain }); expect(await show("6")).toEqual([]); await ask(t, "POST /cbi/ad", amina, { t: "run", id: plain, on: false }); expect(await show("6")).toEqual([plain]);
-    await ask(t, "POST /cbi/me", amina, { plainAds: true }); expect(await ask(t, "GET /cbi/me", amina)).toMatchObject({ plainAds: true, asked: false }); expect((await ask(t, "GET /feed/why", amina, { t: "run", id: fit })).reasons[0]).toMatch(/switched off/);
+    await ask(t, "POST /cbi/me", amina, { fitAds: false }); expect(await ask(t, "GET /cbi/me", amina)).toMatchObject({ fitAds: false, asked: false }); expect((await ask(t, "GET /feed/why", amina, { t: "run", id: fit })).reasons[0]).toMatch(/did not switch on/);
     expect(await ask(t, "GET /adverts/reach", amina, { topic: "sports" })).toEqual({ people: null, asked: true });
     await ask(t, "POST /cbi/ad", amina, { t: "run", id: plain }); const a = await ask(t, "GET /cbi/admin", owner); expect(a.ads.find((x: { title: string }) => x.title === "For all").hidden).toBe(1); expect(a.likes).toEqual([]); expect(cbi.handlers["GET /cbi/admin"].who).toBe("admin"); expect(cbi.handlers["PUT /cbi/admin"].who).toBe("admin");
   });

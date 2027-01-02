@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { copyText, api, kes, uploadMedia } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { Gate } from '../../components/Consent.jsx';
 import Icon from '../../components/Icon.jsx';
 import { goBack } from '../../components/ui.jsx';
 import { PinPad } from '../../components/Money.jsx';
@@ -443,7 +444,7 @@ function LocationSheet({ onClose, onSend }) {
   return <Sheet title="Share location" onClose={onClose}>
     {err && <p className="bad-text small">{err}</p>}
     {!pos && !err && <p className="small muted">Finding where you are…</p>}
-    {pos && <><div className="tc-map big" style={{ backgroundImage: `url(https://staticmap.openstreetmap.de/staticmap.php?center=${pos.lat},${pos.lng}&zoom=16&size=600x240&markers=${pos.lat},${pos.lng},red-pushpin)` }}><Icon name="mapPin" size={32} /></div>
+    {pos && <><div className="cs-hold"><Gate kind="map" from="OpenStreetMap"><div className="tc-map big" style={{ minHeight: 190, backgroundImage: `url(https://staticmap.openstreetmap.de/staticmap.php?center=${pos.lat},${pos.lng}&zoom=16&size=600x240&markers=${pos.lat},${pos.lng},red-pushpin)` }}><Icon name="mapPin" size={32} /></div></Gate></div>
       <p className="small muted">Accurate to about {pos.acc} m</p>
       <input className="tc-search" placeholder="Name this place (optional)" value={name} onChange={(e) => setName(e.target.value)} />
       <button type="button" className="btn btn-primary" onClick={() => onSend({ ...pos, name })}><Icon name="mapPin" size={18} /> Send my current location</button>

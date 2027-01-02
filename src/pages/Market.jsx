@@ -137,7 +137,7 @@ export function MarketHome() {
   const s = useAsync(() => (q ? api(`/market/items?${qsOf({ q, ...(coords || {}), sort: coords ? 'near' : 'popular' })}`) : Promise.resolve(null)), [q, coords?.lat]);
   const h = d.data;
   return (
-    <Page title="Jamii Market" subtitle="Trusted & verified" back="/" action={<CartBtn n={h?.cartCount} />}>
+    <Page title="Jamii Market" subtitle="Buy and sell in Kenya" back="/" action={<CartBtn n={h?.cartCount} />}>
       <HubSwitch on="market" />
       <div className="mk-search pin-top">
         <div className="search-row with-ico grow"><Icon name="search" size={18} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search products, shops, fundis, houses…" aria-label="Search Jamii Market" /></div>
@@ -169,7 +169,7 @@ export function MarketHome() {
             ))}
             <Link to="/market/browse" className="mk-cat2 all" role="listitem"><span className="mk-cat2-ico"><Icon name="apps" size={22} /></span><span className="mk-cat2-t">All</span></Link>
           </div>
-          <div className="trust-strip"><Icon name="verified" size={20} /><span><b>Every shop is verified by Jamii.</b> Auction money is held safely until you confirm.</span></div>
+          <div className="trust-strip"><Icon name="verified" size={20} /><span><b>Jamii checks a shop before it may sell.</b> Shops marked (demo) are examples. Auction money is held until you confirm.</span></div>
           {h.forYou?.length > 0 && <Row title="For you" icon="sparkle" more="/market/browse?followed=1" items={h.forYou} />}
           <Row title="Live auctions" icon="gavel" more="/market/auctions" items={h.auctions} wide />
           {coords && <Row title="Near you" icon="pin" more="/market/browse?sort=near" items={h.near} />}
@@ -181,7 +181,7 @@ export function MarketHome() {
           <Row title="Most popular" icon="star" more="/market/browse?sort=popular" items={h.popular} />
           <Row title="Upcoming auctions" icon="clock" more="/market/auctions?tab=scheduled" items={h.upcoming} />
           {h.shops?.length > 0 && <section className="mk-row">
-            <div className="section-head"><h3><Icon name="verified" size={18} /> Trusted & verified shops</h3></div>
+            <div className="section-head"><h3><Icon name="verified" size={18} /> Shops you can buy from</h3></div>
             <div className="mk-scroll">{h.shops.map((x) => (
               <Link key={x.id} to={`/market/shop/${x.id}`} className="shop-card">
                 <div className="shop-cover"><Img src={x.cover_url} seed={'c' + x.id} alt="" /></div>

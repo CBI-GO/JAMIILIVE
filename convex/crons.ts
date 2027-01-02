@@ -42,4 +42,5 @@ crons.interval("demo: new examples", { minutes: 5 }, internal.jamii.more.data.de
 crons.interval("bookings: reminders and paying what is done", { minutes: 5 }, internal.jamii.pros.data.tick, {});
 crons.interval("adverts that ended, endorsements to pay", { hours: 1 }, internal.jamii.adverts.data.tick, {});
 crons.interval("cbi: new clips from the open channels of stations", { minutes: 20 }, internal.jamii.cbi.wire.collect, {});
+crons.daily("forget old call records and answered legal requests", { hourUTC: 1, minuteUTC: 7 }, internal.jamii.care.legal.sweep, {});
 export default crons;

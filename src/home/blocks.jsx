@@ -13,6 +13,7 @@ import { api, kes } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import AdSlot from '../components/AdSlot.jsx';
 import { ShareSheet } from '../components/Engage.jsx';
+import { Gate } from '../components/Consent.jsx';
 import { ago, nice, Unit } from '../components/Feed.jsx';
 import { closeTv } from '../components/FloatTv.jsx';
 import HomeTv from '../components/HomeTv.jsx';
@@ -88,7 +89,7 @@ function Banner({ k, offers }) {
   return <Link to={to} className={`gx-ban b-${k}`} style={{ '--b': color }}><span className="grow"><b>{title}</b><small>{line}</small><em>{cta}</em></span>
     {k === 'number' ? <span className="gx-sim" aria-hidden="true"><small>Ji Chat</small><b>{offers?.series || '0910'}</b><b>••• •••</b></span> : <span className="gx-ico" aria-hidden="true"><Icon name={icon} size={54} /></span>}</Link>;
 }
-const Foot = () => <footer className="gx-foot"><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/security">Security</Link><Link to="/status">Status</Link></footer>;
+const Foot = () => <footer className="gx-foot"><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link><Link to="/cookies">Cookies</Link><Link to="/refunds">Refunds</Link><Link to="/copyright">Copyright</Link><Link to="/accessibility">Accessibility</Link><Link to="/company">Who we are</Link><Link to="/legal/ask">Legal request</Link><Link to="/security">Security</Link><Link to="/status">Status</Link></footer>;
 
 
 // ---------------- clips of the stations (they always play in YouTube's own player) ----------------
@@ -101,7 +102,7 @@ export const tagOf = (c) => (['news', 'politics', 'world', 'business'].includes(
 const saw = (user, id, what) => { if (user) api(`/cbi/clip/${id}/saw`, { method: 'POST', body: { what } }).catch(() => { }); };
 /** Opens a clip on the whole screen. list: what comes when you swipe up (the row it stood in); without one, more like it. */
 export const playClip = (c, list) => { solo(c.id); dispatchEvent(new CustomEvent('tt:clip', { detail: { c, list: list || [] } })); };
-const Frame = ({ id, title }) => <iframe src={`https://www.youtube.com/embed/${id}?rel=0&playsinline=1&autoplay=1`} title={title} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />;
+const Frame = ({ id, title }) => <Gate from="YouTube"><iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&autoplay=1`} title={title} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></Gate>;
 export const Meta = ({ c }) => <small>{[c.by, ago(c.at), c.views > 0 && `${plays(c.views)} views`].filter(Boolean).join(' · ')}</small>;
 export function ClipCard({ c, look = '', list }) {
   const [t, color] = tagOf(c);

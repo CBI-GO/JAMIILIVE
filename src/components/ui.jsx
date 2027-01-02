@@ -13,6 +13,7 @@ import { appTabs, openJamii, useApp } from '../appmode.jsx';
 import { api, dropPending, flushPending, pendingSaves } from '../api.js';
 import { openAI } from '../pages/ai/lib.jsx';
 import { GetAppOffer } from './AppCentre.jsx';
+import { DemoLine } from './DemoMode.jsx';
 import { useBackClose } from '../lib/backclose.js';
 
 // v13.1: on phones the header and the bottom bar slide away while you scroll down to read, and come back
@@ -67,7 +68,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
           {back ? (
             <button className="icon-btn" onClick={() => goBack(navigate, back, app.start)} aria-label="Back"><Icon name="back" size={20} /></button>
           ) : user ? (
-            <button type="button" className={`topbar-me ${work ? 'biz' : ''}`} aria-label="Switch account" onClick={() => (user.owner ? navigate('/owner/account') : dispatchEvent(new CustomEvent('tt:accounts')))}>{initials(work ? work.business_name : user.name)}</button>
+            <button type="button" className={`topbar-me ${work ? 'biz' : ''}`} aria-label={`${initials(work ? work.business_name || work.name : user.name)}: switch account`} onClick={() => (user.owner ? navigate('/owner/account') : dispatchEvent(new CustomEvent('tt:accounts')))}><span aria-hidden="true">{initials(work ? work.business_name : user.name)}</span></button>
           ) : app.inApp && !app.brand ? <span className="topbar-logo"><img src={`/pwa/img/${app.id}/icon-192.png`} alt="" width={30} height={30} style={{ borderRadius: 9 }} /></span> : <span className="topbar-logo"><LogoMark size={30} /></span>}
           <div className="topbar-title">
             <span className="topbar-eyebrow">{subtitle || (app.inApp ? app.short : 'jamii')}</span>
@@ -76,7 +77,7 @@ export function Page({ title, subtitle, back, action, children, nav = true, icon
           <div className="topbar-action">{action}{showIcons && <HeaderIcons onHelp={label ? () => setHelp(true) : null} />}</div>
         </header>
       )}
-      <main className="content">{nav && <GetAppOffer />}{bar}{children}<Onward /></main>
+      <main className="content"><DemoLine />{nav && <GetAppOffer />}{bar}{children}<Onward /></main>
       {nav && <MiniPlayer />}
       {nav && <BottomNav />}
       {nav && <FloatSearch />}
@@ -222,7 +223,7 @@ function AppNav({ app, tabs, onPay }) {
     <nav className="bottomnav app-nav" aria-label={app.name} style={{ '--app-color': app.color }}>
       <Link to={app.start} replace={onTab} className="nav-logo app-logo" aria-label={`${app.name} home`}><span className="app-logo-ico"><Icon name={app.icon} size={20} /></span><b>{app.short}</b></Link>
       {tabs.map((t) => (t.center && t.to === '/qr' ? (
-        <button key="pay" type="button" className="nav-center app-center nav-pay" onClick={onPay} aria-label="Pay: show my QR or scan">
+        <button key="pay" type="button" className="nav-center app-center nav-pay" onClick={onPay} aria-label="JiPay: show my QR or scan">
           <span className="nav-ico"><Icon name={t.icon} /></span><span>{t.label}</span>
         </button>
       ) : (
@@ -272,7 +273,7 @@ export function BottomNav() {
     <nav className="bottomnav" aria-label="Main">
       <Link to="/" replace={onTab} className="nav-logo" aria-label="Jamii home"><Logo size={34} /></Link>
       {items.map((i) => (i.center ? (
-        <button key="pay" type="button" className="nav-center nav-pay" onClick={() => setSheet(true)} aria-label="Pay: show my QR or scan">
+        <button key="pay" type="button" className="nav-center nav-pay" onClick={() => setSheet(true)} aria-label="JiPay: show my QR or scan">
           <span className="nav-ico"><Icon name="qr" /></span><span>JiPay</span>
         </button>
       ) : (

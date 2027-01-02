@@ -48,6 +48,7 @@ import type * as jamii_business_team from "../jamii/business/team.js";
 import type * as jamii_business_tickets from "../jamii/business/tickets.js";
 import type * as jamii_business_toolRoutes from "../jamii/business/toolRoutes.js";
 import type * as jamii_care_errors from "../jamii/care/errors.js";
+import type * as jamii_care_legal from "../jamii/care/legal.js";
 import type * as jamii_care_reports from "../jamii/care/reports.js";
 import type * as jamii_care_routes from "../jamii/care/routes.js";
 import type * as jamii_cbi_adverts from "../jamii/cbi/adverts.js";
@@ -257,6 +258,7 @@ declare const fullApi: ApiFromModules<{
   "jamii/business/tickets": typeof jamii_business_tickets;
   "jamii/business/toolRoutes": typeof jamii_business_toolRoutes;
   "jamii/care/errors": typeof jamii_care_errors;
+  "jamii/care/legal": typeof jamii_care_legal;
   "jamii/care/reports": typeof jamii_care_reports;
   "jamii/care/routes": typeof jamii_care_routes;
   "jamii/cbi/adverts": typeof jamii_cbi_adverts;

@@ -1,6 +1,6 @@
 /** v4 accessibility & app-lock preferences (#11 read aloud, #12 large text, #13 dark mode, #14 fingerprint / face lock). Stored on this device only. */
 const KEY = 'tt_prefs';
-/** textSize: normal | large | larger · contrast: stronger colours and outlines · motion: false = fewer animations · landing: first page when Jamii opens */
+/** textSize: normal | large | larger | big | double · contrast: stronger colours and outlines · motion: false = fewer animations · landing: first page when Jamii opens */
 const DEFAULTS = { readAloud: false, largeText: false, dark: 'off', lock: false, saver: 'auto', quick: true, textSize: 'normal', contrast: false, motion: true, landing: '/' };
 export function getPrefs() {
   try {
@@ -24,8 +24,9 @@ export function setPrefs(p) {
 export function applyPrefs(p = getPrefs()) {
   const el = document.documentElement;
   const size = p.textSize !== 'normal' ? p.textSize : p.largeText ? 'large' : 'normal';
-  el.classList.toggle('large-text', size === 'large' || size === 'larger');
+  el.classList.toggle('large-text', ['large', 'larger', 'big', 'double'].includes(size));
   el.classList.toggle('larger-text', size === 'larger');
+  el.classList.toggle('words-x15', size === 'big'); el.classList.toggle('words-x2', size === 'double');
   el.classList.toggle('high-contrast', !!p.contrast);
   el.classList.toggle('reduce-motion', p.motion === false);
   addPrefStyles();
@@ -38,6 +39,8 @@ function addPrefStyles() {
   if (document.getElementById('tt-pref-styles')) return;
   const st = document.createElement('style'); st.id = 'tt-pref-styles';
   st.textContent = [
+    // the page cannot be pinched bigger, so these two make everything on it bigger
+    'html.words-x15 .content{zoom:1.5}html.words-x2 .content{zoom:2}html:is(.words-x15,.words-x2) .content *{overflow-wrap:break-word}html:is(.words-x15,.words-x2) .content .get-app{display:none}',
     'html.larger-text body{font-size:120%}html.larger-text .small{font-size:.95em}html.larger-text input,html.larger-text select,html.larger-text textarea,html.larger-text .btn{font-size:1.06em}',
     'html.high-contrast{--muted:#1f2937}html.high-contrast body{color:#000}html.high-contrast .muted,html.high-contrast .small.muted{color:#1f2937!important;opacity:1!important}',
     'html.high-contrast .card,html.high-contrast .list-row,html.high-contrast input,html.high-contrast select,html.high-contrast textarea{border:1.5px solid #111!important}',

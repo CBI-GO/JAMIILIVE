@@ -77,7 +77,7 @@ function TripCard({ t }) {
       {placePhoto(t.to) && <div aria-hidden="true" style={{ ...townBg(t.to, 720, 220), height: 84, borderRadius: 12, margin: '0 0 10px', display: 'flex', alignItems: 'flex-end', padding: '8px 12px', fontWeight: 700 }}>{t.to}</div>}
       <div className="trv-card-top">
         <span className="trv-op"><i>{t.operator.short || t.operator.name.slice(0, 2)}</i><b>{t.operator.name}</b>{t.operator.verified && <Icon name="check" size={13} />}</span>
-        <span className="trv-rate">★ {t.operator.rating.toFixed(1)}</span>
+        <span className="trv-rate">{t.operator.rating ? `★ ${t.operator.rating.toFixed(1)}` : 'New'}</span>
       </div>
       <div className="trv-times">
         <div><b>{hm(t.departsAt)}</b><span>{t.from}</span></div>
@@ -144,7 +144,7 @@ export function OperatorPage() {
   const o = d.data?.operator;
   if (!o) return <Page title="Company" back="/getgo">{d.error ? <Alert>{d.error}</Alert> : <div className="lv-skel"><div /></div>}</Page>;
   return (
-    <Page title={o.name} subtitle={`★ ${o.rating.toFixed(1)} · ${o.tripsDone.toLocaleString()} trips`} back="/getgo">
+    <Page title={o.name} subtitle={`${o.rating ? `★ ${o.rating.toFixed(1)}` : 'No ratings yet'} · ${o.tripsDone.toLocaleString()} trips`} back="/getgo">
       <section className="op-hero" style={{ '--c': o.color || '#0E7490' }}>
         <span className="op-logo">{o.short}</span>
         <div><b>{o.name}</b><span>{o.about}</span>{o.verified && <span className="op-ver"><Icon name="check" size={12} /> Verified by Jamii</span>}</div>

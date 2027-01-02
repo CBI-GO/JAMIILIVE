@@ -127,7 +127,7 @@ function Panel({ seed, onClose }) {
             <button type="button" className="qa-send" onClick={() => ask()} disabled={busy || off || (!text.trim() && !imgs.length)} aria-label="Send"><Icon name="send" size={20} /></button>
           </div>
           <input ref={file} type="file" accept="image/*" multiple hidden onChange={pick} />
-          <small className="qa-note">Quick AI can make mistakes. Check important things. It never moves money or sends anything without you.</small>
+          <small className="qa-note">Quick AI can make mistakes. Check important things. It never moves money or sends anything without you. What you ask, and what it looks up for you, goes to an AI company in the USA. Do not write secrets. <a href="/privacy#gets" target="_blank" rel="noopener">More</a></small>
         </footer>
       </aside>
     </div>, document.body);

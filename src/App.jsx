@@ -142,6 +142,7 @@ import { Spaces, SpacePage } from './pages/plus/Spaces.jsx';
 import { Modules, ModulePage } from './pages/plus/Modules.jsx';
 import { Activity, AdminTools } from './pages/plus/Admin.jsx';
 import { Terms, Privacy } from './pages/Legal.jsx';
+import { Accessibility, Company, Cookies, Copyright, LegalAdmin, LegalAsk, LegalHome, Refunds } from './pages/LegalMore.jsx';
 import { Cover, Farmer, CoopDesk, Credit, CreditReport, PilotAdmin, PilotPublic, TeamRides, AdminPartners } from './pages/V18.jsx';
 import SocialHome, { SocialPerson, SocialPost, SocialReels, SocialPeople, SocialGroups, SocialGroup, SocialPages, SocialSaved, SocialTag, SocialAds, SocialStudio } from './pages/SocialHome.jsx';
 import { LiveHome, LiveStation, LiveAll, LiveSwipe, StationDesk, LiveWatch, LiveVideo, LiveStudio, LivePost, LiveCreator, Following, VideosBrowse } from './pages/Live.jsx';
@@ -150,6 +151,7 @@ import './pages/services/services.css';
 import Pros, { ProPage, MyBookings, Practice } from './pages/services/Pros.jsx';
 import MyAds, { NewAd, AllAds, StationAds, AdsAdmin, Endorse } from './pages/services/Adverts.jsx';
 import { TermsGate } from './components/Agree.jsx';
+import { ConsentBar } from './components/Consent.jsx';
 import Explore, { Category, SearchPage as BookSearch, Saved as BookSaved } from './pages/bookings/Explore.jsx';
 import { ItemPage as BookItem, BusinessPage as BookBusiness } from './pages/bookings/Item.jsx';
 import BookMine from './pages/bookings/Mine.jsx';
@@ -186,7 +188,7 @@ function TrainingRoute() { const { id } = useParams(); return <Training id={id} 
 /** Quick AI: the floating AI button in every app (it replaced the old Quick button). Visitors are asked to sign in when they tap it. */
 /** Floating buttons: Ji Chat just above the bottom bar, Quick AI right above it. */
 /** Always there: uploads, chat and Quick AI buttons, the connection bar, and the Command Centre (Ctrl+K). */
-function Shortcuts() { return <><TermsGate /><UploadBar /><AccountSwitch /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
+function Shortcuts() { return <><ConsentBar /><TermsGate /><UploadBar /><AccountSwitch /><ChatFab /><QuickAI /><InstallFloat /><OfflineBar /><CommandBar /></>; }
 
 /** Only for people who are signed in. Locked: the PIN first. Not signed in: the sign-in page, and then back here. */
 // The page this visit began on. A shared link stays open for everybody; the next page asks to join.
@@ -280,6 +282,14 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/cookies" element={<Cookies />} />
+            <Route path="/refunds" element={<Refunds />} />
+            <Route path="/copyright" element={<Copyright />} />
+            <Route path="/accessibility" element={<Accessibility />} />
+            <Route path="/company" element={<Company />} />
+            <Route path="/legal" element={<LegalHome />} />
+            <Route path="/legal/ask" element={<LegalAsk />} />
+            <Route path="/admin/legal" element={<Private role="admin"><LegalAdmin /></Private>} />
             <Route path="/trip/:token" element={<TripShared />} />
             <Route path="/credit-report/:token" element={<CreditReport />} />
             <Route path="/pilot/:token" element={<PilotPublic />} />

@@ -96,7 +96,7 @@ export function TripShared() {
       <section className={`ride-status st-${t.status}`}><div><b>{RIDE_STATUS[t.status]}</b><small>{t.from.label} → {t.to.label} · {t.km} km</small></div></section>
       {t.sos && <Alert>{t.rider} pressed SOS on this trip. Call them now; Jamii support has been alerted.</Alert>}
       {t.driver && <section className="rider-card"><span className="rider-ico"><Icon name="car" size={22} /></span>
-        <div className="grow"><b>{t.driver.name}</b><span className="small muted">★ {t.driver.rating.toFixed(1)}</span><span className="plate">{t.driver.plate}</span><span className="small">{t.driver.colour ? t.driver.colour + ' ' : ''}{t.driver.vehicle}</span></div></section>}
+        <div className="grow"><b>{t.driver.name}</b><span className="small muted">{t.driver.rating ? `★ ${t.driver.rating.toFixed(1)}` : 'New driver'}</span><span className="plate">{t.driver.plate}</span><span className="small">{t.driver.colour ? t.driver.colour + ' ' : ''}{t.driver.vehicle}</span></div></section>}
       <p className="small muted center">This page updates by itself and stops 30 minutes after the trip ends. Ref {t.ref}</p>
     </Page>
   );
@@ -124,7 +124,7 @@ export function RideTrack() {
       </section>
       {r.startCode && ['accepted', 'arrived'].includes(r.status) && <section className="deliv-code"><span className="small">Your ride code — say it when you get in</span><b>{r.startCode.split('').join(' ')}</b></section>}
       {r.driver && <section className="rider-card"><span className="rider-ico"><Icon name={KIND_ICON[r.kind]} size={22} /></span>
-        <div className="grow"><b>{r.driver.name}</b><span className="small muted">★ {r.driver.rating.toFixed(1)} · {r.driver.trips} trips</span><span className="plate">{r.driver.plate}</span><span className="small">{r.driver.colour ? r.driver.colour + ' ' : ''}{r.driver.vehicle}</span></div>
+        <div className="grow"><b>{r.driver.name}</b><span className="small muted">{r.driver.rating ? `★ ${r.driver.rating.toFixed(1)}` : 'New driver'} · {r.driver.trips} trips</span><span className="plate">{r.driver.plate}</span><span className="small">{r.driver.colour ? r.driver.colour + ' ' : ''}{r.driver.vehicle}</span></div>
         {r.driver.phone && <a className="btn btn-small" href={`tel:+${r.driver.phone}`}><Icon name="call" size={14} /> Call</a>}</section>}
       <section className="inst-sec"><div className="list-row"><span className="small"><Icon name="mapPin" size={13} /> {r.from.label}</span></div><div className="list-row"><span className="small"><Icon name="flag" size={13} /> {r.to.label}</span></div>
         <div className="list-row"><span className="small">{r.paidBy ? `Paid by ${r.paidBy} (held in escrow)` : r.pay === 'wallet' ? 'Paid in app (held in escrow)' : 'Cash'}</span><b>{kes(r.fare)}</b></div></section>

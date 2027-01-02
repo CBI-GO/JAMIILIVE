@@ -166,7 +166,7 @@ export default function Settings() {
 
       <section className="card stack">
         <Link to="/safety" className="link">Safety, privacy & easier-to-use settings →</Link>
-        <span className="small muted"><Link to="/terms" className="link">Terms and Conditions</Link> · <Link to="/privacy" className="link">Privacy notice</Link></span>
+        <span className="small muted"><Link to="/terms" className="link">Terms and Conditions</Link> · <Link to="/privacy" className="link">Privacy notice</Link> · <Link to="/cookies" className="link">Cookies and videos</Link> · <Link to="/legal" className="link">All legal pages</Link></span>
         <Link to="/events" className="link">Find events →</Link>
         {!has('merchant') && <Link to="/accounts" className="link">Register a business to collect payments →</Link>}
         {!has('agent') && <Link to="/agent/apply" className="link">Become a Jamii agent →</Link>}
@@ -360,7 +360,7 @@ function DisplaySettings({ dev, setDev }) {
   useEffect(() => { navigator.storage?.estimate?.().then((e) => setUsed(e.usage)).catch(() => { }); }, [msg]);
   const clear = async () => {
     if (!window.confirm('Clear what Jamii keeps on this device? You stay signed in. Stored page copies, recent pages and remembered choices are removed. Your settings, pinned pages, unsent drafts, waiting saves and downloaded films are kept.')) return;
-    const keep = /^(tt_token|tt_device|tt_merchant|tt_prefs|tt_lang|tt_outbox|tt_draft:|tt_chat_unsent:|tt_pins|tt_start_ask|tt_home_seen)/;
+    const keep = /^(tt_token|tt_device|tt_merchant|tt_prefs|tt_lang|tt_outbox|tt_draft:|tt_chat_unsent:|tt_pins|tt_start_ask|tt_home_seen|tt_privacy|tt_agree:)/;
     try { for (const k of Object.keys(localStorage)) if (!keep.test(k)) localStorage.removeItem(k); } catch { /* ignore */ }
     try { for (const n of await caches.keys()) await caches.delete(n); } catch { /* no cache storage */ }
     setMsg('Cleared. Pages load fresh from now on.');
@@ -368,7 +368,7 @@ function DisplaySettings({ dev, setDev }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="grid-2">
-        <Field label="Text size"><select value={size} onChange={(e) => setDev(setPrefs({ textSize: e.target.value, largeText: e.target.value !== 'normal' }))}><option value="normal">Normal</option><option value="large">Large</option><option value="larger">Larger</option></select></Field>
+        <Field label="Text size"><select value={size} onChange={(e) => setDev(setPrefs({ textSize: e.target.value, largeText: e.target.value !== 'normal' }))}><option value="normal">Normal</option><option value="large">Large</option><option value="larger">Larger</option><option value="big">Very large (150%)</option><option value="double">Double (200%)</option></select></Field>
         <Field label="Dark mode"><select value={dev.dark} onChange={(e) => setDev(setPrefs({ dark: e.target.value, asPhone: e.target.value === 'system' }))}><option value="system">Same as the phone</option><option value="on">Always dark</option><option value="off">Always light</option></select></Field>
       </div>
       <label className="check"><input type="checkbox" checked={!!dev.contrast} onChange={(e) => setDev(setPrefs({ contrast: e.target.checked }))} /> High contrast (stronger text, outlines and underlined links)</label>

@@ -45,7 +45,9 @@ export function rankAds<A extends Ad>(list: A[], v: Viewer, cap: number, turn = 
 export async function viewer(ctx: QueryCtx, me: S.Me, t?: Record<string, number>, county?: string): Promise<Viewer> {
   if (!me) return { t: {}, town: (county ?? "").toLowerCase(), personal: true, past: new Map() };
   const today = nairobiDay(), mine = await ctx.db.query("ttCbiPeople").withIndex("by_userId", (q) => q.eq("userId", me)).first(), rows = await ctx.db.query("ttCbiAds").withIndex("by_userId_and_ad", (q) => q.eq("userId", me)).take(500);
-  return { t: t ?? (await S.taste(ctx, me)), town: (county ?? (await S.people(ctx)(me)).location ?? "").toLowerCase(), personal: !mine?.plainAds, past: new Map(rows.map((x) => [x.ad, { today: x.day === today ? x.today : 0, total: x.total, taps: x.taps, hidden: !!x.hidden }])) };
+  // only after a clear yes (Data Protection Act, section 37); an older "no" stays a no
+  const fit = !!mine?.fitAds && !mine.plainAds;
+  return { t: t ?? (await S.taste(ctx, me)), town: (county ?? (fit ? (await S.people(ctx)(me)).location : null) ?? "").toLowerCase(), personal: fit, past: new Map(rows.map((x) => [x.ad, { today: x.day === today ? x.today : 0, total: x.total, taps: x.taps, hidden: !!x.hidden }])) };
 }
 /** Remembers for one person that an advert was seen, opened or hidden. The person's own list only; the advertiser sees totals. */
 export async function noteAd(ctx: MutationCtx, me: S.Me, ad: string, what: "seen" | "tap" | "hide" | "back", topic?: string | null) {
@@ -57,7 +59,7 @@ export async function noteAd(ctx: MutationCtx, me: S.Me, ad: string, what: "seen
 /** The true reasons for one advert, in plain words. */
 export function whyAd(a: { topic?: string | null; county?: string | null; place: string }, v: Viewer, me: S.Me) {
   const name = topicName(a.topic), out: string[] = [];
-  if (!v.personal) out.push("You switched off adverts that follow what you like, so it does not use that.");
+  if (!v.personal) out.push("You did not switch on adverts that follow what you like, so it does not use that.");
   else if (name) out.push(me && likes(v, a.topic) > 1 ? `The business wants people who like ${name}, and you seem to like it.` : `The business wants people who like ${name}.`);
   if (a.county) out.push(`It is for people in ${a.county}.`);
   out.push(`It is running now in ${a.place}.`, "The business does not know who you are. It only sees how many people saw it."); return out;

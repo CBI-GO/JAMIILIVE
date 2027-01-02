@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { copyText, api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import { Gate } from '../../components/Consent.jsx';
 import Icon from '../../components/Icon.jsx';
 import { askSignIn } from '../../components/SignIn.jsx';
 import { Page } from '../../components/ui.jsx';
@@ -68,7 +69,7 @@ export default function NetiplayTitle() {
     <Page title={t.title} subtitle="Netiplay" back="/netiplay">
       <div className="np">
         <section className="np-top" style={{ '--bg': `url("${(t.backdrop || t.poster || '').replace(/"/g, '')}")` }}>
-          {trailer && t.trailer ? (yt ? <iframe className="np-trailer" src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`} title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          {trailer && t.trailer ? (yt ? <div className="cs-hold"><Gate from="YouTube"><iframe className="np-trailer" src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`} title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></Gate></div>
             : <video className="np-trailer" src={t.trailer} controls autoPlay playsInline />) : null}
         </section>
         <div className="np-info">

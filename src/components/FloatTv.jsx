@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { saveData } from '../prefs.js';
+import { Ask } from './Consent.jsx';
+import { useConsent } from '../lib/consent.js';
 import Icon from './Icon.jsx';
 import { stopPlayer, usePlayer } from './Player.jsx';
 
@@ -102,7 +104,11 @@ function YouTube({ x, sound, onOn, onOff }) {
 }
 
 /** The picture itself: the station's own link first, then YouTube. onDead: neither plays. */
-export function Picture({ t, onDead }) {
+export function Picture(p) {
+  const c = useConsent(), x = p.t.item, others = !!(x.tv || x.yt || x.frame);
+  return others && !c.video ? <Ask from={x.url || !x.yt ? x.name : 'YouTube'} small={p.small} /> : <Screen {...p} />;
+}
+function Screen({ t, onDead }) {
   const { item: x, sound } = t, ways = [x.url && 'url', x.yt && 'yt', x.frame && 'frame'].filter(Boolean), [n, setN] = useState(0), [dead, setDead] = useState(false);
   const off = () => { if (n + 1 < ways.length) setN(n + 1); else { if (x.tv) markOff(x.id, true); setDead(true); onDead?.(); } }, on = () => { if (x.tv) markOff(x.id, false); };
   if (dead) return <div className="tvp-off" role="status"><b>{x.tv ? `${x.name} is not on air here now` : 'This video does not play now'}</b><span><button type="button" onClick={() => { setN(0); setDead(false); }}>Try again</button>{x.yt && <a href={`https://www.youtube.com/channel/${x.yt}/live`} target="_blank" rel="noopener noreferrer">Open on YouTube</a>}</span></div>;
@@ -143,7 +149,7 @@ export default function FloatTv() {
       <button type="button" className="tvm-x" onClick={closeTv} aria-label="Close TV"><Icon name="close" size={20} /></button>
     </section>}
     <div className={`tvp ${home || small ? 'plain' : ''}`} ref={box} style={{ visibility: 'hidden', '--b': t.item.color || '#F26A12' }}>
-      <div className="tvp-in" ref={inner}><span className="tvp-name" aria-hidden>{t.item.short}</span>{t.go && <Picture key={t.item.id} t={t} onDead={() => died(t.item.id)} />}</div>
+      <div className="tvp-in" ref={inner}><span className="tvp-name" aria-hidden>{t.item.short}</span>{t.go && <Picture key={t.item.id} t={t} small={small} onDead={() => died(t.item.id)} />}</div>
       {small ? <button type="button" className="tvp-tap" onClick={tap} aria-label="Make the screen big" />
         : !t.go ? <button type="button" className="stg-go" onClick={soundOn}><span><Icon name="play" size={26} /></span>Watch {t.item.short} live<small>TV uses a lot of data</small></button>
           : !t.sound && !t.dead && !t.item.demo && <button type="button" className="stg-sound" onClick={soundOn}><Icon name="volume" size={17} /> Tap for sound</button>}

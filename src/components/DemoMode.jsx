@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Alert } from './ui.jsx';
+import { useLocation } from 'react-router-dom';
 
 const CHANGED = 'jamii-demo-changed';
 const nf = (n) => Number(n || 0).toLocaleString('en-KE');
@@ -21,6 +22,13 @@ export function useDemo() {
     return () => { subs.delete(setS); clearInterval(t); removeEventListener(CHANGED, loadStatus); };
   }, []);
   return s;
+}
+
+/** Law and honesty: nobody may take an example person, shop or price for a real one. Shown where such things are, for as long as the demo is on. */
+const SHOWN = /^\/($|welcome|start|explore|onea|market|getgo|events|live|bookings|pros|jobs|netiplay|news|search|podcasts|tickets|jamiistore|offers|b\/|shop)/;
+export function DemoLine() {
+  const s = useDemo(), { pathname } = useLocation();
+  return s?.demo && SHOWN.test(pathname) ? <p className="demo-line" role="note">Jamii is being tested. Many people, shops, posts and prices here are examples, not real.</p> : null;
 }
 
 export function DemoStats() {
@@ -67,7 +75,7 @@ export function DemoPanel({ onChange }) {
         <div className="grow"><b>Demo data</b><span className="small muted" role="status">{busy || (!d ? 'Checking' : on ? 'On for everyone' : d.steps.length ? 'Not finished. Tap the switch to carry on' : 'Off. Only real people and shops show')}</span></div>
         <button type="button" role="switch" aria-checked={on} aria-label="Demo data" className={`demo-switch ${on ? 'on' : ''}`} disabled={!d || !!busy} onClick={turn}><i /></button>
       </div>
-      <p className="small muted">Makes Jamii look like it has {nf(d?.members || 10000)} members, with at least 10 of everything. While it is on, Home says “Sample numbers” and sample things cannot be bought. In Bookings you can try to book an example, and no money moves. Turn it off before real people join: nothing else on the screens tells them that these people and shops are not real. Your own numbers on this page count real people only.</p>
+      <p className="small muted">Makes Jamii look like it has {nf(d?.members || 10000)} members, with at least 10 of everything. While it is on, Home says “Sample numbers” and sample things cannot be bought. In Bookings you can try to book an example, and no money moves. A small line at the top of these pages tells people that many people and shops are examples. Turn it off before you open Jamii for real customers. Your own numbers on this page count real people only.</p>
       <Alert kind="ok">{msg.ok}</Alert><Alert>{msg.err}</Alert>
       {on && list.length > 0 && <button type="button" className="link small demo-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Hide what is loaded' : 'See what is loaded'}</button>}
       {on && more && <ul className="demo-counts">{list.map(([k, v]) => <li key={k}><b>{nf(v)}</b> {LABEL[k] || k}</li>)}</ul>}

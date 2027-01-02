@@ -45,16 +45,16 @@ export const handlers: Handlers = {
   "GET /cbi/me": read("user", async (ctx, r) => {
     const p = await mine(ctx, r.userId), t = Object.entries(await S.taste(ctx, r.userId)).filter(([k]) => /^(kind|cat|wire):/.test(k)), by = new Map<string, number>(); for (const [k, n] of t) { const name = nameOf(k); by.set(name, Math.max(by.get(name) ?? 0, n)); }
     const top = Math.max(1, ...by.values());
-    return { asked: !!p?.at, plainAds: !!p?.plainAds, picks: p?.picks ?? [], style: p?.style ?? "mix", interests: Object.entries(INTERESTS).map(([id, x]) => ({ id, name: x.name })), knows: [...by].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, n]) => ({ name, part: Math.max(4, Math.round((n / top) * 100)) })) };
+    return { asked: !!p?.at, fitAds: !!p?.fitAds, picks: p?.picks ?? [], style: p?.style ?? "mix", interests: Object.entries(INTERESTS).map(([id, x]) => ({ id, name: x.name })), knows: [...by].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, n]) => ({ name, part: Math.max(4, Math.round((n / top) * 100)) })) };
   }),
   "POST /cbi/me": write("user", async (ctx, r) => {
-    const b = r.body(z.object({ picks: z.array(z.string().max(20)).max(30).optional(), style: z.enum(STYLES).optional(), plainAds: z.boolean().optional() })), old = await mine(ctx, r.userId), picks = b.picks ? [...new Set(b.picks)].filter((k) => INTERESTS[k]) : old?.picks ?? [];
+    const b = r.body(z.object({ picks: z.array(z.string().max(20)).max(30).optional(), style: z.enum(STYLES).optional(), fitAds: z.boolean().optional() })), old = await mine(ctx, r.userId), picks = b.picks ? [...new Set(b.picks)].filter((k) => INTERESTS[k]) : old?.picks ?? [];
     if (b.picks) {
       const add = picks.filter((k) => !old?.picks.includes(k)).flatMap((k) => INTERESTS[k].topics), keepOn = new Set(picks.flatMap((k) => INTERESTS[k].topics)), drop = (old?.picks ?? []).filter((k) => !picks.includes(k)).flatMap((k) => INTERESTS[k].topics).filter((k) => !keepOn.has(k));
       if (drop.length) await S.learn(ctx, r.userId, "drop", drop); if (add.length) await S.learn(ctx, r.userId, "pick", add);
     }
     // only the advert switch: the person was not asked yet what they like
-    const row = { picks, style: b.style ?? old?.style, plainAds: (b.plainAds ?? old?.plainAds) || undefined, at: b.plainAds !== undefined && !b.picks && !b.style ? old?.at ?? 0 : Date.now() };
+    const row = { picks, style: b.style ?? old?.style, fitAds: b.fitAds === undefined ? old?.fitAds : b.fitAds ? old?.fitAds ?? Date.now() : undefined, at: b.fitAds !== undefined && !b.picks && !b.style ? old?.at ?? 0 : Date.now() };
     if (old) await ctx.db.patch("ttCbiPeople", old._id, row); else await ctx.db.insert("ttCbiPeople", { userId: r.userId, ...row }); return { ok: true, picks, style: row.style ?? "mix" };
   }),
   /** "Hide this advert" (on: false brings it back). */
